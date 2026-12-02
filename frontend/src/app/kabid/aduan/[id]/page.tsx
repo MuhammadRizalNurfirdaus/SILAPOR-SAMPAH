@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { createSignedObjectUrl } from '@/lib/storage/teleuploader';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { formatWIB } from '@/lib/format/date';
@@ -81,12 +81,7 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
   // 3. Generate signed URL untuk foto aduan (300 detik = 5 menit)
   let fotoUrl = '/placeholder-image.png';
   try {
-    const { data: signed } = await supabaseAdmin.storage
-      .from('aduan-foto')
-      .createSignedUrl(aduan.foto_path, 300);
-    if (signed?.signedUrl) {
-      fotoUrl = signed.signedUrl;
-    }
+    fotoUrl = await createSignedObjectUrl('aduan-foto', aduan.foto_path, 300);
   } catch (err) {
     console.error('Failed to create signed URL for aduan foto:', err);
   }
@@ -150,6 +145,7 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
                 src={fotoUrl}
                 alt={`Foto aduan ${aduan.kode_tiket}`}
                 fill
+                unoptimized
                 priority
                 className="object-cover"
                 sizes="(max-width: 1024px) 100vw, 40vw"

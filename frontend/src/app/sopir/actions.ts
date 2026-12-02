@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { detectImage } from '@/lib/image-check';
+import { deleteObject, uploadObject } from '@/lib/storage/teleuploader';
 
 const MAX_FOTO_SIZE = 5 * 1024 * 1024; // 5 MB
 
@@ -86,14 +87,14 @@ export async function unggahBuktiAction(formData: FormData) {
   // Storage path: {sopir_id}/{perjalanan_id}/{uuid}.{ext}
   const filePath = `${user.id}/${perjalananId}/${randomUUID()}.${ext}`;
 
-  const { error: uploadError } = await supabase.storage
-    .from('bukti-pengangkutan')
-    .upload(filePath, foto, {
-      contentType: foto.type || (ext === 'jpg' ? 'image/jpeg' : `image/${ext}`),
-      upsert: false,
-    });
-
-  if (uploadError) {
+  try {
+    await uploadObject(
+      'bukti-pengangkutan',
+      filePath,
+      new Uint8Array(await foto.arrayBuffer()),
+      foto.type || (ext === 'jpg' ? 'image/jpeg' : `image/${ext}`)
+    );
+  } catch (uploadError) {
     console.error('Storage upload error:', uploadError);
     return { error: 'Gagal mengunggah foto bukti ke server' };
   }
@@ -111,7 +112,11 @@ export async function unggahBuktiAction(formData: FormData) {
   if (insertError) {
     console.error('Database insert error:', insertError);
     // Rollback file di storage
-    await supabase.storage.from('bukti-pengangkutan').remove([filePath]);
+    try {
+      await deleteObject('bukti-pengangkutan', filePath);
+    } catch (rollbackError) {
+      console.error('TeleUploader rollback error:', rollbackError);
+    }
     return { error: insertError.message || 'Gagal mencatat bukti ke database' };
   }
 

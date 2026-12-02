@@ -20,7 +20,7 @@ interface PageProps {
     status?: string;
     from?: string;
     to?: string;
-    q?: string;
+    tpsId?: string;
     page?: string;
   }>;
 }
@@ -40,11 +40,24 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
   const statusFilter = params.status || 'semua';
   const fromFilter = params.from || '';
   const toFilter = params.to || '';
-  const qFilter = params.q || '';
   const currentPage = Math.max(1, parseInt(params.page || '1', 10) || 1);
   const pageSize = 15;
 
   const supabase = await createClient();
+
+  const { data: tpsRows, error: tpsError } = await supabase
+    .from('tps')
+    .select('id, nama, kecamatan')
+    .eq('is_active', true)
+    .order('kecamatan')
+    .order('nama');
+
+  if (tpsError) {
+    console.error('Error fetching TPS options:', tpsError);
+  }
+
+  const tpsList = tpsRows || [];
+  const tpsFilter = tpsList.some((tps) => tps.id === params.tpsId) ? params.tpsId! : '';
 
   let query = supabase
     .from('aduan')
@@ -59,8 +72,8 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
     query = query.eq('status', statusFilter as AduanStatusType);
   }
 
-  if (qFilter) {
-    query = query.ilike('kode_tiket', `%${qFilter}%`);
+  if (tpsFilter) {
+    query = query.eq('tps_id', tpsFilter);
   }
 
   if (fromFilter) {
@@ -92,7 +105,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
     if (statusFilter && statusFilter !== 'semua') p.set('status', statusFilter);
     if (fromFilter) p.set('from', fromFilter);
     if (toFilter) p.set('to', toFilter);
-    if (qFilter) p.set('q', qFilter);
+    if (tpsFilter) p.set('tpsId', tpsFilter);
     p.set('page', String(targetPage));
     return `/kabid/aduan?${p.toString()}`;
   };
@@ -191,7 +204,11 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
         initialStatus={statusFilter}
         initialFrom={fromFilter}
         initialTo={toFilter}
-        initialQ={qFilter}
+        initialTpsId={tpsFilter}
+        tpsOptions={tpsList.map((tps) => ({
+          value: tps.id,
+          label: `${tps.nama} — ${tps.kecamatan}`,
+        }))}
       />
 
       {/* Tabel Aduan (Desktop) / Kartu Aduan (Mobile < 768px) */}

@@ -1,7 +1,8 @@
 import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { createSignedObjectUrl } from '@/lib/storage/teleuploader';
 import { GaleriClient, BuktiItem } from './GaleriClient';
+import { resolveTanggalFilter } from '@/lib/format/date';
 
 export const metadata: Metadata = {
   title: 'Galeri Bukti Pengangkutan | SILAPOR SAMPAH DLH Kuningan',
@@ -12,17 +13,19 @@ export const dynamic = 'force-dynamic';
 
 interface PageProps {
   searchParams: Promise<{
-    tanggal?: string;
+    tanggal?: string | string[];
     armadaId?: string;
     sopirId?: string;
+    status?: string;
   }>;
 }
 
 export default async function KabidGaleriPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const tanggal = params.tanggal || '';
+  const tanggal = resolveTanggalFilter(params.tanggal);
   const armadaId = params.armadaId || '';
   const sopirId = params.sopirId || '';
+  const status = params.status || '';
 
   const supabase = await createClient();
 
@@ -54,6 +57,9 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
       keterangan,
       lat,
       lng,
+      status_validasi,
+      catatan_validasi,
+      diverifikasi_at,
       perjalanan:perjalanan_id!inner (
         id,
         armada:armada_id!inner (
@@ -63,6 +69,9 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
         )
       ),
       sopir:sopir_id (
+        nama_lengkap
+      ),
+      verifikator:diverifikasi_oleh (
         nama_lengkap
       )
     `)
@@ -83,6 +92,10 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
     query = query.gte('created_at', startIso).lte('created_at', endIso);
   }
 
+  if (status === 'menunggu' || status === 'valid' || status === 'tidak_valid') {
+    query = query.eq('status_validasi', status);
+  }
+
   const { data: buktiRows, error } = await query;
 
   if (error) {
@@ -96,6 +109,9 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
     keterangan: string | null;
     lat: number | null;
     lng: number | null;
+    status_validasi: 'menunggu' | 'valid' | 'tidak_valid';
+    catatan_validasi: string | null;
+    diverifikasi_at: string | null;
     perjalanan: {
       id: string;
       armada: {
@@ -107,6 +123,9 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
     sopir: {
       nama_lengkap: string;
     } | null;
+    verifikator: {
+      nama_lengkap: string;
+    } | null;
   }
 
   const rows = (buktiRows || []) as unknown as RawBuktiRow[];
@@ -116,12 +135,7 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
     rows.map(async (row) => {
       let signedUrl = '/placeholder-image.png';
       try {
-        const { data: signed } = await supabaseAdmin.storage
-          .from('bukti-pengangkutan')
-          .createSignedUrl(row.foto_path, 300);
-        if (signed?.signedUrl) {
-          signedUrl = signed.signedUrl;
-        }
+        signedUrl = await createSignedObjectUrl('bukti-pengangkutan', row.foto_path, 300);
       } catch (err) {
         console.error('Failed to create signed URL for:', row.foto_path, err);
       }
@@ -137,6 +151,10 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
         plat_nomor: row.perjalanan?.armada?.plat_nomor || '-',
         jenis: row.perjalanan?.armada?.jenis || 'Truk',
         sopir_nama: row.sopir?.nama_lengkap || 'Sopir',
+        status_validasi: row.status_validasi || 'menunggu',
+        catatan_validasi: row.catatan_validasi,
+        diverifikasi_at: row.diverifikasi_at,
+        verifikator_nama: row.verifikator?.nama_lengkap || null,
       };
     })
   );
@@ -156,7 +174,7 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
         items={items}
         armadaList={armadaList}
         sopirList={sopirList}
-        initialFilters={{ tanggal, armadaId, sopirId }}
+        initialFilters={{ tanggal, armadaId, sopirId, status }}
       />
     </div>
   );

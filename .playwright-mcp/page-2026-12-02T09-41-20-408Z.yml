@@ -1,0 +1,23 @@
+- main [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - heading "Masuk Staf" [level=1] [ref=e8]
+      - paragraph [ref=e9]: Sistem Lapor & Pemantauan Pengangkutan Sampah
+    - generic [ref=e10]:
+      - generic [ref=e12]:
+        - generic [ref=e13]:
+          - text: Username
+          - generic [ref=e14]: "*"
+        - textbox "Username *" [ref=e16]:
+          - /placeholder: Masukkan username staf
+      - generic [ref=e18]:
+        - generic [ref=e19]:
+          - text: Kata Sandi
+          - generic [ref=e20]: "*"
+        - generic [ref=e21]:
+          - textbox "Kata Sandi *" [ref=e22]:
+            - /placeholder: ••••••••
+          - button "Lihat kata sandi" [ref=e23] [cursor=pointer]
+      - button "Masuk" [ref=e27]
+      - link "← Kembali ke Beranda Publik" [ref=e29] [cursor=pointer]:
+        - /url: /

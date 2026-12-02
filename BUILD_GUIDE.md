@@ -66,7 +66,8 @@ Salin logo DLH (`logo-dlh-kuningan.png`, 1281×193, transparan) ke `frontend/pub
 |---|---|---|
 | Framework | Next.js App Router + TypeScript (sudah ada di `frontend/`) | Server Actions, Route Handlers, middleware dalam satu proyek |
 | UI | Tailwind CSS + komponen sendiri (opsional shadcn/ui) | Token warna dari Figma mudah dipetakan |
-| Database/Auth/Storage/Realtime | Supabase | Sudah dipilih; RLS untuk keamanan |
+| Database/Auth/Realtime | Supabase | Sudah dipilih; RLS untuk keamanan |
+| Object storage foto | TeleUploader (S3-compatible) | Bucket privat dengan signed URL; kunci hanya di server |
 | Validasi | Zod | Skema yang sama di klien dan server |
 | Peta | Leaflet + react-leaflet + OpenStreetMap | Gratis, tanpa API key. Untuk lalu lintas tinggi di produksi, pakai penyedia tile berlangganan sesuai kebijakan OSM |
 | Excel | `exceljs` | Stabil, tanpa dependensi native |
@@ -78,7 +79,7 @@ Salin logo DLH (`logo-dlh-kuningan.png`, 1281×193, transparan) ke `frontend/pub
 1. **Anon tidak pernah menyentuh tabel.** Aduan, cek status, dan peta publik dilayani Route Handler server (service role) dengan validasi dan rate limit.
 2. **Login pakai username.** Supabase Auth butuh email, jadi username dipetakan ke email sintetis `username@silapor.local` (konstanta tunggal di `lib/auth/username.ts`; ganti domain bila validator menolak). Peran disimpan di `profiles.role`.
 3. **Logika yang butuh integritas ada di database** (RPC `mulai_perjalanan`, `akhiri_perjalanan`, trigger respon), bukan di klien.
-4. **Foto selalu di bucket privat**, diakses lewat signed URL berumur pendek.
+4. **Foto disimpan pada bucket privat TeleUploader**, diakses lewat signed URL berumur pendek. Bucket Supabase lama dipertahankan sebagai cadangan selama migrasi.
 
 ---
 
@@ -136,6 +137,11 @@ NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET_KEY=
 # string acak panjang untuk menghash IP
 IP_HASH_SALT=
+# SERVER ONLY — S3-compatible private object storage
+TELEUPLOADER_S3_ENDPOINT=https://<teleuploader-s3-endpoint>
+TELEUPLOADER_S3_REGION=<teleuploader-region>
+TELEUPLOADER_S3_ACCESS_KEY_ID=<private-access-key-id>
+TELEUPLOADER_S3_SECRET_ACCESS_KEY=<private-secret-access-key>
 ```
 
 Kunci uji Turnstile saat pengembangan: site key `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA` (selalu lolos).
@@ -326,6 +332,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { aduanSchema } from '@/lib/validation/aduan'
 import { detectImage } from '@/lib/image-check'
 import { verifyTurnstile } from '@/lib/turnstile'
+import { deleteObject, uploadObject } from '@/lib/storage/teleuploader'
 
 const MAX = 5 * 1024 * 1024
 
@@ -363,15 +370,17 @@ export async function POST(req: Request) {
 
   const id = randomUUID()
   const path = `aduan/${id}/${randomUUID()}.${ext}`
-  const up = await supabaseAdmin.storage.from('aduan-foto')
-    .upload(path, foto, { contentType: foto.type, upsert: false })
-  if (up.error) return NextResponse.json({ ok: false, message: 'Gagal mengunggah foto' }, { status: 500 })
+  try {
+    await uploadObject('aduan-foto', path, new Uint8Array(await foto.arrayBuffer()), foto.type)
+  } catch {
+    return NextResponse.json({ ok: false, message: 'Gagal mengunggah foto' }, { status: 500 })
+  }
 
   const { data, error } = await supabaseAdmin.from('aduan')
     .insert({ id, ...parsed.data, foto_path: path, ip_hash: ipHash })
     .select('kode_tiket').single()
   if (error) {
-    await supabaseAdmin.storage.from('aduan-foto').remove([path])
+    try { await deleteObject('aduan-foto', path) } catch {}
     return NextResponse.json({ ok: false, message: 'Gagal menyimpan aduan' }, { status: 500 })
   }
   return NextResponse.json({ ok: true, kode: data.kode_tiket })

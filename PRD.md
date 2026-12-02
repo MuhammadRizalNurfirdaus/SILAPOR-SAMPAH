@@ -125,7 +125,7 @@ Catatan: layar yang bernomor "b" adalah **state error** dan wajib diimplementasi
 
 **FR-S1 Dashboard (07).** Tampilkan status armada ("Di Garasi") dan dropdown **Pilih Unit Armada** (hanya yang berstatus `garasi`, mis. "E 1234 AB — Dump Truck"). Tombol **Mulai Perjalanan** memanggil RPC `mulai_perjalanan`.
 **FR-S2 Perjalanan aktif (08).** Menampilkan armada, waktu mulai, durasi berjalan, jumlah bukti. Selama aktif, aplikasi mengirim lokasi tiap 30 detik (Geolocation API; butuh izin pengguna dan layar tetap menyala). Jika izin ditolak, perjalanan tetap bisa berjalan dengan peringatan.
-**FR-S3 Unggah bukti (09).** Ambil foto dari kamera/galeri, maksimal 5 MB, JPG/PNG/WebP, keterangan opsional. Melebihi batas → pesan jelas (layar 09b). Unggah langsung ke Supabase Storage di path `{sopir_id}/{perjalanan_id}/…`.
+**FR-S3 Unggah bukti (09).** Ambil foto dari kamera/galeri, maksimal 5 MB, JPG/PNG/WebP, keterangan opsional. Melebihi batas → pesan jelas (layar 09b). Unggah ke bucket privat TeleUploader (S3-compatible) di path `{sopir_id}/{perjalanan_id}/…`; kredensial hanya tersedia di server.
 **FR-S4 Akhiri perjalanan (10).** Ringkasan opsional; wajib ≥ 1 foto bukti. Berhasil → armada kembali `garasi`.
 **FR-S5** Satu sopir hanya boleh punya satu perjalanan aktif; satu armada hanya satu perjalanan aktif (dijamin constraint database).
 

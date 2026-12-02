@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { aduanSchema } from '@/lib/validation/aduan';
 import { detectImage } from '@/lib/image-check';
 import { verifyTurnstile } from '@/lib/turnstile';
+import { deleteObject, uploadObject } from '@/lib/storage/teleuploader';
 
 export const dynamic = 'force-dynamic';
 
@@ -114,15 +115,15 @@ export async function POST(req: Request) {
     const id = randomUUID();
     const filePath = `aduan/${id}/${randomUUID()}.${ext}`;
 
-    const up = await supabaseAdmin.storage
-      .from('aduan-foto')
-      .upload(filePath, foto, {
-        contentType: foto.type || (ext === 'jpg' ? 'image/jpeg' : `image/${ext}`),
-        upsert: false,
-      });
-
-    if (up.error) {
-      console.error('Storage upload error:', up.error);
+    try {
+      await uploadObject(
+        'aduan-foto',
+        filePath,
+        new Uint8Array(await foto.arrayBuffer()),
+        foto.type || (ext === 'jpg' ? 'image/jpeg' : `image/${ext}`)
+      );
+    } catch (uploadError) {
+      console.error('TeleUploader upload error:', uploadError);
       return NextResponse.json(
         { ok: false, message: 'Gagal mengunggah foto ke sistem penyimpanan' },
         { status: 500 }
@@ -147,7 +148,11 @@ export async function POST(req: Request) {
     if (error) {
       console.error('Database insert error:', error);
       // Rollback file jika insert database gagal
-      await supabaseAdmin.storage.from('aduan-foto').remove([filePath]);
+      try {
+        await deleteObject('aduan-foto', filePath);
+      } catch (rollbackError) {
+        console.error('TeleUploader rollback error:', rollbackError);
+      }
       // Bentrok unique index uq_aduan_tps_aktif (race condition)
       if (error.code === '23505' && (error.message || '').toLowerCase().includes('tps')) {
         return NextResponse.json(

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { createClient } from '@/lib/supabase/server';
+import { createSignedObjectUrl } from '@/lib/storage/teleuploader';
 import { formatWIB } from '@/lib/format/date';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
 
     // 2. Ambil parameter query
     const searchParams = request.nextUrl.searchParams;
-    const jenis = searchParams.get('jenis') || 'semua'; // 'aduan' | 'perjalanan' | 'semua'
+    const jenis = searchParams.get('jenis') || 'semua'; // 'operasional' | 'aduan' | 'perjalanan' | 'semua'
     const from = searchParams.get('from');
     const to = searchParams.get('to');
 
@@ -99,7 +100,131 @@ export async function GET(request: NextRequest) {
 
     let totalRowsCount = 0;
 
-    // 3. Ambil data Aduan jika diminta
+    // 3. Ambil data Laporan Operasional & BBM (Input Kabid) jika diminta
+    if (jenis === 'operasional' || jenis === 'semua') {
+      const { data: opsRows, error: opsErr } = await supabase
+        .from('laporan_operasional')
+        .select(`
+          id,
+          tanggal_operasional,
+          personil,
+          lokasi,
+          biaya_bbm,
+          foto_path,
+          bukti_id,
+          catatan,
+          armada:armada_id (plat_nomor, jenis),
+          pembuat:dibuat_oleh (nama_lengkap),
+          bukti:bukti_id (foto_path)
+        `)
+        .gte('tanggal_operasional', startIso)
+        .lte('tanggal_operasional', endIso)
+        .order('tanggal_operasional', { ascending: false })
+        .limit(10001);
+
+      if (opsErr) {
+        console.error('Error fetching laporan_operasional for export:', opsErr);
+        return NextResponse.json(
+          { error: 'Gagal mengambil data laporan operasional dari database.' },
+          { status: 500 }
+        );
+      }
+
+      interface OpsExportRow {
+        id: string;
+        tanggal_operasional: string;
+        personil: string;
+        lokasi: string;
+        biaya_bbm: number;
+        foto_path: string | null;
+        bukti_id: string | null;
+        catatan: string | null;
+        armada: { plat_nomor: string; jenis: string } | null;
+        pembuat: { nama_lengkap: string } | null;
+        bukti: { foto_path: string } | null;
+      }
+
+      const rows = (opsRows || []) as unknown as OpsExportRow[];
+      totalRowsCount += rows.length;
+
+      const wsOps = wb.addWorksheet('Operasional & BBM');
+      wsOps.columns = [
+        { header: 'No', key: 'no', width: 6 },
+        { header: 'Waktu Operasional (WIB)', key: 'tanggal_operasional', width: 26 },
+        { header: 'Armada Pengangkut', key: 'armada', width: 26 },
+        { header: 'Personil', key: 'personil', width: 28 },
+        { header: 'Lokasi', key: 'lokasi', width: 42 },
+        { header: 'Biaya BBM (Rp)', key: 'biaya_bbm', width: 18 },
+        { header: 'Foto Dokumentasi', key: 'foto', width: 20 },
+        { header: 'Catatan', key: 'catatan', width: 32 },
+        { header: 'Diinput Oleh', key: 'pembuat', width: 22 },
+      ];
+
+      let totalBbm = 0;
+      for (let idx = 0; idx < rows.length; idx++) {
+        const r = rows[idx];
+        totalBbm += Number(r.biaya_bbm || 0);
+
+        let fotoCell: string | { text: string; hyperlink: string } = 'Belum diverifikasi';
+        if (r.bukti?.foto_path) {
+          try {
+            const signedUrl = await createSignedObjectUrl('bukti-pengangkutan', r.bukti.foto_path, 604800);
+            fotoCell = { text: 'Lihat Foto (Terverifikasi)', hyperlink: signedUrl };
+          } catch (error) {
+            console.error('Failed to create signed URL for report export evidence:', error);
+          }
+        } else if (r.foto_path) {
+          try {
+            const signedUrl = await createSignedObjectUrl('laporan-operasional', r.foto_path, 604800);
+            fotoCell = { text: 'Lihat Foto', hyperlink: signedUrl };
+          } catch (error) {
+            console.error('Failed to create signed URL for operational report export:', error);
+          }
+        }
+
+        const added = wsOps.addRow({
+          no: idx + 1,
+          tanggal_operasional: formatWIB(r.tanggal_operasional),
+          armada: r.armada ? `${r.armada.plat_nomor} (${r.armada.jenis})` : '-',
+          personil: r.personil,
+          lokasi: r.lokasi,
+          biaya_bbm: Number(r.biaya_bbm || 0),
+          foto: fotoCell,
+          catatan: r.catatan || '-',
+          pembuat: r.pembuat?.nama_lengkap || '-',
+        });
+
+        added.getCell('biaya_bbm').numFmt = '#,##0';
+        if (typeof fotoCell !== 'string') {
+          added.getCell('foto').font = { color: { argb: 'FF059669' }, underline: true };
+        }
+      }
+
+      if (rows.length > 0) {
+        const totalRow = wsOps.addRow({
+          no: '',
+          tanggal_operasional: '',
+          armada: '',
+          personil: '',
+          lokasi: 'TOTAL BIAYA BBM',
+          biaya_bbm: totalBbm,
+          foto: '',
+          catatan: '',
+          pembuat: '',
+        });
+        totalRow.font = { bold: true };
+        totalRow.getCell('biaya_bbm').numFmt = '#,##0';
+      }
+
+      wsOps.getRow(1).font = { bold: true };
+      wsOps.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFE2E8F0' },
+      };
+    }
+
+    // 4. Ambil data Aduan jika diminta
     if (jenis === 'aduan' || jenis === 'semua') {
       const { data: aduanRows, error: aduanErr } = await supabase
         .from('aduan')
@@ -199,15 +324,12 @@ export async function GET(request: NextRequest) {
       }
 
       interface PerjalananExportRow {
-        plat_nomor?: string;
-        jenis?: string;
-        sopir?: string;
         mulai_at: string;
         selesai_at: string | null;
         status: string;
         ringkasan: string | null;
         armada: { plat_nomor: string; jenis: string } | null;
-        sopir_profile: { nama_lengkap: string } | null;
+        sopir: { nama_lengkap: string } | null;
         bukti_pengangkutan: { id: string }[] | null;
       }
 
@@ -230,7 +352,7 @@ export async function GET(request: NextRequest) {
         wsPerjalanan.addRow({
           plat_nomor: p.armada?.plat_nomor || '-',
           jenis: p.armada?.jenis || '-',
-          sopir: p.sopir_profile?.nama_lengkap || '-',
+          sopir: p.sopir?.nama_lengkap || '-',
           mulai_at: formatWIB(p.mulai_at),
           selesai_at: p.selesai_at ? formatWIB(p.selesai_at) : 'Sedang Berjalan',
           status: p.status.toUpperCase(),

@@ -50,3 +50,25 @@ export function formatWIBShort(dateInput: string | Date | null | undefined): str
     return String(dateInput);
   }
 }
+
+export function resolveTanggalFilter(
+  tanggal: string | string[] | undefined,
+  now: Date = new Date()
+): string {
+  const formatDateWIB = (date: Date) => {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date);
+    const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  };
+
+  if (tanggal === undefined) return formatDateWIB(now);
+  if (typeof tanggal !== 'string' || !tanggal) return '';
+
+  const parsed = new Date(`${tanggal}T00:00:00+07:00`);
+  return !Number.isNaN(parsed.getTime()) && formatDateWIB(parsed) === tanggal ? tanggal : '';
+}

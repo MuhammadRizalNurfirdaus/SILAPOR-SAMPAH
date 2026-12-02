@@ -3,9 +3,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/Button';
+import { validasiBuktiAction } from '../actions';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { formatWIB } from '@/lib/format/date';
 
 export interface BuktiItem {
@@ -19,6 +20,10 @@ export interface BuktiItem {
   plat_nomor: string;
   jenis: string;
   sopir_nama: string;
+  status_validasi: 'menunggu' | 'valid' | 'tidak_valid';
+  catatan_validasi: string | null;
+  diverifikasi_at: string | null;
+  verifikator_nama: string | null;
 }
 
 interface GaleriClientProps {
@@ -29,39 +34,96 @@ interface GaleriClientProps {
     tanggal?: string;
     armadaId?: string;
     sopirId?: string;
+    status?: string;
   };
 }
 
+function StatusValidasiBadge({ status }: { status: BuktiItem['status_validasi'] }) {
+  if (status === 'valid') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-600 text-white shadow-xs">
+        ✓ Valid
+      </span>
+    );
+  }
+  if (status === 'tidak_valid') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-600 text-white shadow-xs">
+        ✕ Tidak Valid
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500 text-white shadow-xs">
+      Menunggu
+    </span>
+  );
+}
+
 export function GaleriClient({
-  items,
+  items: initialItems,
   armadaList,
   sopirList,
   initialFilters,
 }: GaleriClientProps) {
   const router = useRouter();
 
+  const [items, setItems] = useState<BuktiItem[]>(initialItems);
   const [tanggal, setTanggal] = useState(initialFilters.tanggal || '');
   const [armadaId, setArmadaId] = useState(initialFilters.armadaId || '');
   const [sopirId, setSopirId] = useState(initialFilters.sopirId || '');
+  const [statusFilter, setStatusFilter] = useState(initialFilters.status || '');
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
-  // Lightbox state
+  // Lightbox & validasi state
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [catatanValidasi, setCatatanValidasi] = useState('');
+  const [isValidating, setIsValidating] = useState(false);
+  const [validasiMsg, setValidasiMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(
+    null
+  );
   const touchStartX = useRef<number | null>(null);
 
-  const applyFilters = () => {
-    const params = new URLSearchParams();
-    if (tanggal) params.set('tanggal', tanggal);
-    if (armadaId) params.set('armadaId', armadaId);
-    if (sopirId) params.set('sopirId', sopirId);
-    router.push(`/kabid/galeri?${params.toString()}`);
+  useEffect(() => {
+    setItems(initialItems);
+  }, [initialItems]);
+
+  const openPreview = (idx: number) => {
+    setSelectedIndex(idx);
+    setCatatanValidasi(items[idx]?.catatan_validasi || '');
+    setValidasiMsg(null);
   };
 
-  const resetFilters = () => {
-    setTanggal('');
-    setArmadaId('');
-    setSopirId('');
-    router.push('/kabid/galeri');
+  const navigateWithFilters = (next: {
+    tanggal: string;
+    armadaId: string;
+    sopirId: string;
+    status: string;
+  }) => {
+    const params = new URLSearchParams();
+    params.set('tanggal', next.tanggal);
+    if (next.armadaId) params.set('armadaId', next.armadaId);
+    if (next.sopirId) params.set('sopirId', next.sopirId);
+    if (next.status) params.set('status', next.status);
+    const qs = params.toString();
+    router.push(qs ? `/kabid/galeri?${qs}` : '/kabid/galeri');
   };
+
+  const armadaOptions = [
+    { value: '', label: 'Semua Armada' },
+    ...armadaList.map((a) => ({
+      value: a.id,
+      label: `${a.plat_nomor} (${a.jenis})`,
+    })),
+  ];
+
+  const sopirOptions = [
+    { value: '', label: 'Semua Sopir' },
+    ...sopirList.map((s) => ({
+      value: s.id,
+      label: s.nama_lengkap,
+    })),
+  ];
 
   const handlePrev = useCallback(() => {
     if (selectedIndex === null) return;
@@ -104,11 +166,49 @@ export function GaleriClient({
 
   const selectedItem = selectedIndex !== null ? items[selectedIndex] : null;
 
+  const handleValidasi = async (statusBaru: 'valid' | 'tidak_valid') => {
+    if (!selectedItem || isValidating) return;
+    setIsValidating(true);
+    setValidasiMsg(null);
+
+    try {
+      const res = await validasiBuktiAction({
+        bukti_id: selectedItem.id,
+        status_validasi: statusBaru,
+        catatan_validasi: catatanValidasi.trim() || undefined,
+      });
+
+      if (!res.success) {
+        setValidasiMsg({ type: 'err', text: res.error || 'Gagal menyimpan validasi.' });
+        return;
+      }
+
+      setItems((prev) =>
+        prev.map((it) =>
+          it.id === selectedItem.id
+            ? {
+                ...it,
+                status_validasi: statusBaru,
+                catatan_validasi: catatanValidasi.trim() || null,
+                diverifikasi_at: new Date().toISOString(),
+              }
+            : it
+        )
+      );
+      setValidasiMsg({ type: 'ok', text: res.message || 'Status validasi diperbarui.' });
+      router.refresh();
+    } catch {
+      setValidasiMsg({ type: 'err', text: 'Terjadi gangguan jaringan saat memvalidasi.' });
+    } finally {
+      setIsValidating(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      {/* Filter Bar */}
+      {/* Filter Bar Otomatis */}
       <div className="bg-surface p-4 rounded-xl border border-gray-200 shadow-2xs space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
               Tanggal Pengambilan
@@ -116,7 +216,11 @@ export function GaleriClient({
             <Input
               type="date"
               value={tanggal}
-              onChange={(e) => setTanggal(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setTanggal(val);
+                navigateWithFilters({ tanggal: val, armadaId, sopirId, status: statusFilter });
+              }}
               className="text-xs"
             />
           </div>
@@ -125,59 +229,56 @@ export function GaleriClient({
             <label className="block text-xs font-semibold text-gray-700 mb-1">
               Armada
             </label>
-            <Select
+            <SearchableSelect
+              compact
               value={armadaId}
-              onChange={(e) => setArmadaId(e.target.value)}
-              className="text-xs"
-            >
-              <option value="">Semua Armada</option>
-              {armadaList.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.plat_nomor} ({a.jenis})
-                </option>
-              ))}
-            </Select>
+              onChange={(val) => {
+                setArmadaId(val);
+                navigateWithFilters({ tanggal, armadaId: val, sopirId, status: statusFilter });
+              }}
+              options={armadaOptions}
+              placeholder="Semua Armada"
+              searchPlaceholder="Cari plat nomor / jenis armada..."
+              emptyText="Armada tidak ditemukan."
+            />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
               Sopir / Petugas
             </label>
-            <Select
+            <SearchableSelect
+              compact
               value={sopirId}
-              onChange={(e) => setSopirId(e.target.value)}
-              className="text-xs"
-            >
-              <option value="">Semua Sopir</option>
-              {sopirList.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nama_lengkap}
-                </option>
-              ))}
-            </Select>
+              onChange={(val) => {
+                setSopirId(val);
+                navigateWithFilters({ tanggal, armadaId, sopirId: val, status: statusFilter });
+              }}
+              options={sopirOptions}
+              placeholder="Semua Sopir"
+              searchPlaceholder="Cari nama sopir..."
+              emptyText="Sopir tidak ditemukan."
+            />
           </div>
 
-          <div className="flex items-end gap-2 sm:col-span-3 lg:col-span-1">
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={applyFilters}
-              className="flex-1 min-h-[42px]"
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Status Validasi
+            </label>
+            <Select
+              value={statusFilter}
+              onChange={(e) => {
+                const val = e.target.value;
+                setStatusFilter(val);
+                navigateWithFilters({ tanggal, armadaId, sopirId, status: val });
+              }}
+              className="text-xs"
             >
-              Terapkan
-            </Button>
-            {(tanggal || armadaId || sopirId) && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={resetFilters}
-                className="min-h-[42px]"
-              >
-                Reset
-              </Button>
-            )}
+              <option value="">Semua Status</option>
+              <option value="menunggu">Menunggu Validasi</option>
+              <option value="valid">Valid</option>
+              <option value="tidak_valid">Tidak Valid</option>
+            </Select>
           </div>
         </div>
 
@@ -203,24 +304,40 @@ export function GaleriClient({
               key={item.id}
               role="button"
               tabIndex={0}
-              onClick={() => setSelectedIndex(idx)}
+              onClick={() => openPreview(idx)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  setSelectedIndex(idx);
+                  openPreview(idx);
                 }
               }}
               className="group relative bg-surface rounded-xl border border-gray-200 overflow-hidden shadow-2xs hover:shadow-md transition-all cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="aspect-square w-full relative bg-gray-100 overflow-hidden">
-                <Image
-                  src={item.signed_url}
-                  alt={`Bukti armada ${item.plat_nomor}`}
-                  fill
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
-                  loading="lazy"
-                />
+                {!failedImages[item.id] ? (
+                  <Image
+                    src={item.signed_url}
+                    alt={`Bukti armada ${item.plat_nomor}`}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                    onError={() =>
+                      setFailedImages((prev) => ({ ...prev, [item.id]: true }))
+                    }
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center text-gray-400 p-3 text-center">
+                    <svg className="w-8 h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span className="text-[11px]">Foto tidak tersedia</span>
+                  </div>
+                )}
+                <div className="absolute top-2 right-2 z-10">
+                  <StatusValidasiBadge status={item.status_validasi} />
+                </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-90 group-hover:opacity-100 transition-opacity" />
                 <div className="absolute bottom-2 left-2 right-2 text-white text-xs">
                   <span className="font-bold block tracking-wide truncate">
@@ -280,15 +397,26 @@ export function GaleriClient({
               </button>
             )}
 
-            <div className="relative w-full h-full max-h-[70vh] sm:max-h-[75vh] flex items-center justify-center">
-              <Image
-                src={selectedItem.signed_url}
-                alt={`Foto bukti ${selectedItem.plat_nomor}`}
-                fill
-                priority
-                className="object-contain"
-                sizes="100vw"
-              />
+            <div className="relative w-full h-full max-h-[60vh] sm:max-h-[65vh] flex items-center justify-center">
+              {!failedImages[selectedItem.id] ? (
+                <Image
+                  src={selectedItem.signed_url}
+                  alt={`Foto bukti ${selectedItem.plat_nomor}`}
+                  fill
+                  unoptimized
+                  priority
+                  className="object-contain"
+                  sizes="100vw"
+                  onError={() =>
+                    setFailedImages((prev) => ({ ...prev, [selectedItem.id]: true }))
+                  }
+                />
+              ) : (
+                <div className="text-center text-gray-300 p-6 border border-dashed border-gray-600 rounded-xl">
+                  <p className="text-sm font-semibold">File foto tidak ditemukan di storage</p>
+                  <p className="text-xs text-gray-400 mt-1">{selectedItem.foto_path}</p>
+                </div>
+              )}
             </div>
 
             {/* Next Button */}
@@ -306,21 +434,22 @@ export function GaleriClient({
             )}
           </div>
 
-          {/* Detail Keterangan Bukti */}
-          <div className="bg-gray-900/90 text-white p-3 sm:p-4 rounded-xl max-w-2xl mx-auto w-full text-xs sm:text-sm space-y-1.5 mt-2">
+          {/* Detail Keterangan & Validasi Bukti */}
+          <div className="bg-gray-900/90 text-white p-3 sm:p-4 rounded-xl max-w-2xl mx-auto w-full text-xs sm:text-sm space-y-2.5 mt-2">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
-              <div>
-                <span className="font-bold text-base text-emerald-400 mr-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-bold text-base text-emerald-400">
                   {selectedItem.plat_nomor}
                 </span>
                 <span className="text-gray-300">({selectedItem.jenis})</span>
+                <StatusValidasiBadge status={selectedItem.status_validasi} />
               </div>
               <span className="text-gray-300 text-xs">
                 {formatWIB(selectedItem.created_at)}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-300 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-300">
               <span>Sopir: <strong className="text-white">{selectedItem.sopir_nama}</strong></span>
               {selectedItem.lat && selectedItem.lng ? (
                 <a
@@ -341,10 +470,55 @@ export function GaleriClient({
             </div>
 
             {selectedItem.keterangan && (
-              <p className="text-gray-200 text-xs pt-1 italic bg-white/5 p-2 rounded">
+              <p className="text-gray-200 text-xs italic bg-white/5 p-2 rounded">
                 &ldquo;{selectedItem.keterangan}&rdquo;
               </p>
             )}
+
+            {/* Kontrol Validasi Bukti (Valid / Tidak Valid) */}
+            <div className="pt-2 border-t border-white/10 space-y-2">
+              {validasiMsg && (
+                <div
+                  className={`text-xs px-3 py-1.5 rounded-lg ${
+                    validasiMsg.type === 'ok'
+                      ? 'bg-emerald-900/70 text-emerald-200 border border-emerald-700'
+                      : 'bg-red-900/70 text-red-200 border border-red-700'
+                  }`}
+                >
+                  {validasiMsg.text}
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={catatanValidasi}
+                  onChange={(e) => setCatatanValidasi(e.target.value)}
+                  placeholder="Catatan validasi (opsional, mis. foto jelas / foto buram)"
+                  maxLength={300}
+                  disabled={isValidating}
+                  className="flex-1 px-3 py-2 text-xs rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                />
+                <div className="flex gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={isValidating}
+                    onClick={() => handleValidasi('valid')}
+                    className="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 min-h-[38px]"
+                  >
+                    ✓ Valid
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isValidating}
+                    onClick={() => handleValidasi('tidak_valid')}
+                    className="px-3.5 py-2 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-500 text-white disabled:opacity-50 min-h-[38px]"
+                  >
+                    ✕ Tidak Valid
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -15,7 +15,7 @@ export function FormLaporan() {
   const formatIsoDate = (d: Date) =>
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d);
 
-  const [jenis, setJenis] = useState<'semua' | 'aduan' | 'perjalanan'>('semua');
+  const [jenis, setJenis] = useState<'semua' | 'operasional' | 'aduan' | 'perjalanan'>('semua');
   const [from, setFrom] = useState(formatIsoDate(past30));
   const [to, setTo] = useState(formatIsoDate(today));
   const [isLoading, setIsLoading] = useState(false);
@@ -146,17 +146,22 @@ export function FormLaporan() {
               </label>
               <Select
                 value={jenis}
-                onChange={(e) => setJenis(e.target.value as 'semua' | 'aduan' | 'perjalanan')}
+                onChange={(e) =>
+                  setJenis(e.target.value as 'semua' | 'operasional' | 'aduan' | 'perjalanan')
+                }
                 disabled={isLoading}
                 className="text-sm"
               >
-                <option value="semua">Semua (Aduan &amp; Perjalanan)</option>
+                <option value="semua">Semua (Operasional &amp; BBM, Aduan, Perjalanan)</option>
+                <option value="operasional">Laporan Operasional &amp; BBM (Input Kabid)</option>
                 <option value="aduan">Aduan Masyarakat Saja</option>
                 <option value="perjalanan">Perjalanan Armada &amp; Bukti Saja</option>
               </Select>
               <span className="text-[11px] text-gray-400 block mt-1">
                 {jenis === 'semua'
-                  ? 'Menghasilkan 2 sheet: Aduan & Perjalanan'
+                  ? 'Menghasilkan 3 sheet: Operasional & BBM, Aduan, Perjalanan'
+                  : jenis === 'operasional'
+                  ? 'Sheet berisi foto, lokasi, biaya BBM, personil, & armada'
                   : jenis === 'aduan'
                   ? 'Sheet berisi daftar aduan, status, dan respon'
                   : 'Sheet berisi ritasi perjalanan armada & bukti'}
@@ -219,11 +224,29 @@ export function FormLaporan() {
       </Card>
 
       {/* Panduan & Struktur Kolom Laporan */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-gray-600">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-gray-600">
+        <Card className="p-4 border border-gray-200">
+          <div className="font-semibold text-gray-900 mb-1 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-amber-600" />
+            Sheet 1: Operasional &amp; BBM
+          </div>
+          <p className="text-gray-500 mb-2 text-[11px]">
+            Laporan operasional &amp; BBM yang diinput Kepala Bidang:
+          </p>
+          <ul className="list-disc list-inside space-y-0.5 text-gray-700 font-mono text-[11px]">
+            <li>Waktu Operasional (WIB)</li>
+            <li>Armada Pengangkut (Plat &amp; Jenis)</li>
+            <li>Personil Bertugas</li>
+            <li>Lokasi Pengangkutan</li>
+            <li>Biaya BBM (Rp) + Total</li>
+            <li>Tautan Foto Dokumentasi</li>
+          </ul>
+        </Card>
+
         <Card className="p-4 border border-gray-200">
           <div className="font-semibold text-gray-900 mb-1 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-600" />
-            Sheet 1: Aduan Masyarakat
+            Sheet 2: Aduan Masyarakat
           </div>
           <p className="text-gray-500 mb-2 text-[11px]">
             Memuat data seluruh aduan masyarakat dalam rentang tanggal terpilih:
@@ -241,7 +264,7 @@ export function FormLaporan() {
         <Card className="p-4 border border-gray-200">
           <div className="font-semibold text-gray-900 mb-1 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-blue-600" />
-            Sheet 2: Perjalanan &amp; Bukti
+            Sheet 3: Perjalanan &amp; Bukti
           </div>
           <p className="text-gray-500 mb-2 text-[11px]">
             Memuat data ritasi pengangkutan sampah oleh armada DLH:

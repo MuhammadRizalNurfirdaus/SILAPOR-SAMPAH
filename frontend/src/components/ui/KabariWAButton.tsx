@@ -44,11 +44,8 @@ export function KabariWAButton({
     return null;
   }
 
-  // Gunakan window.location.origin jika berada di browser
-  const origin =
-    typeof window !== 'undefined' && window.location.origin
-      ? window.location.origin
-      : undefined;
+  // Origin harus sama di server & klien agar tidak hydration mismatch.
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || undefined;
 
   const url = generateWhatsAppAduanUrl({
     phone: phone!,

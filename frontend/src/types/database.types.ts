@@ -85,14 +85,14 @@ isOneToOne: false
                   ]
                 },"bukti_pengangkutan": {
                   Row: {
-                    "created_at": string,"foto_path": string,"id": string,"keterangan": string | null,"lat": number | null,"lng": number | null,"perjalanan_id": string,"sopir_id": string
+                    "catatan_validasi": string | null,"created_at": string,"diverifikasi_at": string | null,"diverifikasi_oleh": string | null,"foto_path": string,"id": string,"keterangan": string | null,"lat": number | null,"lng": number | null,"perjalanan_id": string,"sopir_id": string,"status_validasi": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"foto_path": string,"id"?: string,"keterangan"?: string | null,"lat"?: number | null,"lng"?: number | null,"perjalanan_id": string,"sopir_id": string
+                    "catatan_validasi"?: string | null,"created_at"?: string,"diverifikasi_at"?: string | null,"diverifikasi_oleh"?: string | null,"foto_path": string,"id"?: string,"keterangan"?: string | null,"lat"?: number | null,"lng"?: number | null,"perjalanan_id": string,"sopir_id": string,"status_validasi"?: string
                   }
                   Update: {
-                    "created_at"?: string,"foto_path"?: string,"id"?: string,"keterangan"?: string | null,"lat"?: number | null,"lng"?: number | null,"perjalanan_id"?: string,"sopir_id"?: string
+                    "catatan_validasi"?: string | null,"created_at"?: string,"diverifikasi_at"?: string | null,"diverifikasi_oleh"?: string | null,"foto_path"?: string,"id"?: string,"keterangan"?: string | null,"lat"?: number | null,"lng"?: number | null,"perjalanan_id"?: string,"sopir_id"?: string,"status_validasi"?: string
                   }
                   Relationships: [
                     {
@@ -104,6 +104,38 @@ isOneToOne: false
     },{
       foreignKeyName: "bukti_pengangkutan_sopir_id_fkey"
       columns: ["sopir_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"laporan_operasional": {
+                  Row: {
+                    "armada_id": string,"biaya_bbm": number,"bukti_id": string | null,"catatan": string | null,"created_at": string,"dibuat_oleh": string,"foto_path": string | null,"id": string,"lokasi": string,"personil": string,"tanggal_operasional": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "armada_id": string,"biaya_bbm"?: number,"bukti_id"?: string | null,"catatan"?: string | null,"created_at"?: string,"dibuat_oleh"?: string,"foto_path"?: string | null,"id"?: string,"lokasi": string,"personil": string,"tanggal_operasional"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "armada_id"?: string,"biaya_bbm"?: number,"bukti_id"?: string | null,"catatan"?: string | null,"created_at"?: string,"dibuat_oleh"?: string,"foto_path"?: string | null,"id"?: string,"lokasi"?: string,"personil"?: string,"tanggal_operasional"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "laporan_operasional_armada_id_fkey"
+      columns: ["armada_id"]
+isOneToOne: false
+      referencedRelation: "armada"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "laporan_operasional_bukti_id_fkey"
+      columns: ["bukti_id"]
+isOneToOne: false
+      referencedRelation: "bukti_pengangkutan"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "laporan_operasional_dibuat_oleh_fkey"
+      columns: ["dibuat_oleh"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]

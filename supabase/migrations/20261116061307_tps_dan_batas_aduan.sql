@@ -27,7 +27,7 @@ create index idx_tps_kecamatan on public.tps (kecamatan);
 alter table public.tps enable row level security;
 
 create policy tps_select_aktif on public.tps
-  for select to anon, authenticated
+  for select to authenticated
   using (is_active);
 
 create policy tps_select_staff on public.tps
@@ -46,7 +46,8 @@ create policy tps_admin_delete on public.tps
   for delete to authenticated
   using (public.is_admin());
 
-grant select on public.tps to anon, authenticated;
+grant select on public.tps to authenticated;
+revoke all on public.tps from anon;
 grant insert, update, delete on public.tps to authenticated;
 grant all on public.tps to authenticator;
 
