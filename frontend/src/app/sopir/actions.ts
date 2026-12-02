@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { detectImage } from '@/lib/image-check';
-import { deleteObject, uploadObject } from '@/lib/storage/teleuploader';
+import { deleteObject, uploadObject } from '@/lib/storage/idrive';
 
 const MAX_FOTO_SIZE = 5 * 1024 * 1024; // 5 MB
 
@@ -115,7 +115,7 @@ export async function unggahBuktiAction(formData: FormData) {
     try {
       await deleteObject('bukti-pengangkutan', filePath);
     } catch (rollbackError) {
-      console.error('TeleUploader rollback error:', rollbackError);
+      console.error('IDrive e2 rollback error:', rollbackError);
     }
     return { error: insertError.message || 'Gagal mencatat bukti ke database' };
   }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { createClient } from '@/lib/supabase/server';
-import { createSignedObjectUrl } from '@/lib/storage/teleuploader';
+import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { formatWIB } from '@/lib/format/date';
 
 export const dynamic = 'force-dynamic';

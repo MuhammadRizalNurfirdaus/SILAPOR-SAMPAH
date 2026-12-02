@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
-import { deleteObject } from '@/lib/storage/teleuploader';
+import { deleteObject } from '@/lib/storage/idrive';
 
 const responAduanSchema = z.object({
   aduan_id: z.string().uuid('ID aduan tidak valid'),
@@ -197,7 +197,7 @@ export async function hapusLaporanOperasionalAction(id: string) {
       try {
         await deleteObject('laporan-operasional', existing.foto_path);
       } catch (storageError) {
-        console.error('TeleUploader report-photo delete error:', storageError);
+        console.error('IDrive e2 report-photo delete error:', storageError);
       }
     }
 

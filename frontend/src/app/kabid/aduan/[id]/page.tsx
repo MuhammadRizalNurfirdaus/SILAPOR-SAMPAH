@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { createSignedObjectUrl } from '@/lib/storage/teleuploader';
+import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { formatWIB } from '@/lib/format/date';

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
-import { createSignedObjectUrl } from '@/lib/storage/teleuploader';
+import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { GaleriClient, BuktiItem } from './GaleriClient';
 import { resolveTanggalFilter } from '@/lib/format/date';
 

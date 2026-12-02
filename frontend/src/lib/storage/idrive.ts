@@ -25,17 +25,17 @@ function requiredSetting(env: Record<string, string | undefined>, name: string) 
   return value;
 }
 
-export function createTeleUploaderClient(env: Record<string, string | undefined> = process.env) {
-  const endpoint = requiredSetting(env, 'TELEUPLOADER_S3_ENDPOINT');
-  const region = requiredSetting(env, 'TELEUPLOADER_S3_REGION');
-  const accessKeyId = requiredSetting(env, 'TELEUPLOADER_S3_ACCESS_KEY_ID');
-  const secretAccessKey = requiredSetting(env, 'TELEUPLOADER_S3_SECRET_ACCESS_KEY');
+export function createIdriveClient(env: Record<string, string | undefined> = process.env) {
+  const endpoint = requiredSetting(env, 'IDRIVE_S3_ENDPOINT');
+  const region = requiredSetting(env, 'IDRIVE_S3_REGION');
+  const accessKeyId = requiredSetting(env, 'IDRIVE_S3_ACCESS_KEY_ID');
+  const secretAccessKey = requiredSetting(env, 'IDRIVE_S3_SECRET_ACCESS_KEY');
 
   let endpointUrl: URL;
   try {
     endpointUrl = new URL(endpoint);
   } catch {
-    throw new Error('TELEUPLOADER_S3_ENDPOINT must be a valid HTTPS URL');
+    throw new Error('IDRIVE_S3_ENDPOINT must be a valid HTTPS URL');
   }
 
   if (
@@ -45,7 +45,7 @@ export function createTeleUploaderClient(env: Record<string, string | undefined>
     endpointUrl.search ||
     endpointUrl.hash
   ) {
-    throw new Error('TELEUPLOADER_S3_ENDPOINT must be an HTTPS URL without credentials, query, or fragment');
+    throw new Error('IDRIVE_S3_ENDPOINT must be an HTTPS URL without credentials, query, or fragment');
   }
 
   return new S3Client({
@@ -58,7 +58,7 @@ export function createTeleUploaderClient(env: Record<string, string | undefined>
 
 function assertBucket(bucket: string): asserts bucket is StorageBucket {
   if (!STORAGE_BUCKETS.includes(bucket as StorageBucket)) {
-    throw new Error('Unsupported TeleUploader bucket');
+    throw new Error('Unsupported IDrive e2 bucket');
   }
 }
 
@@ -68,9 +68,14 @@ function assertKey(key: string) {
   }
 }
 
-export function createTeleUploaderStorage(clientFactory = createTeleUploaderClient) {
+export function createIdriveStorage(
+  clientFactory = createIdriveClient,
+  bucketFactory = () => requiredSetting(process.env, 'IDRIVE_S3_BUCKET')
+) {
   let client: S3Client | undefined;
   const getClient = () => (client ??= clientFactory());
+  // Satu bucket IDrive e2 menampung semua bucket logis sebagai prefix folder.
+  const at = (bucket: StorageBucket, key: string) => ({ Bucket: bucketFactory(), Key: `${bucket}/${key}` });
 
   return {
     async uploadObject(bucket: StorageBucket, key: string, body: Uint8Array, contentType: string) {
@@ -82,7 +87,7 @@ export function createTeleUploaderStorage(clientFactory = createTeleUploaderClie
       if (!contentType.trim()) throw new Error('Storage content type is required');
 
       await getClient().send(
-        new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType })
+        new PutObjectCommand({ ...at(bucket, key), Body: body, ContentType: contentType })
       );
     },
 
@@ -90,8 +95,8 @@ export function createTeleUploaderStorage(clientFactory = createTeleUploaderClie
       assertBucket(bucket);
       assertKey(key);
 
-      const { Body } = await getClient().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-      if (!Body) throw new Error('TeleUploader returned an empty object body');
+      const { Body } = await getClient().send(new GetObjectCommand(at(bucket, key)));
+      if (!Body) throw new Error('IDrive e2 returned an empty object body');
       return new Uint8Array(await Body.transformToByteArray());
     },
 
@@ -100,7 +105,7 @@ export function createTeleUploaderStorage(clientFactory = createTeleUploaderClie
       assertKey(key);
 
       try {
-        await getClient().send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+        await getClient().send(new HeadObjectCommand(at(bucket, key)));
         return true;
       } catch (error) {
         const storageError = error as { name?: string; Code?: string; code?: string; $metadata?: { httpStatusCode?: number } };
@@ -129,7 +134,7 @@ export function createTeleUploaderStorage(clientFactory = createTeleUploaderClie
 
       return getSignedUrl(
         getClient(),
-        new GetObjectCommand({ Bucket: bucket, Key: key }),
+        new GetObjectCommand(at(bucket, key)),
         { expiresIn: expiresInSeconds }
       );
     },
@@ -137,12 +142,12 @@ export function createTeleUploaderStorage(clientFactory = createTeleUploaderClie
     async deleteObject(bucket: StorageBucket, key: string) {
       assertBucket(bucket);
       assertKey(key);
-      await getClient().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+      await getClient().send(new DeleteObjectCommand(at(bucket, key)));
     },
   };
 }
 
-const storage = createTeleUploaderStorage();
+const storage = createIdriveStorage();
 
 export const uploadObject = storage.uploadObject;
 export const downloadObject = storage.downloadObject;

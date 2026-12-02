@@ -50,7 +50,7 @@ export function AduanFilterBar({
       className="bg-surface p-4 rounded-xl border border-gray-200 shadow-2xs"
       aria-busy={isPending}
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
           <label htmlFor="cari-lokasi-tps" className="block text-xs font-semibold text-gray-700 mb-1">
             Lokasi TPS
@@ -111,26 +111,24 @@ export function AduanFilterBar({
             className="text-xs"
           />
         </div>
-
-        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
+      </div>
+      {isFiltered && (
+        <div className="flex justify-end items-center gap-3 mt-3">
           {isPending && (
-            <span className="flex-1 text-xs text-gray-500 min-h-[42px] flex items-center" role="status">
+            <span className="text-xs text-gray-500" role="status">
               Memuat…
             </span>
           )}
-          {isFiltered && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => apply(EMPTY)}
-              className="min-h-[42px] flex-1"
-            >
-              Reset Filter
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => apply(EMPTY)}
+          >
+            Reset Filter
+          </Button>
         </div>
-      </div>
+      )}
     </div>
   );
 }

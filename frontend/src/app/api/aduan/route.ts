@@ -4,7 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { aduanSchema } from '@/lib/validation/aduan';
 import { detectImage } from '@/lib/image-check';
 import { verifyTurnstile } from '@/lib/turnstile';
-import { deleteObject, uploadObject } from '@/lib/storage/teleuploader';
+import { deleteObject, uploadObject } from '@/lib/storage/idrive';
 
 export const dynamic = 'force-dynamic';
 
@@ -123,7 +123,7 @@ export async function POST(req: Request) {
         foto.type || (ext === 'jpg' ? 'image/jpeg' : `image/${ext}`)
       );
     } catch (uploadError) {
-      console.error('TeleUploader upload error:', uploadError);
+      console.error('IDrive e2 upload error:', uploadError);
       return NextResponse.json(
         { ok: false, message: 'Gagal mengunggah foto ke sistem penyimpanan' },
         { status: 500 }
@@ -151,7 +151,7 @@ export async function POST(req: Request) {
       try {
         await deleteObject('aduan-foto', filePath);
       } catch (rollbackError) {
-        console.error('TeleUploader rollback error:', rollbackError);
+        console.error('IDrive e2 rollback error:', rollbackError);
       }
       // Bentrok unique index uq_aduan_tps_aktif (race condition)
       if (error.code === '23505' && (error.message || '').toLowerCase().includes('tps')) {

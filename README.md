@@ -9,6 +9,9 @@
 
 Aplikasi web modern, mobile-first, dan responsif (320–1920 px) yang dikembangkan untuk **Dinas Lingkungan Hidup (DLH) Kabupaten Kuningan** guna memudahkan masyarakat melaporkan TPS yang belum diangkut secara transparan, serta mengoptimalkan operasional dan pemantauan penugasan armada pengangkutan sampah secara realtime.
 
+> [!WARNING]
+> **Status: Dalam Pengembangan (Development).** Fitur inti sudah tersedia, tetapi aplikasi belum diuji penuh untuk produksi. Beberapa bagian masih dalam proses verifikasi (misalnya integrasi penyimpanan foto IDrive e2 dan pengujian UAT lanjutan). Jangan gunakan untuk data operasional nyata sebelum seluruh UAT dinyatakan lulus.
+
 ---
 
 ## Daftar Isi
@@ -38,7 +41,7 @@ Sistem menerapkan **Role-Based Access Control (RBAC)** ketat dengan 4 jenis akse
 ### 2. Sopir (Pengemudi Armada Lapangan) — Mobile Priority
 - **Dashboard Tugas (Layar 07)**: Memilih unit armada yang berstatus `garasi` (armada `perawatan` otomatis disembunyikan).
 - **Perjalanan Aktif (Layar 08)**: Memulai perjalanan via RPC database atomik, pengiriman koordinat GPS otomatis tiap 30 detik, durasi perjalanan dinamis, dan Screen Wake Lock API agar layar tidak mati saat bertugas.
-- **Unggah Bukti Lapangan (Layar 09/09b)**: Mengambil foto hasil pengangkutan langsung dari kamera/galeri, kompresi browser otomatis, dan penyimpanan aman ke bucket privat TeleUploader (S3-compatible).
+- **Unggah Bukti Lapangan (Layar 09/09b)**: Mengambil foto hasil pengangkutan langsung dari kamera/galeri, kompresi browser otomatis, dan penyimpanan aman ke bucket privat IDrive e2 (S3-compatible).
 - **Akhiri Perjalanan (Layar 10)**: Validasi ketat wajib memiliki minimal 1 foto bukti penanganan sebelum perjalanan dapat diakhiri dan status armada kembali ke `garasi`.
 
 ### 3. Kepala Bidang (Kabid Pengelolaan Sampah)
@@ -124,7 +127,7 @@ SILAPOR-SAMPAH/
 ### 2. Langkah Pemasangan
 ```bash
 # Clone repositori
-git clone https://github.com/<organisasi>/SILAPOR-SAMPAH.git
+git clone https://github.com/MuhammadRizalNurfirdaus/SILAPOR-SAMPAH.git
 cd SILAPOR-SAMPAH/frontend
 
 # Pasang dependensi
@@ -272,11 +275,11 @@ Aplikasi memenuhi seluruh poin standar keamanan **BUILD_GUIDE §8**:
 - [x] **Row Level Security (RLS)**: Aktif di 100% tabel database. Pengguna anonim ditolak dari query langsung ke REST API.
 - [x] **Zero Service Role Leak**: Secret key `SUPABASE_SERVICE_ROLE_KEY` hanya dieksekusi di server; bundle klien bersih (`grep -rn` terverifikasi 0 bocoran).
 - [x] **Keamanan HTTP Headers**:
-  - `Content-Security-Policy`: Terkonfigurasi untuk Supabase, endpoint gambar TeleUploader, Cloudflare Turnstile, dan tile OpenStreetMap.
+  - `Content-Security-Policy`: Terkonfigurasi untuk Supabase, endpoint gambar IDrive e2, Cloudflare Turnstile, dan tile OpenStreetMap.
   - `X-Frame-Options: DENY` & `X-Content-Type-Options: nosniff`.
   - `Strict-Transport-Security` (HSTS preload aktif).
 - [x] **Validasi File Unggahan**: Pengecekan MIME type dan *magic bytes* biner (`JPEG: FF D8 FF`, `PNG: 89 50 4E 47`, `WebP: RIFF...WEBP`) untuk menangkal file berbahaya yang disamarkan.
-- [x] **Signed URL Storage**: Bucket privat TeleUploader; tampilan foto memakai signed URL 5 menit, tautan ekspor Excel berlaku hingga 7 hari.
+- [x] **Signed URL Storage**: Bucket privat IDrive e2; tampilan foto memakai signed URL 5 menit, tautan ekspor Excel berlaku hingga 7 hari.
 - [x] **Privasi Data Warga**: Nama dan nomor telepon pelapor dilindungi RLS dan tidak pernah dikirim ke endpoint publik.
 - [x] **Audit Responsif Penuh**: Lulus verifikasi Playwright 10 resolusi layar (320–1920 px) tanpa scroll horizontal.
 
@@ -293,10 +296,10 @@ Aplikasi memenuhi seluruh poin standar keamanan **BUILD_GUIDE §8**:
     - `NEXT_PUBLIC_SUPABASE_URL`
     - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
     - `SUPABASE_SERVICE_ROLE_KEY` (Tandai sebagai *Secret / Sensitive*)
-    - `TELEUPLOADER_S3_ENDPOINT` (endpoint HTTPS, diperlukan saat build untuk CSP dan remote image allowlist)
-    - `TELEUPLOADER_S3_REGION`
-    - `TELEUPLOADER_S3_ACCESS_KEY_ID` (Tandai sebagai *Secret / Sensitive*)
-    - `TELEUPLOADER_S3_SECRET_ACCESS_KEY` (Tandai sebagai *Secret / Sensitive*)
+    - `IDRIVE_S3_ENDPOINT` (endpoint HTTPS, diperlukan saat build untuk CSP dan remote image allowlist)
+    - `IDRIVE_S3_REGION`
+    - `IDRIVE_S3_ACCESS_KEY_ID` (Tandai sebagai *Secret / Sensitive*)
+    - `IDRIVE_S3_SECRET_ACCESS_KEY` (Tandai sebagai *Secret / Sensitive*)
    - `TURNSTILE_SECRET_KEY` (Tandai sebagai *Secret / Sensitive*)
    - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
    - `IP_HASH_SALT`
