@@ -3,23 +3,30 @@ node_modules/
 .pnp
 .pnp.js
 
-# Environment Variables
+# Environment Variables & Secrets (semua .env* kecuali contoh)
 .env
-.env*.local
+.env.*
+!.env.example
+!.env*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*.json
+*credentials*.json
 
 # Next.js build output
 .next/
 out/
 build/
 
-# Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+# Logs & tool artifacts
+*.log
+.playwright-mcp/
 
 # Supabase temporary / local data
-supabase/.temp/
-supabase/.branches/
+**/supabase/.temp/
+**/supabase/.branches/
 
 # OS files
 .DS_Store
