@@ -9,6 +9,7 @@ import { unggahBuktiAction } from '../../actions';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { Alert } from '@/components/ui/Alert';
+import { formatWIBShort } from '@/lib/format/date';
 
 interface TpsOption {
   id: string;
@@ -22,24 +23,32 @@ interface JadwalHariIniItem {
   keterangan: string | null;
 }
 
+interface UploadedBuktiItem {
+  id: string;
+  keterangan: string;
+  signedUrl: string;
+  createdAt: string;
+}
+
 export function FormUnggahBukti({
   perjalananId,
   tpsList,
   jadwalHariIni = [],
-  uploadedNotes = [],
+  uploadedBuktiList = [],
   todayLabel = 'Hari Ini',
   initialLokasi,
 }: {
   perjalananId: string;
   tpsList: TpsOption[];
   jadwalHariIni?: JadwalHariIniItem[];
-  uploadedNotes?: string[];
+  uploadedBuktiList?: UploadedBuktiItem[];
   todayLabel?: string;
   initialLokasi?: string;
 }) {
   const router = useRouter();
-  const isUploaded = (lokasi: string) =>
-    uploadedNotes.some((note) => note.includes(`[Lokasi: ${lokasi}]`));
+  const getBuktiForLokasi = (lokasi: string) =>
+    uploadedBuktiList.filter((b) => b.keterangan.includes(`[Lokasi: ${lokasi}]`));
+  const isUploaded = (lokasi: string) => getBuktiForLokasi(lokasi).length > 0;
 
   const defaultScheduledLokasi =
     initialLokasi ||
@@ -295,6 +304,55 @@ export function FormUnggahBukti({
               </option>
             ))}
           </select>
+        </div>
+      )}
+
+      {/* Foto Bukti yang Sudah Dikirim untuk Lokasi Terpilih */}
+      {lokasiNama && getBuktiForLokasi(lokasiNama).length > 0 && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-emerald-900">
+              Foto Bukti Terkirim — {lokasiNama}
+            </p>
+            <span className="text-[11px] font-semibold text-emerald-700">
+              {getBuktiForLokasi(lokasiNama).length} foto
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {getBuktiForLokasi(lokasiNama).map((b) => {
+              const cleanNote = b.keterangan
+                .replace(`[Lokasi: ${lokasiNama}]`, '')
+                .trim();
+              return (
+                <div
+                  key={b.id}
+                  className="rounded-lg overflow-hidden border border-emerald-200 bg-white"
+                >
+                  {b.signedUrl ? (
+                    <div className="relative w-full aspect-video bg-gray-100">
+                      <Image
+                        src={b.signedUrl}
+                        alt={`Bukti ${lokasiNama}`}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 640px) 100vw, 300px"
+                      />
+                    </div>
+                  ) : (
+                    <div className="aspect-video bg-gray-100 flex items-center justify-center text-xs text-gray-400">
+                      Foto tersimpan
+                    </div>
+                  )}
+                  <div className="p-2.5 text-[11px] text-gray-600 space-y-0.5">
+                    <p className="font-medium text-gray-800">
+                      Diunggah: {formatWIBShort(b.createdAt)}
+                    </p>
+                    {cleanNote && <p className="text-gray-600">Catatan: {cleanNote}</p>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

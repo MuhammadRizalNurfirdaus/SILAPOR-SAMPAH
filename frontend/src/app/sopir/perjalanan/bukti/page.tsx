@@ -4,6 +4,7 @@ import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/Card';
 import { getTodayJadwalColumnWib } from '@/lib/format/date';
+import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { FormUnggahBukti } from './FormUnggahBukti';
 
 export default async function UnggahBuktiPage({
@@ -48,13 +49,27 @@ export default async function UnggahBuktiPage({
       .order('lokasi', { ascending: true }),
     supabase
       .from('bukti_pengangkutan')
-      .select('id, keterangan')
-      .eq('perjalanan_id', trip.id),
+      .select('id, keterangan, foto_path, created_at')
+      .eq('perjalanan_id', trip.id)
+      .order('created_at', { ascending: false }),
   ]);
 
-  const uploadedNotes = (buktiRes.data ?? [])
-    .map((b) => b.keterangan || '')
-    .filter(Boolean);
+  const uploadedBuktiList = await Promise.all(
+    (buktiRes.data ?? []).map(async (b) => {
+      let signedUrl = '';
+      try {
+        signedUrl = await createSignedObjectUrl('bukti-pengangkutan', b.foto_path, 300);
+      } catch (err) {
+        console.error('Failed to sign sopir bukti URL:', err);
+      }
+      return {
+        id: b.id,
+        keterangan: b.keterangan || '',
+        signedUrl,
+        createdAt: b.created_at,
+      };
+    })
+  );
 
   return (
     <div className="space-y-6">
@@ -86,7 +101,7 @@ export default async function UnggahBuktiPage({
           perjalananId={trip.id}
           tpsList={tpsRes.data ?? []}
           jadwalHariIni={jadwalRes.data ?? []}
-          uploadedNotes={uploadedNotes}
+          uploadedBuktiList={uploadedBuktiList}
           todayLabel={today.label}
           initialLokasi={resolvedParams.lokasi}
         />
