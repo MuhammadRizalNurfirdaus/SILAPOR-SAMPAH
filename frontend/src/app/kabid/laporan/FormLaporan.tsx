@@ -24,7 +24,6 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
   const formatIsoDate = (d: Date) =>
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d);
 
-  const [jenis, setJenis] = useState<'semua' | 'supir' | 'operasional' | 'jadwal' | 'aduan' | 'perjalanan'>('semua');
   const [sopirId, setSopirId] = useState<string>('semua');
   const [from, setFrom] = useState(formatIsoDate(past30));
   const [to, setTo] = useState(formatIsoDate(today));
@@ -52,7 +51,7 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
     setIsLoading(true);
 
     try {
-      const url = `/api/laporan?jenis=${encodeURIComponent(jenis)}&from=${encodeURIComponent(
+      const url = `/api/laporan?jenis=semua&from=${encodeURIComponent(
         from
       )}&to=${encodeURIComponent(to)}&sopirId=${encodeURIComponent(sopirId)}`;
 
@@ -74,19 +73,30 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
         return;
       }
 
+      // Format nama file: laporan-operasional-<tanggal>-<bulan>-<tahun>.xlsx (WIB)
+      const tglParts = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      })
+        .format(new Date())
+        .replace(/\s+/g, '-');
+      const fileName = `laporan-operasional-${tglParts}.xlsx`;
+
       // Ambil blob file Excel
       const blob = await res.blob();
       const downloadUrl = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = downloadUrl;
-      a.download = `laporan-${jenis}-${from}_${to}.xlsx`;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
       window.URL.revokeObjectURL(downloadUrl);
 
       setSuccessInfo(
-        `Laporan berhasil dibuat dan diunduh (laporan-${jenis}-${from}_${to}.xlsx).`
+        `Laporan operasional berhasil dibuat dan diunduh (${fileName}).`
       );
     } catch (err: unknown) {
       const errorMsg =
@@ -141,52 +151,15 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
         <form onSubmit={handleDownload} className="space-y-5">
           <div className="border-b border-gray-100 pb-3">
             <h2 className="text-base font-bold text-gray-900">
-              Parameter Laporan Operasional
+              Ekspor Laporan Lengkap (.xlsx)
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Tentukan jenis data dan rentang waktu laporan yang ingin diekspor ke format spreadsheet Microsoft Excel (.xlsx).
+              Seluruh data (Operasional &amp; BBM dengan foto, Aduan Masyarakat, Perjalanan &amp; Bukti, serta Jadwal Pengangkutan 2026) langsung disatukan dalam satu file Excel.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* 1. Jenis Laporan */}
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Jenis Laporan <span className="text-danger">*</span>
-              </label>
-              <Select
-                value={jenis}
-                onChange={(e) =>
-                  setJenis(
-                    e.target.value as 'supir' | 'semua' | 'operasional' | 'jadwal' | 'aduan' | 'perjalanan'
-                  )
-                }
-                disabled={isLoading}
-                className="text-sm"
-              >
-                <option value="supir">Laporan Per Supir (Lokasi &amp; Bukti)</option>
-                <option value="semua">Semua (Operasional, Jadwal, Aduan, Perjalanan)</option>
-                <option value="operasional">Laporan Operasional &amp; BBM (Input Kabid)</option>
-                <option value="jadwal">Jadwal Pengangkutan 2026 (Arm Roll &amp; Dump Truck)</option>
-                <option value="aduan">Aduan Masyarakat Saja</option>
-                <option value="perjalanan">Perjalanan Armada &amp; Bukti Saja</option>
-              </Select>
-              <span className="text-[11px] text-gray-400 block mt-1">
-                {jenis === 'supir'
-                  ? '1 sheet per supir berisi lokasi & link foto bukti pengangkutan'
-                  : jenis === 'semua'
-                  ? 'Menghasilkan 4 sheet: Operasional & BBM, Jadwal 2026, Aduan, Perjalanan'
-                  : jenis === 'operasional'
-                  ? 'Sheet berisi foto, lokasi, biaya BBM, personil, & armada'
-                  : jenis === 'jadwal'
-                  ? 'Sheet berisi jadwal pengangkutan 2026 (No 1-7 Arm Roll, 8-22 Dump Truck)'
-                  : jenis === 'aduan'
-                  ? 'Sheet berisi daftar aduan, status, dan respon'
-                  : 'Sheet berisi ritasi perjalanan armada & bukti'}
-              </span>
-            </div>
-
-            {/* 2. Filter Supir */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* 1. Filter Supir */}
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Supir / Pengemudi <span className="text-danger">*</span>
@@ -194,7 +167,7 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
               <Select
                 value={sopirId}
                 onChange={(e) => setSopirId(e.target.value)}
-                disabled={isLoading || jenis === 'aduan' || jenis === 'jadwal'}
+                disabled={isLoading}
                 className="text-sm"
               >
                 <option value="semua">Semua Supir ({sopirList.length})</option>
@@ -206,8 +179,8 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
               </Select>
               <span className="text-[11px] text-gray-400 block mt-1">
                 {sopirId === 'semua'
-                  ? 'Semua supir aktif (masing-masing 1 sheet)'
-                  : 'Hanya menampilkan data supir terpilih'}
+                  ? 'Semua supir aktif disatukan'
+                  : 'Filter operasional & perjalanan supir terpilih'}
               </span>
             </div>
 

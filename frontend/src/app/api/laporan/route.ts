@@ -55,6 +55,33 @@ async function tulisFoto(row: ExcelJS.Row, col: number, foto: FotoRef | null, la
   row.height = 95;
 }
 
+function rapihkanWorksheet(ws: ExcelJS.Worksheet, centerCols: number[] = [1]) {
+  const thinBorder: Partial<ExcelJS.Borders> = {
+    top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+    left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+    bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+    right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+  };
+  ws.eachRow((row, rowNumber) => {
+    if (rowNumber === 1) {
+      row.height = 26;
+      row.font = { bold: true, color: { argb: 'FF14532D' }, size: 11 };
+      row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
+    } else if (!row.height || row.height < 22) {
+      row.height = 22;
+    }
+    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      cell.border = thinBorder;
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: rowNumber === 1 || centerCols.includes(colNumber) ? 'center' : 'left',
+        wrapText: true,
+      };
+    });
+  });
+  ws.views = [{ state: 'frozen', ySplit: 1 }];
+}
+
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -569,12 +596,10 @@ export async function GET(request: NextRequest) {
         totalRow.getCell('biaya_bbm').numFmt = '#,##0';
       }
 
-      wsOps.getRow(1).font = { bold: true };
-      wsOps.getRow(1).fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFE2E8F0' },
-      };
+      rapihkanWorksheet(wsOps, [1, 5]);
+      if (rows.length > 0) {
+        wsOps.lastRow!.font = { bold: true };
+      }
     }
 
     // 4. Ambil data Aduan jika diminta
@@ -720,12 +745,7 @@ export async function GET(request: NextRequest) {
         });
       });
 
-      wsPerjalanan.getRow(1).font = { bold: true };
-      wsPerjalanan.getRow(1).fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFE2E8F0' },
-      };
+      rapihkanWorksheet(wsPerjalanan, [1, 6, 7]);
     }
 
     // 4b. Ambil data Jadwal Pengangkutan 2026 (Arm Roll 1-7 & Dump Truck 8-22)
@@ -785,12 +805,7 @@ export async function GET(request: NextRequest) {
         });
       });
 
-      wsJadwal.getRow(1).font = { bold: true };
-      wsJadwal.getRow(1).fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFE2E8F0' },
-      };
+      rapihkanWorksheet(wsJadwal, [1, 7, 8, 9, 10, 11, 12, 13, 14]);
     }
 
     // 5. Validasi batas 10.000 baris (BUILD_GUIDE §6.9)
@@ -821,13 +836,22 @@ export async function GET(request: NextRequest) {
 
     // 7. Tulis buffer dan kirim response file Excel
     const buffer = await wb.xlsx.writeBuffer();
+    const tglFile = new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    })
+      .format(new Date())
+      .replace(/\s+/g, '-');
+    const namaFile = `laporan-operasional-${tglFile}.xlsx`;
 
     return new Response(buffer, {
       status: 200,
       headers: {
         'Content-Type':
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'Content-Disposition': `attachment; filename="laporan-${jenis}-${from}_${to}.xlsx"`,
+        'Content-Disposition': `attachment; filename="${namaFile}"`,
         'Cache-Control': 'no-store, no-cache, must-revalidate',
       },
     });

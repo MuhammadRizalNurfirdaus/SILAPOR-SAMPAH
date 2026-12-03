@@ -725,7 +725,7 @@ export function InputLaporanOperasional({
             Belum ada data laporan operasional &amp; BBM untuk filter ini.
           </p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
             {filteredLogs.map((item) => (
               <div
                 key={item.id}
