@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { requireRole } from '@/lib/auth/guard';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { toEmail } from '@/lib/auth/username';
+import { deleteObject } from '@/lib/storage/idrive';
 
 // --- SCHEMA VALIDASI ARMADA ---
 const armadaSchema = z.object({
@@ -515,17 +516,19 @@ export async function jalankanRetensiAction(tahun: number = 2) {
         ? data[0].jumlah_dianonimkan
         : 0;
 
-    // Catat audit log untuk eksekusi manual oleh admin
-    await supabaseAdmin.from('audit_log').insert({
-      actor_id: admin.id,
-      aksi: 'aduan.retensi_uupdp_manual',
-      entitas: 'aduan',
-      detail: {
-        tahun_retensi: tahunValid,
-        jumlah_dianonimkan: count,
-        dieksekusi_oleh: admin.id,
-      },
-    });
+    // Catat audit log hanya jika ada data yang diubah agar log tidak menumpuk
+    if (count > 0) {
+      await supabaseAdmin.from('audit_log').insert({
+        actor_id: admin.id,
+        aksi: 'aduan.retensi_uupdp_manual',
+        entitas: 'aduan',
+        detail: {
+          tahun_retensi: tahunValid,
+          jumlah_dianonimkan: count,
+          dieksekusi_oleh: admin.id,
+        },
+      });
+    }
 
     revalidatePath('/admin');
     revalidatePath('/admin/retensi');
@@ -539,6 +542,95 @@ export async function jalankanRetensiAction(tahun: number = 2) {
           ? `Pembersihan berhasil. Sebanyak ${count} data aduan warga (> ${tahunValid} tahun) berhasil dianonimkan sesuai UU PDP.`
           : `Pemeriksaan selesai. Tidak ada data aduan warga (> ${tahunValid} tahun) yang perlu dianonimkan saat ini.`,
     };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
+    return { success: false, error: msg };
+  }
+}
+
+export async function hapusAduanLamaAction(bulan: number = 12) {
+  try {
+    const { user: admin } = await requireRole(['admin']);
+    const bulanValid = Math.max(1, Math.min(120, Math.floor(bulan)));
+    const cutoff = new Date(Date.now() - bulanValid * 30 * 24 * 60 * 60 * 1000).toISOString();
+
+    const { data: oldAduan, error: fetchErr } = await supabaseAdmin
+      .from('aduan')
+      .select('id, foto_path')
+      .in('status', ['selesai', 'ditolak'])
+      .lt('updated_at', cutoff)
+      .limit(500);
+
+    if (fetchErr) {
+      return { success: false, error: 'Gagal memeriksa aduan lama: ' + fetchErr.message };
+    }
+
+    const rows = oldAduan ?? [];
+    if (rows.length === 0) {
+      return {
+        success: true,
+        count: 0,
+        message: `Tidak ada aduan selesai/ditolak yang berusia lebih dari ${bulanValid} bulan.`,
+      };
+    }
+
+    // Hapus file foto dari storage IDrive e2 (best-effort)
+    for (const row of rows) {
+      if (row.foto_path) {
+        try {
+          await deleteObject('aduan-foto', row.foto_path);
+        } catch (err) {
+          console.error('Gagal hapus foto aduan lama:', err);
+        }
+      }
+    }
+
+    const ids = rows.map((r) => r.id);
+    await supabaseAdmin.from('respon_aduan').delete().in('aduan_id', ids);
+
+    const { error: delErr } = await supabaseAdmin.from('aduan').delete().in('id', ids);
+    if (delErr) {
+      return { success: false, error: 'Gagal menghapus aduan lama: ' + delErr.message };
+    }
+
+    await supabaseAdmin.from('audit_log').insert({
+      actor_id: admin.id,
+      aksi: 'aduan.retensi_hapus_arsip',
+      entitas: 'aduan',
+      detail: {
+        bulan_retensi: bulanValid,
+        jumlah_baris: rows.length,
+        keterangan: `Hapus permanen ${rows.length} aduan selesai/ditolak (> ${bulanValid} bulan)`,
+      },
+    });
+
+    revalidatePath('/admin/retensi');
+    revalidatePath('/kabid/aduan');
+    return {
+      success: true,
+      count: rows.length,
+      message: `Berhasil menghapus ${rows.length} arsip aduan lama (> ${bulanValid} bulan) beserta fotonya.`,
+    };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
+    return { success: false, error: msg };
+  }
+}
+
+export async function bersihkanLogRetensiAction() {
+  try {
+    await requireRole(['admin']);
+    const { error } = await supabaseAdmin
+      .from('audit_log')
+      .delete()
+      .ilike('aksi', 'aduan.retensi%');
+
+    if (error) {
+      return { success: false, error: 'Gagal membersihkan riwayat log: ' + error.message };
+    }
+
+    revalidatePath('/admin/retensi');
+    return { success: true, message: 'Riwayat log pembersihan berhasil dikosongkan.' };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
     return { success: false, error: msg };

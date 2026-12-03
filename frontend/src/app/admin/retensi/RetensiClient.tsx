@@ -7,7 +7,11 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Dialog } from '@/components/ui/Dialog';
-import { jalankanRetensiAction } from '@/app/admin/actions';
+import {
+  jalankanRetensiAction,
+  hapusAduanLamaAction,
+  bersihkanLogRetensiAction,
+} from '@/app/admin/actions';
 
 interface RetensiClientProps {
   initialStats: {
@@ -29,7 +33,9 @@ export default function RetensiClient({
   initialLogs,
 }: RetensiClientProps) {
   const [tahun, setTahun] = useState<number>(2);
+  const [bulanHapus, setBulanHapus] = useState<number>(12);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [notification, setNotification] = useState<{
     type: 'success' | 'error' | 'info';
@@ -51,6 +57,27 @@ export default function RetensiClient({
           message: res.error || 'Gagal menjalankan pembersihan data.',
         });
       }
+    });
+  };
+
+  const handleHapusAduanLama = () => {
+    setShowDeleteConfirm(false);
+    startTransition(async () => {
+      const res = await hapusAduanLamaAction(bulanHapus);
+      setNotification({
+        type: res.success ? 'success' : 'error',
+        message: res.message || res.error || 'Proses selesai.',
+      });
+    });
+  };
+
+  const handleBersihkanLog = () => {
+    startTransition(async () => {
+      const res = await bersihkanLogRetensiAction();
+      setNotification({
+        type: res.success ? 'success' : 'error',
+        message: res.message || res.error || 'Riwayat log dibersihkan.',
+      });
     });
   };
 
@@ -245,9 +272,55 @@ export default function RetensiClient({
         </div>
       </Card>
 
+      {/* Panel Hapus Arsip Aduan Lama */}
+      <Card className="p-4 sm:p-6 border border-gray-200">
+        <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-2">
+          Hapus Riwayat Aduan Lama (Permanen)
+        </h2>
+        <p className="text-xs sm:text-sm text-gray-600 mb-4 leading-relaxed">
+          Jika data aduan sudah menumpuk, admin dapat menghapus permanen aduan berstatus{' '}
+          <strong>selesai</strong> atau <strong>ditolak</strong> beserta file fotonya yang
+          usianya sudah melewati batas pilihan di bawah ini.
+        </p>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="sm:w-64">
+            <label
+              htmlFor="ambang-bulan"
+              className="block text-xs font-medium text-gray-700 mb-1"
+            >
+              Hapus Aduan Lebih Lama Dari
+            </label>
+            <select
+              id="ambang-bulan"
+              value={bulanHapus}
+              onChange={(e) => setBulanHapus(Number(e.target.value))}
+              disabled={isPending}
+              className="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary min-h-[44px]"
+            >
+              <option value={6}>6 Bulan</option>
+              <option value={12}>1 Tahun (12 Bulan)</option>
+              <option value={24}>2 Tahun (24 Bulan)</option>
+            </select>
+          </div>
+
+          <div className="sm:self-end">
+            <Button
+              type="button"
+              variant="danger"
+              disabled={isPending}
+              onClick={() => setShowDeleteConfirm(true)}
+              className="w-full sm:w-auto min-h-[44px]"
+            >
+              {isPending ? 'Memproses...' : 'Hapus Aduan & Foto Lama'}
+            </Button>
+          </div>
+        </div>
+      </Card>
+
       {/* Riwayat Audit Retensi */}
       <Card className="p-4 sm:p-6 border border-gray-200">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-gray-900">
               Riwayat Pembersihan Data
@@ -256,9 +329,22 @@ export default function RetensiClient({
               Catatan kapan pembersihan identitas pelapor terakhir kali dijalankan
             </p>
           </div>
-          <Badge status="info" size="sm">
-            Tercatat Sistem
-          </Badge>
+          <div className="flex items-center gap-2">
+            {initialLogs.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isPending}
+                onClick={handleBersihkanLog}
+              >
+                Bersihkan Riwayat
+              </Button>
+            )}
+            <Badge status="info" size="sm">
+              Tercatat Sistem
+            </Badge>
+          </div>
         </div>
 
         {initialLogs.length === 0 ? (
@@ -358,6 +444,40 @@ export default function RetensiClient({
               className="min-h-[44px]"
             >
               Ya, Jalankan Sekarang
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* Dialog Konfirmasi Hapus Aduan Lama */}
+      <Dialog
+        isOpen={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        title="Konfirmasi Hapus Aduan Lama"
+        description="Aduan berstatus selesai atau ditolak yang berusia lebih dari batas pilihan akan dihapus permanen beserta foto buktinya. Data yang dihapus tidak dapat dikembalikan."
+      >
+        <div className="space-y-4 pt-2">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-red-900">
+            <strong>Batas Usia:</strong> Aduan selesai/ditolak lebih dari{' '}
+            <strong>{bulanHapus} bulan lalu</strong> akan dihapus permanen.
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowDeleteConfirm(false)}
+              className="min-h-[44px]"
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              onClick={handleHapusAduanLama}
+              className="min-h-[44px]"
+            >
+              Ya, Hapus Permanen
             </Button>
           </div>
         </div>
