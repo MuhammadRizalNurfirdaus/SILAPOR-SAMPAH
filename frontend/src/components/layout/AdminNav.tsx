@@ -22,7 +22,7 @@ export function AdminNav() {
             : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
         }`}
       >
-        Data Armada dan Pengguna
+        Armada, Pengguna &amp; Jadwal
       </Link>
       <Link
         href="/admin/tps"
