@@ -85,7 +85,7 @@ const laporanOperasionalSchema = z.object({
     .string()
     .trim()
     .min(2, 'Lokasi pengangkutan minimal 2 karakter')
-    .max(500, 'Lokasi maksimal 500 karakter'),
+    .max(1500, 'Lokasi maksimal 1500 karakter'),
   biaya_bbm: z.coerce
     .number({ message: 'Biaya BBM harus berupa angka' })
     .int('Biaya BBM harus bilangan bulat (Rupiah)')

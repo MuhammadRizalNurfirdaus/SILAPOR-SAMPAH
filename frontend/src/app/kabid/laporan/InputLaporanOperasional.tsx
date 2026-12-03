@@ -256,15 +256,6 @@ export function InputLaporanOperasional({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
-  const selectedBukti = buktiSopirList.find((b) => b.id === selectedBuktiId) || null;
-
-  const formatBuktiLabel = (b: BuktiSopirOption) => {
-    const tag = b.status_validasi === 'valid' ? '[Valid]' : '[Menunggu]';
-    return `${tag} ${b.plat_nomor} • ${b.sopir_nama} • ${formatWIBShort(b.created_at)}${
-      b.keterangan ? ` — ${b.keterangan}` : ''
-    }`;
-  };
-
   const cocokLokasi = (b: BuktiSopirOption, lok: string) => {
     if (!lok) return true;
     const normLok = lok.trim().toLowerCase();
@@ -275,13 +266,19 @@ export function InputLaporanOperasional({
   };
 
   const sopirKey = personil.trim().toLowerCase();
+  const jadwalSopir = personil
+    ? jadwalList.filter((j) => j.pengemudi.trim().toLowerCase() === sopirKey)
+    : [];
+  const buktiSopir = personil
+    ? buktiSopirList.filter((b) => b.sopir_nama.toLowerCase() === sopirKey)
+    : [];
+
   const lokasiSopir = personil
     ? Array.from(
         new Set(
           [
-            ...buktiSopirList
-              .filter((b) => b.sopir_nama.toLowerCase() === sopirKey)
-              .map((b) => b.lokasi),
+            ...buktiSopir.map((b) => b.lokasi),
+            ...jadwalSopir.map((j) => j.lokasi),
             ...initialLogs
               .filter((l) => l.personil.trim().toLowerCase() === sopirKey)
               .map((l) => l.lokasi),
@@ -292,35 +289,31 @@ export function InputLaporanOperasional({
       ).sort((a, b) => a.localeCompare(b, 'id'))
     : [];
 
-  const buktiSopir = personil
-    ? buktiSopirList.filter((b) => b.sopir_nama.toLowerCase() === sopirKey)
-    : [];
-  const lokasiOptions = buktiSopir.length > 0 ? [SEMUA_LOKASI, ...lokasiSopir] : lokasiSopir;
+  const lokasiOptions = lokasiSopir.length > 0 ? [SEMUA_LOKASI, ...lokasiSopir] : lokasiSopir;
 
-  const buktiTersedia = lokasi
-    ? buktiSopir
-        .filter((b) => lokasi === SEMUA_LOKASI || cocokLokasi(b, lokasi))
-        .sort((a, b) => (b.id === selectedBuktiId ? 1 : 0) - (a.id === selectedBuktiId ? 1 : 0))
+  const buktiTersedia = personil
+    ? !lokasi || lokasi === SEMUA_LOKASI
+      ? buktiSopir
+      : buktiSopir.filter((b) => cocokLokasi(b, lokasi))
     : [];
 
-  const buktiOptionLabels = buktiTersedia.map((b) => ({
-    id: b.id,
-    label: formatBuktiLabel(b),
-  }));
+  const handleSelectPersonil = (namaSopir: string) => {
+    setPersonil(namaSopir);
+    setSelectedBuktiId('');
 
-  const handleSelectBuktiLabel = (label: string) => {
-    const found = buktiOptionLabels.find((item) => item.label === label);
-    if (!found) return;
-    setSelectedBuktiId(found.id);
-    const bukti = buktiTersedia.find((b) => b.id === found.id);
-    if (bukti) {
-      if (bukti.armada_id && armadaList.some((a) => a.id === bukti.armada_id)) {
-        setArmadaId(bukti.armada_id);
-      }
-      if (bukti.sopir_nama) {
-        setPersonil(bukti.sopir_nama);
-      }
+    const key = namaSopir.trim().toLowerCase();
+    const jSopir = jadwalList.filter((j) => j.pengemudi.trim().toLowerCase() === key);
+    const bSopir = buktiSopirList.filter((b) => b.sopir_nama.trim().toLowerCase() === key);
+
+    const matchedArmadaId =
+      jSopir.find((j) => j.armada_id)?.armada_id ||
+      armadaList.find((a) => jSopir.some((j) => j.plat_nomor === a.plat_nomor))?.id ||
+      bSopir.find((b) => b.armada_id)?.armada_id;
+    if (matchedArmadaId) {
+      setArmadaId(matchedArmadaId);
     }
+
+    setLokasi(bSopir.length > 0 || jSopir.length > 0 ? SEMUA_LOKASI : '');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -341,35 +334,54 @@ export function InputLaporanOperasional({
       return;
     }
     const lokasiLaporan =
-      lokasi === SEMUA_LOKASI ? selectedBukti?.lokasi?.trim() || '' : lokasi.trim();
+      lokasi === SEMUA_LOKASI
+        ? Array.from(
+            new Set(buktiTersedia.map((b) => b.lokasi).filter((l): l is string => Boolean(l)))
+          ).join(', ') || lokasiSopir.join(', ')
+        : lokasi.trim();
     if (!lokasiLaporan) {
-      setErrorMsg(
-        lokasi === SEMUA_LOKASI
-          ? 'Pilih foto bukti sopir untuk menentukan Lokasi Pengangkutan.'
-          : 'Silakan pilih Lokasi Pengangkutan.'
-      );
+      setErrorMsg('Silakan pilih Lokasi Pengangkutan.');
       return;
     }
 
+    const itemsToSave =
+      lokasi === SEMUA_LOKASI && buktiTersedia.length > 0
+        ? buktiTersedia.map((b, idx) => ({
+            lokasiItem: b.lokasi || lokasiLaporan,
+            buktiIdItem: b.id,
+            bbmItem: idx === 0 ? biayaBbm : '0',
+          }))
+        : [
+            {
+              lokasiItem: lokasiLaporan,
+              buktiIdItem: selectedBuktiId || buktiTersedia[0]?.id || '',
+              bbmItem: biayaBbm,
+            },
+          ];
+
     setIsSubmitting(true);
     try {
-      const formData = new FormData();
-      formData.append('tanggal_operasional', tanggalOperasional);
-      formData.append('armada_id', armadaId);
-      formData.append('personil', personil);
-      formData.append('lokasi', lokasiLaporan);
-      formData.append('biaya_bbm', biayaBbm);
-      if (selectedBuktiId) formData.append('bukti_id', selectedBuktiId);
-      if (catatan.trim()) formData.append('catatan', catatan.trim());
+      for (const item of itemsToSave) {
+        const formData = new FormData();
+        formData.append('tanggal_operasional', tanggalOperasional);
+        formData.append('armada_id', armadaId);
+        formData.append('personil', personil);
+        formData.append('lokasi', item.lokasiItem);
+        formData.append('biaya_bbm', item.bbmItem);
+        if (item.buktiIdItem) formData.append('bukti_id', item.buktiIdItem);
+        if (catatan.trim()) formData.append('catatan', catatan.trim());
 
-      const res = await tambahLaporanOperasionalAction(formData);
-      if (!res.success) {
-        setErrorMsg(res.error || 'Gagal menyimpan laporan operasional.');
-        return;
+        const res = await tambahLaporanOperasionalAction(formData);
+        if (!res.success) {
+          setErrorMsg(res.error || 'Gagal menyimpan laporan operasional.');
+          return;
+        }
       }
 
       setSuccessMsg(
-        res.message || 'Laporan operasional, biaya BBM & verifikasi foto sopir berhasil disimpan.'
+        itemsToSave.length > 1
+          ? `${itemsToSave.length} laporan lokasi beserta masing-masing foto bukti berhasil disimpan.`
+          : 'Laporan operasional & foto bukti berhasil disimpan.'
       );
       setPersonil('');
       setLokasi('');
@@ -501,11 +513,7 @@ export function InputLaporanOperasional({
               </label>
               <SearchableDropdown
                 value={personil}
-                onChange={(val) => {
-                  setPersonil(val);
-                  setSelectedBuktiId('');
-                  setLokasi('');
-                }}
+                onChange={handleSelectPersonil}
                 options={sopirList.map((s) => s.nama_lengkap)}
                 placeholder="Pilih 1 nama sopir..."
                 searchPlaceholder="Cari nama sopir..."
@@ -550,35 +558,29 @@ export function InputLaporanOperasional({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-gray-700">
-                Verifikasi Foto Bukti Sopir
-              </label>
-              <SearchableDropdown
-                value={selectedBukti ? formatBuktiLabel(selectedBukti) : ''}
-                onChange={handleSelectBuktiLabel}
-                options={buktiOptionLabels.map((b) => b.label)}
-                placeholder={
-                  !personil
-                    ? 'Pilih nama sopir terlebih dahulu'
-                    : !lokasi
-                    ? 'Pilih lokasi pengangkutan terlebih dahulu'
-                    : buktiTersedia.length > 0
-                    ? 'Pilih & verifikasi foto unggahan Sopir...'
-                    : 'Belum ada foto bukti untuk lokasi ini'
-                }
-                searchPlaceholder="Cari plat nomor, nama sopir, atau keterangan..."
-                emptyText="Foto bukti sopir tidak ditemukan."
-                disabled={isSubmitting || buktiTersedia.length === 0}
-                allowCustom={false}
-              />
-              <span className="text-[11px] text-gray-400 block">
-                Foto diambil otomatis dari unggahan Sopir di lapangan untuk diverifikasi Kepala Bidang.
-              </span>
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-semibold text-gray-700">
+                  Foto Bukti Pengangkutan ({buktiTersedia.length})
+                </label>
+                {buktiTersedia.length > 0 && (
+                  <span className="text-[11px] font-medium text-emerald-700">
+                    Klik foto untuk perbesar
+                  </span>
+                )}
+              </div>
 
-              {buktiTersedia.length > 0 && (
-                <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[28rem] overflow-y-auto pr-1">
+              {!personil ? (
+                <p className="text-xs text-gray-400 py-3 px-3.5 rounded-lg border border-dashed border-gray-200 bg-gray-50">
+                  Pilih nama sopir terlebih dahulu untuk melihat foto bukti pengangkutan.
+                </p>
+              ) : buktiTersedia.length === 0 ? (
+                <p className="text-xs text-gray-500 py-3 px-3.5 rounded-lg border border-dashed border-gray-200 bg-gray-50">
+                  Belum ada foto bukti dari {personil} untuk lokasi ini.
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[28rem] overflow-y-auto pr-1">
                   {buktiTersedia.map((b) => {
-                    const isPicked = b.id === selectedBuktiId;
+                    const isPicked = (selectedBuktiId || buktiTersedia[0]?.id) === b.id;
                     return (
                       <div
                         key={b.id}
@@ -595,7 +597,7 @@ export function InputLaporanOperasional({
                             if (b.signed_url) setLightboxUrl(b.signed_url);
                           }}
                           className="relative w-full aspect-video bg-gray-100 block cursor-zoom-in"
-                          title="Klik untuk pilih & perbesar foto"
+                          title="Klik untuk perbesar foto"
                         >
                           {b.signed_url ? (
                             <Image
@@ -611,53 +613,13 @@ export function InputLaporanOperasional({
                           <p className="font-semibold text-gray-800 truncate">
                             {b.lokasi || b.plat_nomor}
                           </p>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedBuktiId(b.id)}
-                            className={`font-semibold ${
-                              isPicked ? 'text-primary' : 'text-gray-500 hover:text-primary'
-                            }`}
-                          >
-                            {isPicked ? '✓ Dipilih' : 'Pilih foto ini'}
-                          </button>
+                          <p className="text-gray-500 truncate">
+                            {formatWIBShort(b.created_at)}
+                          </p>
                         </div>
                       </div>
                     );
                   })}
-                </div>
-              )}
-
-              {selectedBukti && selectedBukti.signed_url && (
-                <div className="mt-2 p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/50 flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setLightboxUrl(selectedBukti.signed_url)}
-                    className="relative w-24 h-16 shrink-0 rounded-md overflow-hidden border border-gray-200 bg-gray-100"
-                    title="Perbesar foto"
-                  >
-                    <Image
-                      src={selectedBukti.signed_url}
-                      alt="Foto bukti sopir"
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                  </button>
-                  <div className="min-w-0 flex-1 text-xs space-y-1">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[11px]">
-                      ✓ Terverifikasi Kabid
-                    </span>
-                    <p className="text-gray-700 truncate">
-                      {selectedBukti.plat_nomor} • {selectedBukti.sopir_nama}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedBuktiId('')}
-                      className="text-[11px] text-danger hover:underline font-medium"
-                    >
-                      Batalkan pilihan foto
-                    </button>
-                  </div>
                 </div>
               )}
             </div>
@@ -684,7 +646,7 @@ export function InputLaporanOperasional({
               disabled={isSubmitting || armadaList.length === 0}
               className="w-full sm:w-auto min-w-[220px] min-h-[44px] font-semibold text-sm"
             >
-              {isSubmitting ? 'Menyimpan...' : 'Simpan & Verifikasi Laporan'}
+              {isSubmitting ? 'Menyimpan...' : 'Simpan Laporan'}
             </Button>
           </div>
         </form>
