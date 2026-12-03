@@ -19,7 +19,14 @@ export default async function SopirDashboardPage() {
     .eq('status', 'berjalan')
     .maybeSingle();
 
-  // 2. Jika tidak ada perjalanan aktif, ambil daftar armada yang ada di garasi
+  // 2. Cek jadwal & armada tetap milik sopir ini dari jadwal_pengangkutan
+  const { data: jadwalSaya } = await supabase
+    .from('jadwal_pengangkutan')
+    .select('id, lokasi, jml_per_minggu, senin, selasa, rabu, kamis, jumat, sabtu, minggu, keterangan, pengangkut, plat_nomor, jenis_armada, armada:armada_id(id, plat_nomor, jenis, wilayah, status)')
+    .ilike('pengemudi', profile.nama_lengkap.trim())
+    .order('lokasi');
+
+  // 3. Jika tidak ada perjalanan aktif, ambil daftar armada yang ada di garasi (fallback bila sopir belum punya jadwal tetap)
   const { data: armadaGarasi } = await supabase
     .from('armada')
     .select('id, plat_nomor, jenis, wilayah')
@@ -33,8 +40,10 @@ export default async function SopirDashboardPage() {
     plat_nomor: string;
     jenis: string;
     wilayah: string | null;
+    status?: string;
   }
   const armada = activeTrip?.armada as unknown as JoinedArmada | null;
+  const assignedArmada = (jadwalSaya?.[0]?.armada as unknown as JoinedArmada | null) ?? null;
 
   return (
     <div className="space-y-6">
@@ -93,11 +102,17 @@ export default async function SopirDashboardPage() {
               Mulai Tugas Pengangkutan
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Pilih unit kendaraan dinas yang siap berangkat dari garasi DLH.
+              {assignedArmada
+                ? 'Unit armada dan daftar lokasi tugas Anda sudah ditentukan sesuai jadwal DLH.'
+                : 'Pilih unit kendaraan dinas yang siap berangkat dari garasi DLH.'}
             </p>
           </div>
 
-          <FormMulaiPerjalanan armadaList={armadaGarasi ?? []} />
+          <FormMulaiPerjalanan
+            armadaList={armadaGarasi ?? []}
+            assignedArmada={assignedArmada}
+            jadwalList={jadwalSaya ?? []}
+          />
         </Card>
       )}
 
