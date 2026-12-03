@@ -677,3 +677,48 @@ export async function nonaktifkanTpsAction(id: string) {
   }
 }
 
+export async function hapusTpsAction(id: string) {
+  try {
+    const { user: admin } = await requireRole(['admin']);
+    const validId = z.string().uuid('ID TPS tidak valid').parse(id);
+
+    const { data: existing } = await supabaseAdmin
+      .from('tps')
+      .select('id, nama, kecamatan')
+      .eq('id', validId)
+      .single();
+
+    if (!existing) {
+      return { success: false, error: 'Data TPS tidak ditemukan.' };
+    }
+
+    const { error } = await supabaseAdmin.from('tps').delete().eq('id', validId);
+    if (error) {
+      // Jika masih terhubung ke riwayat aduan, nonaktifkan saja
+      if (error.code === '23503') {
+        await supabaseAdmin.from('tps').update({ is_active: false }).eq('id', validId);
+        revalidatePath('/admin/tps');
+        return {
+          success: true,
+          message: `TPS ${existing.nama} dinonaktifkan karena sudah memiliki riwayat aduan.`,
+        };
+      }
+      return { success: false, error: 'Gagal menghapus TPS: ' + error.message };
+    }
+
+    await supabaseAdmin.from('audit_log').insert({
+      actor_id: admin.id,
+      aksi: 'tps.hapus',
+      entitas: 'tps',
+      entitas_id: validId,
+      detail: { nama: existing.nama, kecamatan: existing.kecamatan },
+    });
+
+    revalidatePath('/admin/tps');
+    return { success: true, message: `TPS ${existing.nama} berhasil dihapus.` };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
+    return { success: false, error: msg };
+  }
+}
+

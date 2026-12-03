@@ -11,7 +11,7 @@ import { TableCard, Column } from '@/components/ui/TableCard';
 import {
   tambahTpsAction,
   ubahTpsAction,
-  nonaktifkanTpsAction,
+  hapusTpsAction,
 } from '@/app/admin/actions';
 import { KECAMATAN_OPTIONS } from '@/lib/wilayah/kecamatan';
 
@@ -32,6 +32,7 @@ interface Props {
 
 export function KelolaTpsClient({ initialTps }: Props) {
   const [items] = useState<TpsItem[]>(initialTps);
+  const [search, setSearch] = useState('');
   const [flash, setFlash] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +55,33 @@ export function KelolaTpsClient({ initialTps }: Props) {
   const [deleting, setDeleting] = useState<TpsItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
+  const filteredItems = search.trim()
+    ? items.filter((t) => {
+        const q = search.trim().toLowerCase();
+        return (
+          t.nama.toLowerCase().includes(q) ||
+          t.kecamatan.toLowerCase().includes(q) ||
+          (t.alamat || '').toLowerCase().includes(q)
+        );
+      })
+    : items;
+
+  const openEditModal = (t: TpsItem) => {
+    setEditing(t);
+    setEditNama(t.nama);
+    setEditKecamatan(t.kecamatan);
+    setEditAlamat(t.alamat || '');
+    setEditAktif(t.is_active);
+    setError(null);
+  };
+
   const columns: Column<TpsItem>[] = [
+    {
+      key: 'no',
+      header: 'No',
+      className: 'w-14 text-center',
+      render: (_, index) => <span className="text-sm text-gray-600">{(index ?? 0) + 1}</span>,
+    },
     { key: 'nama', header: 'Nama TPS' },
     { key: 'kecamatan', header: 'Kecamatan' },
     {
@@ -74,6 +101,32 @@ export function KelolaTpsClient({ initialTps }: Props) {
         >
           {t.is_active ? 'Aktif' : 'Nonaktif'}
         </span>
+      ),
+    },
+    {
+      key: 'aksi',
+      header: 'Aksi',
+      className: 'text-right',
+      render: (t) => (
+        <div className="flex items-center justify-end gap-3 text-sm font-medium">
+          <button
+            type="button"
+            onClick={() => openEditModal(t)}
+            className="text-primary hover:underline cursor-pointer"
+          >
+            Ubah
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDeleting(t);
+              setError(null);
+            }}
+            className="text-danger hover:underline cursor-pointer"
+          >
+            Hapus
+          </button>
+        </div>
       ),
     },
   ];
@@ -98,29 +151,20 @@ export function KelolaTpsClient({ initialTps }: Props) {
         <Button
           size="sm"
           variant="outline"
-          onClick={() => {
-            setEditing(t);
-            setEditNama(t.nama);
-            setEditKecamatan(t.kecamatan);
-            setEditAlamat(t.alamat || '');
-            setEditAktif(t.is_active);
-            setError(null);
-          }}
+          onClick={() => openEditModal(t)}
         >
           Ubah
         </Button>
-        {t.is_active && (
-          <Button
-            size="sm"
-            variant="danger"
-            onClick={() => {
-              setDeleting(t);
-              setError(null);
-            }}
-          >
-            Nonaktifkan
-          </Button>
-        )}
+        <Button
+          size="sm"
+          variant="danger"
+          onClick={() => {
+            setDeleting(t);
+            setError(null);
+          }}
+        >
+          Hapus
+        </Button>
       </div>
     </Card>
   );
@@ -172,13 +216,13 @@ export function KelolaTpsClient({ initialTps }: Props) {
     if (!deleting) return;
     setDeleteLoading(true);
     setError(null);
-    const res = await nonaktifkanTpsAction(deleting.id);
+    const res = await hapusTpsAction(deleting.id);
     setDeleteLoading(false);
     if (!res.success) {
-      setError(res.error || 'Gagal menonaktifkan TPS');
+      setError(res.error || 'Gagal menghapus TPS');
       return;
     }
-    setFlash(res.message || 'TPS dinonaktifkan.');
+    setFlash(res.message || 'TPS berhasil dihapus.');
     setDeleting(null);
     window.location.reload();
   };
@@ -188,13 +232,27 @@ export function KelolaTpsClient({ initialTps }: Props) {
       {flash && <Alert type="success" title="Berhasil">{flash}</Alert>}
       {error && <Alert type="error" title="Gagal">{error}</Alert>}
 
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-gray-900">Data TPS</h2>
-        <Button onClick={() => { setIsAddOpen(true); setError(null); }}>Tambah TPS</Button>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-900">Data TPS ({filteredItems.length})</h2>
+          <p className="text-xs text-gray-500">Kelola daftar TPS dan titik pengangkutan DLH Kabupaten Kuningan</p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nama TPS / kecamatan..."
+            className="w-full sm:w-64 min-h-[40px] px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+          <Button onClick={() => { setIsAddOpen(true); setError(null); }} className="shrink-0">
+            + Tambah TPS
+          </Button>
+        </div>
       </div>
 
       <TableCard
-        data={items}
+        data={filteredItems}
         columns={columns}
         keyExtractor={(t) => t.id}
         renderCard={renderCard}
@@ -285,19 +343,18 @@ export function KelolaTpsClient({ initialTps }: Props) {
         </div>
       </Dialog>
 
-      {/* Dialog Nonaktifkan */}
-      <Dialog isOpen={!!deleting} onClose={() => setDeleting(null)} title="Nonaktifkan TPS">
+      {/* Dialog Hapus TPS */}
+      <Dialog isOpen={!!deleting} onClose={() => setDeleting(null)} title="Hapus Data TPS">
         <div className="space-y-4">
           <p className="text-sm text-gray-700">
-            Nonaktifkan TPS <span className="font-semibold">{deleting?.nama}</span>? TPS nonaktif
-            tidak akan muncul di form warga, tetapi riwayat aduan tetap tersimpan.
+            Hapus data TPS <span className="font-semibold">{deleting?.nama}</span>? Jika TPS sudah memiliki riwayat aduan, statusnya akan dinonaktifkan agar integritas data tetap terjaga.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDeleting(null)}>
               Batal
             </Button>
             <Button onClick={handleDelete} disabled={deleteLoading} variant="danger">
-              {deleteLoading ? 'Memproses...' : 'Nonaktifkan'}
+              {deleteLoading ? 'Memproses...' : 'Hapus'}
             </Button>
           </div>
         </div>
