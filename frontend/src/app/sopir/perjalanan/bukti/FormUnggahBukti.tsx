@@ -173,6 +173,7 @@ export function FormUnggahBukti({
         setSelectedFile(null);
         setPreviewUrl(null);
         setKeterangan('');
+        if (fileInputRef.current) fileInputRef.current.value = '';
         setIsLoading(false);
 
         const nextPending = jadwalHariIni.find(
@@ -228,8 +229,16 @@ export function FormUnggahBukti({
                   key={j.id}
                   type="button"
                   onClick={() => {
-                    setLokasiNama(j.lokasi);
-                    setTpsId('');
+                    if (lokasiNama !== j.lokasi) {
+                      setLokasiNama(j.lokasi);
+                      setTpsId('');
+                      setSelectedFile(null);
+                      setPreviewUrl(null);
+                      setKeterangan('');
+                      setErrorMsg(null);
+                      setSuccessMsg(null);
+                      if (fileInputRef.current) fileInputRef.current.value = '';
+                    }
                   }}
                   disabled={isLoading || isCompressing}
                   className={`w-full text-left px-3.5 py-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
