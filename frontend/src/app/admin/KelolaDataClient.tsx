@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { Dialog } from '@/components/ui/Dialog';
 import { Alert } from '@/components/ui/Alert';
 import { TableCard, Column } from '@/components/ui/TableCard';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import {
   tambahArmadaAction,
   ubahArmadaAction,
@@ -1618,20 +1619,22 @@ export function KelolaDataClient({
             placeholder="Contoh: NONO, YADI, PARMAN"
           />
 
-          <div>
-            <Input
-              label="TPS / Lokasi yang Diangkut"
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-gray-700">
+              TPS / Lokasi yang Diangkut <span className="text-danger">*</span>
+            </label>
+            <SearchableSelect
               value={jadwalLokasi}
-              onChange={(e) => setJadwalLokasi(e.target.value)}
-              placeholder="Pilih atau ketik nama TPS / lokasi..."
-              list="tps-list-options"
-              required
+              onChange={(val) => setJadwalLokasi(val)}
+              options={Array.from(new Set(tpsNames)).map((name) => ({
+                value: name,
+                label: name,
+              }))}
+              placeholder="Pilih TPS / lokasi..."
+              searchPlaceholder="Cari nama TPS atau lokasi..."
+              emptyText="Data TPS tidak ditemukan."
+              allowCustom
             />
-            <datalist id="tps-list-options">
-              {tpsNames.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
           </div>
 
           <div className="space-y-1.5">
