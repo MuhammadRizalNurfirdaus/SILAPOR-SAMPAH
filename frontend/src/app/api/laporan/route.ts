@@ -578,7 +578,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 4. Ambil data Aduan jika diminta
-    if (jenis === 'aduan' || jenis === 'semua') {
+    if (jenis === 'aduan') {
       const { data: aduanRows, error: aduanErr } = await supabase
         .from('aduan')
         .select(`
