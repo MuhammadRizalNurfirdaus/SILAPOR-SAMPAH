@@ -722,3 +722,234 @@ export async function hapusTpsAction(id: string) {
   }
 }
 
+// ==========================================
+// ACTIONS JADWAL PENGANGKUTAN
+// ==========================================
+
+const jadwalSchema = z.object({
+  armada_id: z.string().uuid('Armada tidak valid'),
+  pengemudi: z.string().trim().min(2, 'Nama pengemudi minimal 2 karakter').max(100),
+  pengangkut: z.string().trim().max(300).optional().nullable(),
+  lokasi: z.string().trim().min(2, 'Lokasi / TPS wajib diisi').max(500),
+  senin: z.boolean().default(false),
+  selasa: z.boolean().default(false),
+  rabu: z.boolean().default(false),
+  kamis: z.boolean().default(false),
+  jumat: z.boolean().default(false),
+  sabtu: z.boolean().default(false),
+  minggu: z.boolean().default(false),
+  keterangan: z.string().trim().max(100).optional().nullable(),
+});
+
+function normalizeJenisArmada(jenis: string): 'Arm Roll' | 'Dump Truck' {
+  return jenis.toLowerCase().includes('arm') ? 'Arm Roll' : 'Dump Truck';
+}
+
+export async function tambahJadwalAction(input: unknown) {
+  try {
+    const { user: admin } = await requireRole(['admin']);
+    const v = jadwalSchema.parse(input);
+
+    const daysCount = [v.senin, v.selasa, v.rabu, v.kamis, v.jumat, v.sabtu, v.minggu].filter(
+      Boolean
+    ).length;
+    if (daysCount === 0) {
+      return { success: false, error: 'Pilih minimal 1 hari pengangkutan (Senin–Minggu).' };
+    }
+
+    const { data: armada } = await supabaseAdmin
+      .from('armada')
+      .select('id, plat_nomor, jenis')
+      .eq('id', v.armada_id)
+      .single();
+
+    if (!armada) {
+      return { success: false, error: 'Unit armada tidak ditemukan.' };
+    }
+
+    const { data: existingNo } = await supabaseAdmin
+      .from('jadwal_pengangkutan')
+      .select('nomor_urut')
+      .eq('plat_nomor', armada.plat_nomor)
+      .limit(1)
+      .maybeSingle();
+
+    let nomorUrut = existingNo?.nomor_urut;
+    if (!nomorUrut) {
+      const { data: maxRow } = await supabaseAdmin
+        .from('jadwal_pengangkutan')
+        .select('nomor_urut')
+        .order('nomor_urut', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      nomorUrut = (maxRow?.nomor_urut ?? 0) + 1;
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('jadwal_pengangkutan')
+      .insert({
+        nomor_urut: nomorUrut,
+        armada_id: armada.id,
+        plat_nomor: armada.plat_nomor,
+        jenis_armada: normalizeJenisArmada(armada.jenis),
+        pengemudi: v.pengemudi.toUpperCase(),
+        pengangkut: v.pengangkut || null,
+        lokasi: v.lokasi,
+        jml_per_minggu: daysCount,
+        senin: v.senin,
+        selasa: v.selasa,
+        rabu: v.rabu,
+        kamis: v.kamis,
+        jumat: v.jumat,
+        sabtu: v.sabtu,
+        minggu: v.minggu,
+        keterangan: v.keterangan || null,
+        tahun: 2026,
+      })
+      .select()
+      .single();
+
+    if (error || !data) {
+      if (error?.code === '23505') {
+        return { success: false, error: 'Jadwal untuk armada dan lokasi ini sudah ada.' };
+      }
+      return { success: false, error: 'Gagal menambahkan jadwal: ' + error?.message };
+    }
+
+    await supabaseAdmin.from('audit_log').insert({
+      actor_id: admin.id,
+      aksi: 'jadwal.buat',
+      entitas: 'jadwal_pengangkutan',
+      entitas_id: data.id,
+      detail: { plat_nomor: data.plat_nomor, lokasi: data.lokasi },
+    });
+
+    revalidatePath('/admin');
+    revalidatePath('/admin/armada');
+    revalidatePath('/sopir');
+    revalidatePath('/kabid/laporan');
+    return { success: true, message: `Jadwal ${data.lokasi} berhasil ditambahkan.` };
+  } catch (err: unknown) {
+    if (err instanceof z.ZodError) {
+      return { success: false, error: err.issues[0]?.message || 'Data jadwal tidak valid.' };
+    }
+    const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
+    return { success: false, error: msg };
+  }
+}
+
+export async function ubahJadwalAction(id: string, input: unknown) {
+  try {
+    const { user: admin } = await requireRole(['admin']);
+    const validId = z.string().uuid('ID jadwal tidak valid').parse(id);
+    const v = jadwalSchema.parse(input);
+
+    const daysCount = [v.senin, v.selasa, v.rabu, v.kamis, v.jumat, v.sabtu, v.minggu].filter(
+      Boolean
+    ).length;
+    if (daysCount === 0) {
+      return { success: false, error: 'Pilih minimal 1 hari pengangkutan (Senin–Minggu).' };
+    }
+
+    const { data: armada } = await supabaseAdmin
+      .from('armada')
+      .select('id, plat_nomor, jenis')
+      .eq('id', v.armada_id)
+      .single();
+
+    if (!armada) {
+      return { success: false, error: 'Unit armada tidak ditemukan.' };
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('jadwal_pengangkutan')
+      .update({
+        armada_id: armada.id,
+        plat_nomor: armada.plat_nomor,
+        jenis_armada: normalizeJenisArmada(armada.jenis),
+        pengemudi: v.pengemudi.toUpperCase(),
+        pengangkut: v.pengangkut || null,
+        lokasi: v.lokasi,
+        jml_per_minggu: daysCount,
+        senin: v.senin,
+        selasa: v.selasa,
+        rabu: v.rabu,
+        kamis: v.kamis,
+        jumat: v.jumat,
+        sabtu: v.sabtu,
+        minggu: v.minggu,
+        keterangan: v.keterangan || null,
+      })
+      .eq('id', validId)
+      .select()
+      .single();
+
+    if (error || !data) {
+      return { success: false, error: 'Gagal mengubah jadwal: ' + error?.message };
+    }
+
+    await supabaseAdmin.from('audit_log').insert({
+      actor_id: admin.id,
+      aksi: 'jadwal.ubah',
+      entitas: 'jadwal_pengangkutan',
+      entitas_id: data.id,
+      detail: { plat_nomor: data.plat_nomor, lokasi: data.lokasi },
+    });
+
+    revalidatePath('/admin');
+    revalidatePath('/admin/armada');
+    revalidatePath('/sopir');
+    revalidatePath('/kabid/laporan');
+    return { success: true, message: `Jadwal ${data.lokasi} berhasil diperbarui.` };
+  } catch (err: unknown) {
+    if (err instanceof z.ZodError) {
+      return { success: false, error: err.issues[0]?.message || 'Data jadwal tidak valid.' };
+    }
+    const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
+    return { success: false, error: msg };
+  }
+}
+
+export async function hapusJadwalAction(id: string) {
+  try {
+    const { user: admin } = await requireRole(['admin']);
+    const validId = z.string().uuid('ID jadwal tidak valid').parse(id);
+
+    const { data: existing } = await supabaseAdmin
+      .from('jadwal_pengangkutan')
+      .select('id, plat_nomor, lokasi')
+      .eq('id', validId)
+      .single();
+
+    if (!existing) {
+      return { success: false, error: 'Data jadwal tidak ditemukan.' };
+    }
+
+    const { error } = await supabaseAdmin
+      .from('jadwal_pengangkutan')
+      .delete()
+      .eq('id', validId);
+
+    if (error) {
+      return { success: false, error: 'Gagal menghapus jadwal: ' + error.message };
+    }
+
+    await supabaseAdmin.from('audit_log').insert({
+      actor_id: admin.id,
+      aksi: 'jadwal.hapus',
+      entitas: 'jadwal_pengangkutan',
+      entitas_id: validId,
+      detail: { plat_nomor: existing.plat_nomor, lokasi: existing.lokasi },
+    });
+
+    revalidatePath('/admin');
+    revalidatePath('/admin/armada');
+    revalidatePath('/sopir');
+    revalidatePath('/kabid/laporan');
+    return { success: true, message: `Jadwal ${existing.lokasi} berhasil dihapus.` };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
+    return { success: false, error: msg };
+  }
+}
+

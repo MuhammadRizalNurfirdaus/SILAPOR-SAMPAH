@@ -16,6 +16,9 @@ import {
   tambahPenggunaAction,
   ubahPenggunaAction,
   hapusPenggunaAction,
+  tambahJadwalAction,
+  ubahJadwalAction,
+  hapusJadwalAction,
 } from '@/app/admin/actions';
 
 export interface ArmadaItem {
@@ -38,21 +41,45 @@ export interface ProfileItem {
   created_at: string;
 }
 
+export interface JadwalItem {
+  id: string;
+  nomor_urut: number;
+  pengemudi: string;
+  pengangkut: string | null;
+  armada_id: string | null;
+  plat_nomor: string;
+  jenis_armada: string;
+  lokasi: string;
+  jml_per_minggu: number;
+  senin: boolean;
+  selasa: boolean;
+  rabu: boolean;
+  kamis: boolean;
+  jumat: boolean;
+  sabtu: boolean;
+  minggu: boolean;
+  keterangan: string | null;
+}
+
 interface KelolaDataClientProps {
   initialArmada: ArmadaItem[];
   initialUsers: ProfileItem[];
+  initialJadwal?: JadwalItem[];
+  tpsNames?: string[];
   currentAdminId: string;
-  initialTab?: 'armada' | 'pengguna';
+  initialTab?: 'armada' | 'pengguna' | 'jadwal';
 }
 
 export function KelolaDataClient({
   initialArmada,
   initialUsers,
+  initialJadwal = [],
+  tpsNames = [],
   currentAdminId,
   initialTab = 'armada',
 }: KelolaDataClientProps) {
-  // Tab Switcher state: 'armada' | 'pengguna'
-  const [activeTab, setActiveTab] = useState<'armada' | 'pengguna'>(initialTab);
+  // Tab Switcher state: 'armada' | 'pengguna' | 'jadwal'
+  const [activeTab, setActiveTab] = useState<'armada' | 'pengguna' | 'jadwal'>(initialTab);
 
   // Global flash notification
   const [flashMessage, setFlashMessage] = useState<string | null>(null);
@@ -108,6 +135,31 @@ export function KelolaDataClient({
   const [deletingUser, setDeletingUser] = useState<ProfileItem | null>(null);
   const [deleteUserLoading, setDeleteUserLoading] = useState(false);
   const [deleteUserError, setDeleteUserError] = useState<string | null>(null);
+
+  // ==========================================
+  // STATE JADWAL PENGANGKUTAN
+  // ==========================================
+  const [jadwalSearch, setJadwalSearch] = useState('');
+  const [jadwalFilterPlat, setJadwalFilterPlat] = useState('');
+  const [isAddJadwalOpen, setIsAddJadwalOpen] = useState(false);
+  const [editingJadwal, setEditingJadwal] = useState<JadwalItem | null>(null);
+  const [deletingJadwal, setDeletingJadwal] = useState<JadwalItem | null>(null);
+  const [jadwalArmadaId, setJadwalArmadaId] = useState(initialArmada[0]?.id || '');
+  const [jadwalPengemudi, setJadwalPengemudi] = useState('');
+  const [jadwalPengangkut, setJadwalPengangkut] = useState('');
+  const [jadwalLokasi, setJadwalLokasi] = useState('');
+  const [jadwalDays, setJadwalDays] = useState({
+    senin: false,
+    selasa: false,
+    rabu: false,
+    kamis: false,
+    jumat: false,
+    sabtu: false,
+    minggu: false,
+  });
+  const [jadwalKeterangan, setJadwalKeterangan] = useState('');
+  const [jadwalLoading, setJadwalLoading] = useState(false);
+  const [jadwalError, setJadwalError] = useState<string | null>(null);
 
   // ==========================================
   // HANDLERS ARMADA
@@ -358,6 +410,39 @@ export function KelolaDataClient({
       ),
     },
     {
+      key: 'jadwal',
+      header: 'TPS & Jadwal',
+      render: (item) => {
+        const list = initialJadwal.filter((j) => j.plat_nomor === item.plat_nomor);
+        if (list.length === 0) return <span className="text-xs text-gray-400">Belum dijadwalkan</span>;
+        const activeDays = [
+          list.some((j) => j.senin) && 'Sen',
+          list.some((j) => j.selasa) && 'Sel',
+          list.some((j) => j.rabu) && 'Rab',
+          list.some((j) => j.kamis) && 'Kam',
+          list.some((j) => j.jumat) && 'Jum',
+          list.some((j) => j.sabtu) && 'Sab',
+          list.some((j) => j.minggu) && 'Min',
+        ].filter(Boolean) as string[];
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              setJadwalFilterPlat(item.plat_nomor);
+              setActiveTab('jadwal');
+            }}
+            className="text-left group cursor-pointer"
+            title="Klik untuk lihat / kelola jadwal armada ini"
+          >
+            <span className="text-xs font-semibold text-primary group-hover:underline block">
+              {list.length} TPS ({list[0].pengemudi})
+            </span>
+            <span className="text-[11px] text-gray-500">{activeDays.join(', ')}</span>
+          </button>
+        );
+      },
+    },
+    {
       key: 'status',
       header: 'Status',
       render: (item) => {
@@ -540,6 +625,19 @@ export function KelolaDataClient({
           >
             Pengguna
           </button>
+
+          {/* Tab Jadwal Pengangkutan */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('jadwal')}
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer min-h-[40px] flex items-center ${
+              activeTab === 'jadwal'
+                ? 'bg-primary-light text-primary-dark font-bold'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+            }`}
+          >
+            Jadwal Pengangkutan
+          </button>
         </div>
 
         {/* Tombol Tambah (Kanan) */}
@@ -555,7 +653,7 @@ export function KelolaDataClient({
           >
             + Tambah Armada
           </Button>
-        ) : (
+        ) : activeTab === 'pengguna' ? (
           <Button
             type="button"
             variant="primary"
@@ -566,6 +664,33 @@ export function KelolaDataClient({
             className="font-semibold shadow-xs min-h-[42px]"
           >
             + Tambah Pengguna
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => {
+              setEditingJadwal(null);
+              setJadwalArmadaId(initialArmada[0]?.id || '');
+              setJadwalPengemudi('');
+              setJadwalPengangkut('');
+              setJadwalLokasi('');
+              setJadwalDays({
+                senin: false,
+                selasa: false,
+                rabu: false,
+                kamis: false,
+                jumat: false,
+                sabtu: false,
+                minggu: false,
+              });
+              setJadwalKeterangan('');
+              setJadwalError(null);
+              setIsAddJadwalOpen(true);
+            }}
+            className="font-semibold shadow-xs min-h-[42px]"
+          >
+            + Tambah Jadwal
           </Button>
         )}
       </div>
@@ -1201,6 +1326,399 @@ export function KelolaDataClient({
               onClick={handleHapusPengguna}
               isLoading={deleteUserLoading}
               className="min-h-[44px] px-6 font-semibold"
+            >
+              Hapus
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* KONTEN TAB JADWAL PENGANGKUTAN */}
+      {/* ========================================================================= */}
+      {activeTab === 'jadwal' && (() => {
+        const filteredJadwal = initialJadwal.filter((j) => {
+          if (jadwalFilterPlat && j.plat_nomor !== jadwalFilterPlat) return false;
+          if (!jadwalSearch.trim()) return true;
+          const q = jadwalSearch.trim().toLowerCase();
+          return (
+            j.pengemudi.toLowerCase().includes(q) ||
+            j.plat_nomor.toLowerCase().includes(q) ||
+            j.lokasi.toLowerCase().includes(q) ||
+            (j.pengangkut || '').toLowerCase().includes(q)
+          );
+        });
+
+        const openEditJadwal = (j: JadwalItem) => {
+          setEditingJadwal(j);
+          const matchedArmada = initialArmada.find((a) => a.plat_nomor === j.plat_nomor);
+          setJadwalArmadaId(j.armada_id || matchedArmada?.id || initialArmada[0]?.id || '');
+          setJadwalPengemudi(j.pengemudi);
+          setJadwalPengangkut(j.pengangkut || '');
+          setJadwalLokasi(j.lokasi);
+          setJadwalDays({
+            senin: j.senin,
+            selasa: j.selasa,
+            rabu: j.rabu,
+            kamis: j.kamis,
+            jumat: j.jumat,
+            sabtu: j.sabtu,
+            minggu: j.minggu,
+          });
+          setJadwalKeterangan(j.keterangan || '');
+          setJadwalError(null);
+          setIsAddJadwalOpen(true);
+        };
+
+        const dayLabels = (j: JadwalItem) =>
+          [
+            j.senin && 'Sen',
+            j.selasa && 'Sel',
+            j.rabu && 'Rab',
+            j.kamis && 'Kam',
+            j.jumat && 'Jum',
+            j.sabtu && 'Sab',
+            j.minggu && 'Min',
+          ].filter(Boolean) as string[];
+
+        const jadwalColumns: Column<JadwalItem>[] = [
+          {
+            key: 'no',
+            header: 'No',
+            className: 'w-12 text-center',
+            render: (_, idx) => <span className="text-xs text-gray-600">{(idx ?? 0) + 1}</span>,
+          },
+          {
+            key: 'plat_nomor',
+            header: 'Armada',
+            render: (j) => (
+              <div>
+                <span className="font-mono font-bold text-xs text-gray-900 block">{j.plat_nomor}</span>
+                <span className="text-[11px] text-gray-500">{j.jenis_armada}</span>
+              </div>
+            ),
+          },
+          {
+            key: 'pengemudi',
+            header: 'Pengemudi & Kru',
+            render: (j) => (
+              <div>
+                <span className="font-semibold text-xs text-gray-900 block">{j.pengemudi}</span>
+                {j.pengangkut && (
+                  <span className="text-[11px] text-gray-500 block max-w-[200px] truncate" title={j.pengangkut}>
+                    Kru: {j.pengangkut}
+                  </span>
+                )}
+              </div>
+            ),
+          },
+          {
+            key: 'lokasi',
+            header: 'TPS / Lokasi Diangkut',
+            render: (j) => (
+              <div>
+                <span className="text-xs font-medium text-gray-900">{j.lokasi}</span>
+                {j.keterangan && (
+                  <span className="text-[11px] text-amber-700 block">Ket: {j.keterangan}</span>
+                )}
+              </div>
+            ),
+          },
+          {
+            key: 'hari',
+            header: 'Hari Pengangkutan',
+            render: (j) => (
+              <div className="flex flex-wrap gap-1">
+                {dayLabels(j).map((d) => (
+                  <span key={d} className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-semibold">
+                    {d}
+                  </span>
+                ))}
+              </div>
+            ),
+          },
+          {
+            key: 'aksi',
+            header: 'Aksi',
+            className: 'text-right',
+            render: (j) => (
+              <div className="flex items-center justify-end gap-3 text-xs font-medium">
+                <button type="button" onClick={() => openEditJadwal(j)} className="text-primary hover:underline cursor-pointer">
+                  Ubah
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeletingJadwal(j);
+                    setJadwalError(null);
+                  }}
+                  className="text-danger hover:underline cursor-pointer"
+                >
+                  Hapus
+                </button>
+              </div>
+            ),
+          },
+        ];
+
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <input
+                type="search"
+                value={jadwalSearch}
+                onChange={(e) => setJadwalSearch(e.target.value)}
+                placeholder="Cari pengemudi, plat nomor, atau lokasi TPS..."
+                className="flex-1 min-h-[40px] px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+              <Select
+                value={jadwalFilterPlat}
+                onChange={(e) => setJadwalFilterPlat(e.target.value)}
+                className="sm:w-56 text-sm"
+              >
+                <option value="">Semua Armada ({initialJadwal.length})</option>
+                {initialArmada.map((a) => (
+                  <option key={a.id} value={a.plat_nomor}>
+                    {a.plat_nomor} — {a.jenis}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <TableCard
+              data={filteredJadwal}
+              columns={jadwalColumns}
+              keyExtractor={(j) => j.id}
+              emptyMessage="Belum ada data jadwal pengangkutan."
+              renderCard={(j) => (
+                <Card className="p-4 space-y-2 border border-gray-200">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="font-mono font-bold text-sm text-gray-900">{j.plat_nomor}</span>
+                      <span className="text-xs text-gray-500 ml-1.5">({j.jenis_armada})</span>
+                      <p className="text-xs font-semibold text-gray-800">{j.pengemudi}</p>
+                    </div>
+                    <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full">
+                      {j.jml_per_minggu}x/mgg
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-900 font-medium">{j.lokasi}</p>
+                  <div className="flex flex-wrap gap-1">
+                    {dayLabels(j).map((d) => (
+                      <span key={d} className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-semibold">
+                        {d}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                    <Button type="button" variant="outline" size="sm" onClick={() => openEditJadwal(j)}>
+                      Ubah
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      onClick={() => {
+                        setDeletingJadwal(j);
+                        setJadwalError(null);
+                      }}
+                    >
+                      Hapus
+                    </Button>
+                  </div>
+                </Card>
+              )}
+            />
+          </div>
+        );
+      })()}
+
+      {/* MODAL TAMBAH / UBAH JADWAL PENGANGKUTAN */}
+      <Dialog
+        isOpen={isAddJadwalOpen}
+        onClose={() => setIsAddJadwalOpen(false)}
+        title={editingJadwal ? 'Ubah Jadwal Pengangkutan' : 'Tambah Jadwal Pengangkutan'}
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setJadwalError(null);
+            setJadwalLoading(true);
+            try {
+              const payload = {
+                armada_id: jadwalArmadaId,
+                pengemudi: jadwalPengemudi,
+                pengangkut: jadwalPengangkut || null,
+                lokasi: jadwalLokasi,
+                ...jadwalDays,
+                keterangan: jadwalKeterangan || null,
+              };
+              const res = editingJadwal
+                ? await ubahJadwalAction(editingJadwal.id, payload)
+                : await tambahJadwalAction(payload);
+              if (!res.success) {
+                setJadwalError(res.error || 'Gagal menyimpan jadwal.');
+              } else {
+                setFlashMessage(res.message || 'Jadwal berhasil disimpan.');
+                setIsAddJadwalOpen(false);
+                window.location.reload();
+              }
+            } finally {
+              setJadwalLoading(false);
+            }
+          }}
+          className="p-5 sm:p-6 space-y-4"
+        >
+          {jadwalError && <Alert type="error" title="Gagal">{jadwalError}</Alert>}
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">Armada Pengangkut</label>
+            <Select
+              value={jadwalArmadaId}
+              onChange={(e) => {
+                setJadwalArmadaId(e.target.value);
+                const plat = initialArmada.find((a) => a.id === e.target.value)?.plat_nomor;
+                const match = initialJadwal.find((j) => j.plat_nomor === plat);
+                if (match && !jadwalPengemudi) setJadwalPengemudi(match.pengemudi);
+              }}
+              required
+            >
+              {initialArmada.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.plat_nomor} — {a.jenis}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <Input
+              label="Nama Pengemudi"
+              value={jadwalPengemudi}
+              onChange={(e) => setJadwalPengemudi(e.target.value)}
+              placeholder="Contoh: IRMAN HADIWIJAYA"
+              list="sopir-list-options"
+              required
+            />
+            <datalist id="sopir-list-options">
+              {initialUsers
+                .filter((u) => u.role === 'sopir')
+                .map((u) => (
+                  <option key={u.id} value={u.nama_lengkap} />
+                ))}
+            </datalist>
+          </div>
+
+          <Input
+            label="Kru Pengangkut (Opsional)"
+            value={jadwalPengangkut}
+            onChange={(e) => setJadwalPengangkut(e.target.value)}
+            placeholder="Contoh: NONO, YADI, PARMAN"
+          />
+
+          <div>
+            <Input
+              label="TPS / Lokasi yang Diangkut"
+              value={jadwalLokasi}
+              onChange={(e) => setJadwalLokasi(e.target.value)}
+              placeholder="Pilih atau ketik nama TPS / lokasi..."
+              list="tps-list-options"
+              required
+            />
+            <datalist id="tps-list-options">
+              {tpsNames.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-gray-700">Hari Pengangkutan</label>
+            <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+              {(
+                [
+                  ['senin', 'Senin'],
+                  ['selasa', 'Selasa'],
+                  ['rabu', 'Rabu'],
+                  ['kamis', 'Kamis'],
+                  ['jumat', 'Jumat'],
+                  ['sabtu', 'Sabtu'],
+                  ['minggu', 'Minggu'],
+                ] as const
+              ).map(([key, label]) => (
+                <label
+                  key={key}
+                  className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg border text-xs font-medium cursor-pointer select-none ${
+                    jadwalDays[key]
+                      ? 'bg-emerald-50 border-primary text-primary-dark font-semibold'
+                      : 'bg-white border-gray-200 text-gray-600'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={jadwalDays[key]}
+                    onChange={(e) =>
+                      setJadwalDays((prev) => ({ ...prev, [key]: e.target.checked }))
+                    }
+                    className="sr-only"
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <Input
+            label="Keterangan (Opsional)"
+            value={jadwalKeterangan}
+            onChange={(e) => setJadwalKeterangan(e.target.value)}
+            placeholder="Contoh: Pagi / Siang / Kondisional"
+          />
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <Button type="button" variant="outline" onClick={() => setIsAddJadwalOpen(false)}>
+              Batal
+            </Button>
+            <Button type="submit" variant="primary" isLoading={jadwalLoading}>
+              Simpan
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* MODAL KONFIRMASI HAPUS JADWAL */}
+      <Dialog
+        isOpen={Boolean(deletingJadwal)}
+        onClose={() => setDeletingJadwal(null)}
+        title="Hapus Jadwal Pengangkutan"
+      >
+        <div className="p-5 sm:p-6 space-y-4">
+          {jadwalError && <Alert type="error" title="Gagal">{jadwalError}</Alert>}
+          <p className="text-sm text-gray-700">
+            Hapus jadwal pengangkutan <strong>{deletingJadwal?.lokasi}</strong> untuk armada{' '}
+            <span className="font-mono font-bold">{deletingJadwal?.plat_nomor}</span>?
+          </p>
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <Button type="button" variant="outline" onClick={() => setDeletingJadwal(null)}>
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              isLoading={jadwalLoading}
+              onClick={async () => {
+                if (!deletingJadwal) return;
+                setJadwalLoading(true);
+                const res = await hapusJadwalAction(deletingJadwal.id);
+                setJadwalLoading(false);
+                if (!res.success) {
+                  setJadwalError(res.error || 'Gagal menghapus jadwal.');
+                } else {
+                  setFlashMessage(res.message || 'Jadwal berhasil dihapus.');
+                  setDeletingJadwal(null);
+                  window.location.reload();
+                }
+              }}
             >
               Hapus
             </Button>
