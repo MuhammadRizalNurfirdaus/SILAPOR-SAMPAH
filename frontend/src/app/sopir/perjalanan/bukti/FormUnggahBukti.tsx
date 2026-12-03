@@ -253,7 +253,7 @@ export function FormUnggahBukti({
                       done
                         ? 'bg-emerald-100 text-emerald-800'
                         : selected
-                        ? 'bg-primary text-white'
+                        ? 'bg-emerald-700 text-white'
                         : 'bg-amber-50 text-amber-800 border border-amber-200'
                     }`}
                   >
@@ -263,32 +263,6 @@ export function FormUnggahBukti({
               );
             })}
           </div>
-
-          {tpsList.length > 0 && (
-            <div className="pt-1">
-              <label htmlFor="tps_id" className="block text-xs text-gray-500 mb-1">
-                Atau pilih TPS di luar jadwal hari ini (opsional):
-              </label>
-              <select
-                id="tps_id"
-                name="tps_id"
-                value={tpsId}
-                onChange={(e) => {
-                  setTpsId(e.target.value);
-                  if (e.target.value) setLokasiNama('');
-                }}
-                disabled={isLoading || isCompressing}
-                className="w-full min-h-[40px] rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-900"
-              >
-                <option value="">-- Sesuai jadwal di atas --</option>
-                {tpsList.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nama} ({t.kecamatan})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
         </div>
       ) : (
         /* Fallback Pilih TPS lokasi pengangkutan jika sopir belum punya jadwal harian */
