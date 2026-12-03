@@ -41,7 +41,8 @@ export async function GET(request: NextRequest) {
 
     // 2. Ambil parameter query
     const searchParams = request.nextUrl.searchParams;
-    const jenis = searchParams.get('jenis') || 'semua'; // 'operasional' | 'aduan' | 'perjalanan' | 'semua'
+    const jenis = searchParams.get('jenis') || 'semua'; // 'supir' | 'operasional' | 'aduan' | 'perjalanan' | 'jadwal' | 'semua'
+    const sopirId = searchParams.get('sopirId') || 'semua';
     const from = searchParams.get('from');
     const to = searchParams.get('to');
 
@@ -94,15 +95,326 @@ export async function GET(request: NextRequest) {
     const startIso = startDate.toISOString();
     const endIso = endDate.toISOString();
 
+    let selectedSopir: { id: string; nama_lengkap: string } | null = null;
+    if (sopirId !== 'semua') {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(sopirId)) {
+        return NextResponse.json({ error: 'ID sopir tidak valid.' }, { status: 400 });
+      }
+      const { data: sopirRow } = await supabase
+        .from('profiles')
+        .select('id, nama_lengkap')
+        .eq('id', sopirId)
+        .single();
+      if (!sopirRow) {
+        return NextResponse.json({ error: 'Data sopir tidak ditemukan.' }, { status: 404 });
+      }
+      selectedSopir = sopirRow;
+    }
+
+    const makeUniqueSheetName = (workbook: ExcelJS.Workbook, rawName: string): string => {
+      const cleaned = rawName.replace(/[\\/?*[\]:]/g, ' ').trim() || 'Supir';
+      let base = cleaned.slice(0, 31);
+      if (!workbook.getWorksheet(base)) return base;
+      let idx = 2;
+      while (idx < 100) {
+        const suffix = ` (${idx})`;
+        base = `${cleaned.slice(0, 31 - suffix.length)}${suffix}`;
+        if (!workbook.getWorksheet(base)) return base;
+        idx++;
+      }
+      return `Supir-${Date.now()}`.slice(0, 31);
+    };
+
     const wb = new ExcelJS.Workbook();
     wb.creator = 'SILAPOR SAMPAH DLH Kuningan';
     wb.created = new Date();
 
     let totalRowsCount = 0;
 
+    // 2b. Laporan Per Supir (1 Sheet per Supir: Lokasi & Bukti Pengangkutan)
+    if (jenis === 'supir') {
+      const sopirQuery = supabase
+        .from('profiles')
+        .select('id, nama_lengkap')
+        .eq('role', 'sopir')
+        .eq('is_active', true)
+        .order('nama_lengkap');
+
+      if (selectedSopir) {
+        sopirQuery.eq('id', selectedSopir.id);
+      }
+
+      let buktiQuery = supabase
+        .from('bukti_pengangkutan')
+        .select(`
+          id,
+          sopir_id,
+          foto_path,
+          keterangan,
+          lat,
+          lng,
+          status_validasi,
+          created_at,
+          tps:tps_id (nama, kecamatan),
+          perjalanan:perjalanan_id (
+            armada:armada_id (plat_nomor, jenis)
+          )
+        `)
+        .neq('status_validasi', 'tidak_valid')
+        .gte('created_at', startIso)
+        .lte('created_at', endIso)
+        .order('created_at', { ascending: false })
+        .limit(10001);
+
+      if (selectedSopir) {
+        buktiQuery = buktiQuery.eq('sopir_id', selectedSopir.id);
+      }
+
+      let opsQuery = supabase
+        .from('laporan_operasional')
+        .select(`
+          id,
+          tanggal_operasional,
+          personil,
+          lokasi,
+          biaya_bbm,
+          foto_path,
+          bukti_id,
+          catatan,
+          armada:armada_id (plat_nomor, jenis),
+          bukti:bukti_id (foto_path)
+        `)
+        .gte('tanggal_operasional', startIso)
+        .lte('tanggal_operasional', endIso)
+        .order('tanggal_operasional', { ascending: false })
+        .limit(10001);
+
+      if (selectedSopir) {
+        opsQuery = opsQuery.ilike('personil', selectedSopir.nama_lengkap.trim());
+      }
+
+      const [sopirListRes, buktiRes, opsRes] = await Promise.all([
+        sopirQuery,
+        buktiQuery,
+        opsQuery,
+      ]);
+
+      if (sopirListRes.error || buktiRes.error || opsRes.error) {
+        console.error('Error fetching per-driver report:', {
+          sopirErr: sopirListRes.error,
+          buktiErr: buktiRes.error,
+          opsErr: opsRes.error,
+        });
+        return NextResponse.json(
+          { error: 'Gagal mengambil data laporan per supir dari database.' },
+          { status: 500 }
+        );
+      }
+
+      interface BuktiDriverRow {
+        id: string;
+        sopir_id: string;
+        foto_path: string;
+        keterangan: string | null;
+        lat: number | null;
+        lng: number | null;
+        status_validasi: string | null;
+        created_at: string;
+        tps: { nama: string; kecamatan: string | null } | null;
+        perjalanan: { armada: { plat_nomor: string; jenis: string } | null } | null;
+      }
+
+      interface OpsDriverRow {
+        id: string;
+        tanggal_operasional: string;
+        personil: string;
+        lokasi: string;
+        biaya_bbm: number;
+        foto_path: string | null;
+        bukti_id: string | null;
+        catatan: string | null;
+        armada: { plat_nomor: string; jenis: string } | null;
+        bukti: { foto_path: string } | null;
+      }
+
+      interface DriverReportItem {
+        waktuIso: string;
+        armada: string;
+        lokasi: string;
+        fotoCell: string | { text: string; hyperlink: string };
+        biayaBbm: number;
+        catatan: string;
+      }
+
+      const drivers = sopirListRes.data || [];
+      const buktiList = (buktiRes.data || []) as unknown as BuktiDriverRow[];
+      const opsList = (opsRes.data || []) as unknown as OpsDriverRow[];
+
+      const wsSummary = wb.addWorksheet('Ringkasan Per Supir');
+      wsSummary.columns = [
+        { header: 'No', key: 'no', width: 6 },
+        { header: 'Nama Supir', key: 'nama', width: 28 },
+        { header: 'Jumlah Pengangkutan', key: 'jumlah', width: 22 },
+        { header: 'Total Biaya BBM (Rp)', key: 'bbm', width: 22 },
+      ];
+
+      let driverIdx = 0;
+      for (const driver of drivers) {
+        driverIdx++;
+        const driverNameNorm = driver.nama_lengkap.trim().toLowerCase();
+        const driverOps = opsList.filter(
+          (o) => o.personil.trim().toLowerCase() === driverNameNorm
+        );
+        const usedBuktiIds = new Set(
+          driverOps.map((o) => o.bukti_id).filter((id): id is string => Boolean(id))
+        );
+        const driverBukti = buktiList.filter(
+          (b) => b.sopir_id === driver.id && !usedBuktiIds.has(b.id)
+        );
+
+        const items: DriverReportItem[] = [];
+
+        for (const o of driverOps) {
+          let fotoCell: string | { text: string; hyperlink: string } = 'Tanpa Foto';
+          if (o.bukti?.foto_path) {
+            try {
+              const url = await createSignedObjectUrl('bukti-pengangkutan', o.bukti.foto_path, 604800);
+              fotoCell = { text: 'Lihat Bukti (Terverifikasi)', hyperlink: url };
+            } catch (e) {
+              console.error('Signed URL error:', e);
+            }
+          } else if (o.foto_path) {
+            try {
+              const url = await createSignedObjectUrl('laporan-operasional', o.foto_path, 604800);
+              fotoCell = { text: 'Lihat Foto', hyperlink: url };
+            } catch (e) {
+              console.error('Signed URL error:', e);
+            }
+          }
+
+          items.push({
+            waktuIso: o.tanggal_operasional,
+            armada: o.armada ? `${o.armada.plat_nomor} (${o.armada.jenis})` : '-',
+            lokasi: o.lokasi,
+            fotoCell,
+            biayaBbm: Number(o.biaya_bbm || 0),
+            catatan: o.catatan || '-',
+          });
+        }
+
+        for (const b of driverBukti) {
+          let fotoCell: string | { text: string; hyperlink: string } = 'Tanpa Foto';
+          if (b.foto_path) {
+            try {
+              const url = await createSignedObjectUrl('bukti-pengangkutan', b.foto_path, 604800);
+              const label =
+                b.status_validasi === 'valid'
+                  ? 'Lihat Bukti (Valid)'
+                  : 'Lihat Bukti Pengangkutan';
+              fotoCell = { text: label, hyperlink: url };
+            } catch (e) {
+              console.error('Signed URL error:', e);
+            }
+          }
+
+          const lokasiMatch = b.keterangan?.match(/\[Lokasi:\s*([^\]]+)\]/i);
+          const lokasiText = b.tps?.nama
+            ? `${b.tps.nama}${b.tps.kecamatan ? ` (${b.tps.kecamatan})` : ''}`
+            : lokasiMatch
+            ? lokasiMatch[1].trim()
+            : b.lat != null && b.lng != null
+            ? `${b.lat.toFixed(5)}, ${b.lng.toFixed(5)}`
+            : '-';
+
+          items.push({
+            waktuIso: b.created_at,
+            armada: b.perjalanan?.armada
+              ? `${b.perjalanan.armada.plat_nomor} (${b.perjalanan.armada.jenis})`
+              : '-',
+            lokasi: lokasiText,
+            fotoCell,
+            biayaBbm: 0,
+            catatan: b.keterangan || '-',
+          });
+        }
+
+        items.sort((a, b) => new Date(b.waktuIso).getTime() - new Date(a.waktuIso).getTime());
+        totalRowsCount += items.length;
+
+        const driverTotalBbm = items.reduce((s, it) => s + it.biayaBbm, 0);
+        const sumRow = wsSummary.addRow({
+          no: driverIdx,
+          nama: driver.nama_lengkap,
+          jumlah: items.length,
+          bbm: driverTotalBbm,
+        });
+        sumRow.getCell('bbm').numFmt = '#,##0';
+
+        if (items.length > 0) {
+          const wsDriver = wb.addWorksheet(makeUniqueSheetName(wb, driver.nama_lengkap));
+          wsDriver.addRow([`Laporan Pengangkutan — ${driver.nama_lengkap}`]).font = {
+            bold: true,
+            size: 12,
+          };
+          wsDriver.addRow([`Periode: ${from} s/d ${to} (WIB)`]);
+          wsDriver.addRow([]);
+
+          const headerRow = wsDriver.addRow([
+            'No',
+            'Waktu (WIB)',
+            'Armada',
+            'Lokasi Pengangkutan',
+            'Bukti Pengangkutan',
+            'Biaya BBM (Rp)',
+            'Keterangan / Catatan',
+          ]);
+          headerRow.font = { bold: true };
+          headerRow.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFE2E8F0' },
+          };
+
+          wsDriver.columns = [
+            { width: 6 },
+            { width: 24 },
+            { width: 24 },
+            { width: 42 },
+            { width: 28 },
+            { width: 18 },
+            { width: 36 },
+          ];
+
+          items.forEach((it, idx) => {
+            const r = wsDriver.addRow([
+              idx + 1,
+              formatWIB(it.waktuIso),
+              it.armada,
+              it.lokasi,
+              it.fotoCell,
+              it.biayaBbm,
+              it.catatan,
+            ]);
+            r.getCell(6).numFmt = '#,##0';
+            if (typeof it.fotoCell !== 'string') {
+              r.getCell(5).font = { color: { argb: 'FF059669' }, underline: true };
+            }
+          });
+        }
+      }
+
+      wsSummary.getRow(1).font = { bold: true };
+      wsSummary.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFE2E8F0' },
+      };
+    }
+
     // 3. Ambil data Laporan Operasional & BBM (Input Kabid) jika diminta
     if (jenis === 'operasional' || jenis === 'semua') {
-      const { data: opsRows, error: opsErr } = await supabase
+      let opsQuery = supabase
         .from('laporan_operasional')
         .select(`
           id,
@@ -121,6 +433,12 @@ export async function GET(request: NextRequest) {
         .lte('tanggal_operasional', endIso)
         .order('tanggal_operasional', { ascending: false })
         .limit(10001);
+
+      if (selectedSopir) {
+        opsQuery = opsQuery.ilike('personil', selectedSopir.nama_lengkap.trim());
+      }
+
+      const { data: opsRows, error: opsErr } = await opsQuery;
 
       if (opsErr) {
         console.error('Error fetching laporan_operasional for export:', opsErr);
@@ -298,7 +616,7 @@ export async function GET(request: NextRequest) {
 
     // 4. Ambil data Perjalanan jika diminta
     if (jenis === 'perjalanan' || jenis === 'semua') {
-      const { data: perjalananRows, error: perjalanErr } = await supabase
+      let perjalanQuery = supabase
         .from('perjalanan')
         .select(`
           id,
@@ -314,6 +632,12 @@ export async function GET(request: NextRequest) {
         .lte('mulai_at', endIso)
         .order('mulai_at', { ascending: false })
         .limit(10001);
+
+      if (selectedSopir) {
+        perjalanQuery = perjalanQuery.eq('sopir_id', selectedSopir.id);
+      }
+
+      const { data: perjalananRows, error: perjalanErr } = await perjalanQuery;
 
       if (perjalanErr) {
         console.error('Error fetching perjalanan for export:', perjalanErr);

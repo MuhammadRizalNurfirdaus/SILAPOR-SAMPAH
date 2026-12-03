@@ -7,7 +7,16 @@ import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
 
-export function FormLaporan() {
+interface SopirOption {
+  id: string;
+  nama_lengkap: string;
+}
+
+interface FormLaporanProps {
+  sopirList?: SopirOption[];
+}
+
+export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
   // Hitung default tanggal (30 hari terakhir sampai hari ini dalam WIB)
   const today = new Date();
   const past30 = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -15,7 +24,8 @@ export function FormLaporan() {
   const formatIsoDate = (d: Date) =>
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d);
 
-  const [jenis, setJenis] = useState<'semua' | 'operasional' | 'jadwal' | 'aduan' | 'perjalanan'>('semua');
+  const [jenis, setJenis] = useState<'supir' | 'semua' | 'operasional' | 'jadwal' | 'aduan' | 'perjalanan'>('supir');
+  const [sopirId, setSopirId] = useState<string>('semua');
   const [from, setFrom] = useState(formatIsoDate(past30));
   const [to, setTo] = useState(formatIsoDate(today));
   const [isLoading, setIsLoading] = useState(false);
@@ -44,7 +54,7 @@ export function FormLaporan() {
     try {
       const url = `/api/laporan?jenis=${encodeURIComponent(jenis)}&from=${encodeURIComponent(
         from
-      )}&to=${encodeURIComponent(to)}`;
+      )}&to=${encodeURIComponent(to)}&sopirId=${encodeURIComponent(sopirId)}`;
 
       const res = await fetch(url, {
         method: 'GET',
@@ -138,9 +148,9 @@ export function FormLaporan() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* 1. Jenis Laporan */}
-            <div className="sm:col-span-2 lg:col-span-1">
+            <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Jenis Laporan <span className="text-danger">*</span>
               </label>
@@ -148,20 +158,23 @@ export function FormLaporan() {
                 value={jenis}
                 onChange={(e) =>
                   setJenis(
-                    e.target.value as 'semua' | 'operasional' | 'jadwal' | 'aduan' | 'perjalanan'
+                    e.target.value as 'supir' | 'semua' | 'operasional' | 'jadwal' | 'aduan' | 'perjalanan'
                   )
                 }
                 disabled={isLoading}
                 className="text-sm"
               >
-                <option value="semua">Semua (Operasional &amp; BBM, Jadwal, Aduan, Perjalanan)</option>
+                <option value="supir">Laporan Per Supir (Lokasi &amp; Bukti)</option>
+                <option value="semua">Semua (Operasional, Jadwal, Aduan, Perjalanan)</option>
                 <option value="operasional">Laporan Operasional &amp; BBM (Input Kabid)</option>
                 <option value="jadwal">Jadwal Pengangkutan 2026 (Arm Roll &amp; Dump Truck)</option>
                 <option value="aduan">Aduan Masyarakat Saja</option>
                 <option value="perjalanan">Perjalanan Armada &amp; Bukti Saja</option>
               </Select>
               <span className="text-[11px] text-gray-400 block mt-1">
-                {jenis === 'semua'
+                {jenis === 'supir'
+                  ? '1 sheet per supir berisi lokasi & link foto bukti pengangkutan'
+                  : jenis === 'semua'
                   ? 'Menghasilkan 4 sheet: Operasional & BBM, Jadwal 2026, Aduan, Perjalanan'
                   : jenis === 'operasional'
                   ? 'Sheet berisi foto, lokasi, biaya BBM, personil, & armada'
@@ -170,6 +183,31 @@ export function FormLaporan() {
                   : jenis === 'aduan'
                   ? 'Sheet berisi daftar aduan, status, dan respon'
                   : 'Sheet berisi ritasi perjalanan armada & bukti'}
+              </span>
+            </div>
+
+            {/* 2. Filter Supir */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Supir / Pengemudi <span className="text-danger">*</span>
+              </label>
+              <Select
+                value={sopirId}
+                onChange={(e) => setSopirId(e.target.value)}
+                disabled={isLoading || jenis === 'aduan' || jenis === 'jadwal'}
+                className="text-sm"
+              >
+                <option value="semua">Semua Supir ({sopirList.length})</option>
+                {sopirList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nama_lengkap}
+                  </option>
+                ))}
+              </Select>
+              <span className="text-[11px] text-gray-400 block mt-1">
+                {sopirId === 'semua'
+                  ? 'Semua supir aktif (masing-masing 1 sheet)'
+                  : 'Hanya menampilkan data supir terpilih'}
               </span>
             </div>
 

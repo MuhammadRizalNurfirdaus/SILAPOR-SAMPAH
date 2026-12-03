@@ -55,11 +55,20 @@ export interface LaporanOperasionalItem {
   pembuat_nama: string;
 }
 
+export interface JadwalSopirOption {
+  armada_id: string | null;
+  plat_nomor: string;
+  pengemudi: string;
+  pengangkut: string | null;
+  lokasi: string;
+}
+
 interface InputLaporanOperasionalProps {
   armadaList: ArmadaOption[];
   sopirList: SopirOption[];
   lokasiOptions: string[];
   buktiSopirList: BuktiSopirOption[];
+  jadwalList?: JadwalSopirOption[];
   initialLogs: LaporanOperasionalItem[];
 }
 
@@ -227,6 +236,7 @@ export function InputLaporanOperasional({
   sopirList,
   lokasiOptions,
   buktiSopirList,
+  jadwalList = [],
   initialLogs,
 }: InputLaporanOperasionalProps) {
   const router = useRouter();
@@ -238,6 +248,7 @@ export function InputLaporanOperasional({
   const [biayaBbm, setBiayaBbm] = useState('');
   const [selectedBuktiId, setSelectedBuktiId] = useState('');
   const [catatan, setCatatan] = useState('');
+  const [riwayatSopirFilter, setRiwayatSopirFilter] = useState('semua');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -263,11 +274,20 @@ export function InputLaporanOperasional({
     return false;
   };
 
-  const buktiTersedia = buktiSopirList.filter(
-    (b) =>
-      (!personil || b.sopir_nama.toLowerCase() === personil.trim().toLowerCase()) &&
-      cocokLokasi(b, lokasi)
-  );
+  const isSemuaSopir = personil.trim().toLowerCase() === 'semua sopir';
+
+  const buktiTersedia = buktiSopirList
+    .filter(
+      (b) =>
+        !personil ||
+        isSemuaSopir ||
+        b.sopir_nama.toLowerCase() === personil.trim().toLowerCase()
+    )
+    .sort((a, b) => {
+      const aMatch = lokasi ? (cocokLokasi(a, lokasi) ? 1 : 0) : 0;
+      const bMatch = lokasi ? (cocokLokasi(b, lokasi) ? 1 : 0) : 0;
+      return bMatch - aMatch;
+    });
 
   const buktiOptionLabels = buktiTersedia.map((b) => ({
     id: b.id,
@@ -364,7 +384,14 @@ export function InputLaporanOperasional({
     }
   };
 
-  const totalBbm = initialLogs.reduce((sum, item) => sum + (item.biaya_bbm || 0), 0);
+  const filteredLogs =
+    riwayatSopirFilter === 'semua'
+      ? initialLogs
+      : initialLogs.filter(
+          (item) => item.personil.toLowerCase() === riwayatSopirFilter.toLowerCase()
+        );
+
+  const totalBbm = filteredLogs.reduce((sum, item) => sum + (item.biaya_bbm || 0), 0);
 
   return (
     <div className="space-y-6">
@@ -461,8 +488,8 @@ export function InputLaporanOperasional({
                   setPersonil(val);
                   setSelectedBuktiId('');
                 }}
-                options={sopirList.map((s) => s.nama_lengkap)}
-                placeholder="Pilih nama sopir..."
+                options={['Semua Sopir', ...sopirList.map((s) => s.nama_lengkap)]}
+                placeholder="Pilih Semua Sopir atau 1 nama sopir..."
                 searchPlaceholder="Cari nama sopir..."
                 emptyText="Nama sopir tidak ditemukan."
                 disabled={isSubmitting || sopirList.length === 0}
@@ -514,6 +541,58 @@ export function InputLaporanOperasional({
               <span className="text-[11px] text-gray-400 block">
                 Foto diambil otomatis dari unggahan Sopir di lapangan untuk diverifikasi Kepala Bidang.
               </span>
+
+              {buktiTersedia.length > 0 && (
+                <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {buktiTersedia.slice(0, 6).map((b) => {
+                    const isPicked = b.id === selectedBuktiId;
+                    return (
+                      <div
+                        key={b.id}
+                        className={`rounded-lg border overflow-hidden bg-white transition-all ${
+                          isPicked
+                            ? 'border-primary ring-2 ring-primary/25'
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedBuktiId(b.id);
+                            if (b.signed_url) setLightboxUrl(b.signed_url);
+                          }}
+                          className="relative w-full aspect-video bg-gray-100 block cursor-zoom-in"
+                          title="Klik untuk pilih & perbesar foto"
+                        >
+                          {b.signed_url ? (
+                            <Image
+                              src={b.signed_url}
+                              alt={`Bukti ${b.sopir_nama}`}
+                              fill
+                              unoptimized
+                              className="object-cover"
+                            />
+                          ) : null}
+                        </button>
+                        <div className="p-1.5 text-[10px] space-y-0.5">
+                          <p className="font-semibold text-gray-800 truncate">
+                            {b.lokasi || b.plat_nomor}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBuktiId(b.id)}
+                            className={`font-semibold ${
+                              isPicked ? 'text-primary' : 'text-gray-500 hover:text-primary'
+                            }`}
+                          >
+                            {isPicked ? '✓ Dipilih' : 'Pilih foto ini'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {selectedBukti && selectedBukti.signed_url && (
                 <div className="mt-2 p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/50 flex items-center gap-3">
@@ -580,27 +659,41 @@ export function InputLaporanOperasional({
 
       {/* Daftar Laporan Operasional & BBM */}
       <Card className="p-5 sm:p-6 border border-gray-200 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
           <div>
             <h2 className="text-base font-bold text-gray-900">
-              Riwayat Input Laporan Operasional ({initialLogs.length})
+              Riwayat Input Laporan Operasional ({filteredLogs.length})
             </h2>
             <p className="text-xs text-gray-500">
               Data ini otomatis masuk ke file ekspor Excel Laporan Operasional &amp; BBM.
             </p>
           </div>
-          <div className="text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
-            Total BBM Tercatat: {formatRupiah(totalBbm)}
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              value={riwayatSopirFilter}
+              onChange={(e) => setRiwayatSopirFilter(e.target.value)}
+              className="text-xs min-w-[180px]"
+            >
+              <option value="semua">Semua Sopir</option>
+              {sopirList.map((s) => (
+                <option key={s.id} value={s.nama_lengkap}>
+                  {s.nama_lengkap}
+                </option>
+              ))}
+            </Select>
+            <div className="text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+              Total BBM Tercatat: {formatRupiah(totalBbm)}
+            </div>
           </div>
         </div>
 
-        {initialLogs.length === 0 ? (
+        {filteredLogs.length === 0 ? (
           <p className="text-sm text-gray-500 py-6 text-center">
-            Belum ada data laporan operasional &amp; BBM yang diinput.
+            Belum ada data laporan operasional &amp; BBM untuk filter ini.
           </p>
         ) : (
           <div className="space-y-3">
-            {initialLogs.map((item) => (
+            {filteredLogs.map((item) => (
               <div
                 key={item.id}
                 className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/50 flex flex-col sm:flex-row gap-3 justify-between"

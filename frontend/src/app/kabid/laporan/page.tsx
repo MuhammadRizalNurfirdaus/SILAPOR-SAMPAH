@@ -207,10 +207,17 @@ export default async function KabidLaporanPage() {
         sopirList={sopirRes.data || []}
         lokasiOptions={lokasiOptions}
         buktiSopirList={buktiSopirList}
+        jadwalList={jadwalList.map((j) => ({
+          armada_id: j.armada_id,
+          plat_nomor: j.plat_nomor,
+          pengemudi: j.pengemudi,
+          pengangkut: j.pengangkut,
+          lokasi: j.lokasi,
+        }))}
         initialLogs={initialLogs}
       />
 
-      <FormLaporan />
+      <FormLaporan sopirList={sopirRes.data || []} />
 
       {jadwalList.length > 0 && (
         <section className="bg-surface rounded-xl border border-gray-200 shadow-2xs overflow-hidden">
