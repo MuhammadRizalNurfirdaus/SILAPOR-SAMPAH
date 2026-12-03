@@ -65,6 +65,7 @@ export function FormUnggahBukti({
   const [isCompressing, setIsCompressing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -329,15 +330,21 @@ export function FormUnggahBukti({
                   className="rounded-lg overflow-hidden border border-emerald-200 bg-white"
                 >
                   {b.signedUrl ? (
-                    <div className="relative w-full aspect-video bg-gray-100">
+                    <button
+                      type="button"
+                      onClick={() => setLightboxUrl(b.signedUrl)}
+                      className="relative w-full aspect-video bg-gray-100 block group cursor-zoom-in"
+                      title="Klik untuk memperbesar foto"
+                    >
                       <Image
                         src={b.signedUrl}
                         alt={`Bukti ${lokasiNama}`}
                         fill
-                        className="object-cover"
+                        unoptimized
+                        className="object-cover group-hover:scale-105 transition-transform duration-200"
                         sizes="(max-width: 640px) 100vw, 300px"
                       />
-                    </div>
+                    </button>
                   ) : (
                     <div className="aspect-video bg-gray-100 flex items-center justify-center text-xs text-gray-400">
                       Foto tersimpan
@@ -470,6 +477,32 @@ export function FormUnggahBukti({
           </Button>
         </Link>
       </div>
+
+      {/* Modal Preview Foto Penuh */}
+      {lightboxUrl && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
+          onClick={() => setLightboxUrl(null)}
+        >
+          <div
+            className="relative max-w-3xl w-full max-h-[85vh] flex flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={lightboxUrl}
+              alt="Pratinjau foto bukti penuh"
+              className="max-h-[78vh] w-auto rounded-xl object-contain shadow-2xl"
+            />
+            <button
+              type="button"
+              onClick={() => setLightboxUrl(null)}
+              className="px-4 py-2 rounded-lg bg-white text-gray-900 text-xs font-semibold hover:bg-gray-100"
+            >
+              Tutup Pratinjau
+            </button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }
