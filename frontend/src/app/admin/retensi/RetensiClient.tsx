@@ -68,9 +68,8 @@ export default function RetensiClient({
             </Badge>
           </div>
           <p className="text-xs sm:text-sm text-gray-600 max-w-3xl leading-relaxed">
-            Pembersihan dan anonimisasi data pribadi pelapor (nama, nomor telepon, dan IP hash)
-            pada aduan yang telah berstatus selesai lebih dari 2 tahun guna menjamin kepatuhan
-            terhadap Undang-Undang Pelindungan Data Pribadi.
+            Menjaga privasi warga dengan menyamarkan nama dan nomor telepon pelapor pada aduan
+            yang sudah selesai lebih dari 2 tahun, sesuai aturan UU Pelindungan Data Pribadi.
           </p>
         </div>
       </div>
@@ -157,7 +156,7 @@ export default function RetensiClient({
         <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs sm:text-sm font-medium text-gray-500">
-              Otomatisasi Cron
+              Pembersihan Otomatis
             </span>
             <Badge status="beroperasi" size="sm">
               Aktif
@@ -167,10 +166,10 @@ export default function RetensiClient({
             <span className="text-lg sm:text-xl font-bold text-gray-900">
               09:00 WIB
             </span>
-            <span className="text-xs text-gray-500">Harian</span>
+            <span className="text-xs text-gray-500">Setiap Hari</span>
           </div>
           <p className="mt-1 text-[11px] text-gray-500">
-            Vercel Cron: <code className="text-primary font-mono">0 2 * * *</code>
+            Berjalan otomatis untuk aduan &gt; 2 tahun
           </p>
         </Card>
       </div>
@@ -178,11 +177,11 @@ export default function RetensiClient({
       {/* Panel Aksi Eksekusi Manual */}
       <Card className="p-4 sm:p-6 border border-gray-200">
         <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-2">
-          Pembersihan Manual &amp; Penyesuaian Kebijakan
+          Jalankan Pembersihan Manual
         </h2>
         <p className="text-xs sm:text-sm text-gray-600 mb-4 leading-relaxed">
-          Selain pembersihan otomatis harian melalui background cron, administrator dapat
-          menjalankan anonimisasi seketika untuk aduan yang telah memenuhi ambang batas usia.
+          Selain pembersihan otomatis setiap hari, admin dapat langsung membersihkan identitas
+          pelapor pada aduan lama kapan saja sesuai batas usia yang dipilih.
         </p>
 
         <div className="bg-blue-50/60 border border-blue-200/80 rounded-xl p-3.5 sm:p-4 mb-5 text-xs sm:text-sm text-blue-900 space-y-2">
@@ -190,26 +189,23 @@ export default function RetensiClient({
             <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <span>Dampak Pembersihan Data Pelapor:</span>
+            <span>Apa yang berubah saat pembersihan dijalankan?</span>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs text-blue-800">
             <li>
-              <strong>Nama Pelapor</strong> diubah menjadi:{' '}
+              <strong>Identitas Pelapor Disamarkan</strong>: Nama menjadi{' '}
               <code className="bg-white px-1.5 py-0.5 rounded border border-blue-200 font-mono text-[11px]">
                 Masyarakat (Anonim UU PDP)
               </code>
-            </li>
-            <li>
-              <strong>Nomor Kontak</strong> diubah menjadi:{' '}
+              , nomor kontak menjadi{' '}
               <code className="bg-white px-1.5 py-0.5 rounded border border-blue-200 font-mono text-[11px]">
                 080000000000
               </code>
+              , dan jejak alamat IP dihapus.
             </li>
             <li>
-              <strong>Hash Alamat IP</strong> dikosongkan (<code>null</code>).
-            </li>
-            <li>
-              <strong>Data Statistik &amp; Audit</strong>: Foto bukti timbunan, titik koordinat peta (lat/lng), waktu aduan, dan riwayat penanganan DLH tetap dipertahankan untuk kebutuhan pelaporan tahunan.
+              <strong>Data Operasional Tetap Utuh</strong>: Foto sampah, lokasi peta, waktu aduan,
+              dan riwayat penanganan DLH tetap tersimpan untuk laporan dan statistik tahunan.
             </li>
           </ul>
         </div>
@@ -230,8 +226,8 @@ export default function RetensiClient({
               className="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary min-h-[44px]"
             >
               <option value={2}>2 Tahun (Standar UU PDP No. 27/2022)</option>
-              <option value={1}>1 Tahun (Pengujian Cepat)</option>
-              <option value={3}>3 Tahun (Arsip Ekstra)</option>
+              <option value={1}>1 Tahun (Pembersihan Lebih Cepat)</option>
+              <option value={3}>3 Tahun (Simpan Lebih Lama)</option>
             </select>
           </div>
 
@@ -243,7 +239,7 @@ export default function RetensiClient({
               onClick={() => setShowConfirm(true)}
               className="w-full sm:w-auto min-h-[44px]"
             >
-              {isPending ? 'Memproses...' : 'Jalankan Anonimisasi Sekarang'}
+              {isPending ? 'Memproses...' : 'Bersihkan Identitas Lama Sekarang'}
             </Button>
           </div>
         </div>
@@ -254,10 +250,10 @@ export default function RetensiClient({
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-gray-900">
-              Riwayat Audit Pembersihan Data Pribadi
+              Riwayat Pembersihan Data
             </h2>
             <p className="text-xs text-gray-500">
-              Log kepatuhan eksekusi retensi (otomatis cron maupun manual admin)
+              Catatan kapan pembersihan identitas pelapor terakhir kali dijalankan
             </p>
           </div>
           <Badge status="info" size="sm">

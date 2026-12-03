@@ -290,9 +290,13 @@ Seluruh 22 akun pengemudi dari skrip `frontend/scripts/seed-jadwal-2026.mjs` men
 
 ### 4. Administrator
 1. Buka `/login`, masuk dengan akun `admin`.
-2. Di menu **Kelola Armada**, daftarkan unit truk baru, ubah status perawatan bengkel, atau arsipkan armada lama.
-3. Di menu **Kelola Pengguna**, buatkan akun untuk pengemudi baru atau kepala bidang baru.
-4. Semua aktivitas pembuatan dan modifikasi data terekam pada audit log sistem.
+2. Di menu **Armada, Pengguna & Jadwal**, kelola unit truk, akun petugas, serta jadwal pengangkutan (Arm Roll & Dump Truck).
+3. Di menu **Data TPS**, kelola daftar resmi TPS dan titik pengangkutan di Kabupaten Kuningan.
+4. Di menu **Retensi UU PDP**, pantau dan jalankan pembersihan identitas pelapor lama agar patuh terhadap **UU No. 27 Tahun 2022 (UU PDP)**:
+   - **Fungsi**: Menyamarkan nama pelapor (`Masyarakat (Anonim UU PDP)`), nomor kontak (`080000000000`), dan hash IP pada aduan yang sudah selesai melewati batas usia simpan (standar 2 tahun).
+   - **Data yang Tetap Aman**: Foto bukti sampah, titik lokasi peta, waktu aduan, dan riwayat penanganan DLH tetap dipertahankan untuk statistik dan laporan tahunan.
+   - **Otomatis & Manual**: Berjalan otomatis setiap hari pukul **09:00 WIB** via cron (`/api/cron/retensi`), dan bisa dijalankan manual oleh admin dengan memilih batas usia 1, 2, atau 3 tahun.
+5. Semua aktivitas pembuatan, modifikasi data, dan retensi terekam pada audit log sistem.
 
 ---
 
