@@ -7,10 +7,10 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { DurasiPerjalanan } from './DurasiPerjalanan';
 import { PelacakGPS } from './PelacakGPS';
-import { formatWIB } from '@/lib/format/date';
+import { formatWIB, getTodayJadwalColumnWib } from '@/lib/format/date';
 
 export default async function PerjalananAktifPage() {
-  const { user } = await requireRole(['sopir']);
+  const { user, profile } = await requireRole(['sopir']);
   const supabase = await createClient();
 
   // 1. Ambil data perjalanan yang sedang berjalan
@@ -34,11 +34,25 @@ export default async function PerjalananAktifPage() {
   }
   const armada = trip.armada as unknown as JoinedArmada | null;
 
-  // 2. Hitung jumlah foto bukti yang sudah diunggah untuk perjalanan ini
-  const { count: jumlahBukti } = await supabase
-    .from('bukti_pengangkutan')
-    .select('id', { count: 'exact', head: true })
-    .eq('perjalanan_id', trip.id);
+  const today = getTodayJadwalColumnWib();
+
+  // 2. Hitung foto bukti yang sudah diunggah & jadwal lokasi hari ini
+  const [buktiRes, jadwalRes] = await Promise.all([
+    supabase
+      .from('bukti_pengangkutan')
+      .select('id, keterangan')
+      .eq('perjalanan_id', trip.id),
+    supabase
+      .from('jadwal_pengangkutan')
+      .select('id, lokasi, keterangan')
+      .ilike('pengemudi', profile.nama_lengkap.trim())
+      .eq(today.key, true)
+      .order('lokasi', { ascending: true }),
+  ]);
+
+  const buktiList = buktiRes.data ?? [];
+  const jumlahBukti = buktiList.length;
+  const jadwalHariIni = jadwalRes.data ?? [];
 
   return (
     <div className="space-y-6">
@@ -94,6 +108,55 @@ export default async function PerjalananAktifPage() {
             {jumlahBukti ?? 0} Foto
           </div>
         </div>
+
+        {/* Checklist Lokasi Jadwal Hari Ini */}
+        {jadwalHariIni.length > 0 && (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                Lokasi Jadwal Hari {today.label} ({jadwalHariIni.length} titik)
+              </span>
+              <span className="text-xs font-semibold text-emerald-700">
+                {jadwalHariIni.filter((j) =>
+                  buktiList.some((b) => (b.keterangan || '').includes(`[Lokasi: ${j.lokasi}]`))
+                ).length}
+                /{jadwalHariIni.length} Diunggah
+              </span>
+            </div>
+            <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+              {jadwalHariIni.map((j, idx) => {
+                const done = buktiList.some((b) =>
+                  (b.keterangan || '').includes(`[Lokasi: ${j.lokasi}]`)
+                );
+                return (
+                  <li
+                    key={j.id}
+                    className="px-3.5 py-3 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-900">
+                        {idx + 1}. {j.lokasi}
+                      </p>
+                      {j.keterangan && (
+                        <p className="text-[11px] text-amber-700">Ket: {j.keterangan}</p>
+                      )}
+                    </div>
+                    <Link
+                      href={`/sopir/perjalanan/bukti?lokasi=${encodeURIComponent(j.lokasi)}`}
+                      className={`shrink-0 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                        done
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-primary text-white hover:bg-primary-dark'
+                      }`}
+                    >
+                      {done ? 'Sudah ✓' : 'Unggah Foto'}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
 
         {/* Tombol Aksi Sentuh Ramah HP (≥ 56 px) */}
         <div className="space-y-3 pt-2">

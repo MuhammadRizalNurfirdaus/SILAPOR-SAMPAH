@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import imageCompression from 'browser-image-compression';
 import { unggahBuktiAction } from '../../actions';
 import { Button } from '@/components/ui/Button';
@@ -15,13 +16,38 @@ interface TpsOption {
   kecamatan: string;
 }
 
+interface JadwalHariIniItem {
+  id: string;
+  lokasi: string;
+  keterangan: string | null;
+}
+
 export function FormUnggahBukti({
   perjalananId,
   tpsList,
+  jadwalHariIni = [],
+  uploadedNotes = [],
+  todayLabel = 'Hari Ini',
+  initialLokasi,
 }: {
   perjalananId: string;
   tpsList: TpsOption[];
+  jadwalHariIni?: JadwalHariIniItem[];
+  uploadedNotes?: string[];
+  todayLabel?: string;
+  initialLokasi?: string;
 }) {
+  const router = useRouter();
+  const isUploaded = (lokasi: string) =>
+    uploadedNotes.some((note) => note.includes(`[Lokasi: ${lokasi}]`));
+
+  const defaultScheduledLokasi =
+    initialLokasi ||
+    jadwalHariIni.find((j) => !isUploaded(j.lokasi))?.lokasi ||
+    jadwalHariIni[0]?.lokasi ||
+    '';
+
+  const [lokasiNama, setLokasiNama] = useState(defaultScheduledLokasi);
   const [tpsId, setTpsId] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -29,6 +55,7 @@ export function FormUnggahBukti({
   const [isLoading, setIsLoading] = useState(false);
   const [isCompressing, setIsCompressing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -79,11 +106,20 @@ export function FormUnggahBukti({
     }
   };
 
+  const activeLokasiNama =
+    lokasiNama ||
+    (tpsId
+      ? (() => {
+          const t = tpsList.find((item) => item.id === tpsId);
+          return t ? `${t.nama} (${t.kecamatan})` : '';
+        })()
+      : '');
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!tpsId) {
-      setErrorMsg('Silakan pilih TPS lokasi pengangkutan');
+    if (!activeLokasiNama) {
+      setErrorMsg('Silakan pilih lokasi atau TPS pengangkutan terlebih dahulu');
       return;
     }
 
@@ -100,12 +136,15 @@ export function FormUnggahBukti({
 
     setIsLoading(true);
     setErrorMsg(null);
+    setSuccessMsg(null);
 
     const formData = new FormData();
     formData.append('perjalanan_id', perjalananId);
     formData.append('foto', selectedFile);
     formData.append('keterangan', keterangan);
-    formData.append('tps_id', tpsId);
+    formData.append('lokasi_nama', activeLokasiNama);
+    if (tpsId) formData.append('tps_id', tpsId);
+    if (jadwalHariIni.length > 0) formData.append('stay_on_page', '1');
 
     // Ambil koordinat GPS saat unggah jika tersedia
     if ('geolocation' in navigator) {
@@ -127,6 +166,22 @@ export function FormUnggahBukti({
       if (res?.error) {
         setErrorMsg(res.error);
         setIsLoading(false);
+        return;
+      }
+      if (res?.success) {
+        setSuccessMsg(`Foto bukti untuk "${res.lokasi}" berhasil disimpan.`);
+        setSelectedFile(null);
+        setPreviewUrl(null);
+        setKeterangan('');
+        setIsLoading(false);
+
+        const nextPending = jadwalHariIni.find(
+          (j) => j.lokasi !== activeLokasiNama && !isUploaded(j.lokasi)
+        );
+        if (nextPending) {
+          setLokasiNama(nextPending.lokasi);
+        }
+        router.refresh();
       }
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'digest' in err) {
@@ -145,29 +200,120 @@ export function FormUnggahBukti({
           {errorMsg}
         </Alert>
       )}
+      {successMsg && (
+        <Alert type="success" title="Berhasil">
+          {successMsg}
+        </Alert>
+      )}
 
-      {/* Pilih TPS lokasi pengangkutan */}
-      <div className="space-y-2">
-        <label htmlFor="tps_id" className="text-sm font-semibold text-gray-800 flex items-center gap-1">
-          Lokasi TPS Pengangkutan
-          <span className="text-danger">*</span>
-        </label>
-        <select
-          id="tps_id"
-          name="tps_id"
-          value={tpsId}
-          onChange={(e) => setTpsId(e.target.value)}
-          disabled={isLoading || isCompressing}
-          className="w-full min-h-[44px] rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900"
-        >
-          <option value="">Pilih TPS...</option>
-          {tpsList.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.nama} ({t.kecamatan})
-            </option>
-          ))}
-        </select>
-      </div>
+      {/* Checklist Lokasi Jadwal Hari Ini (jika ada) */}
+      {jadwalHariIni.length > 0 ? (
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label className="text-sm font-semibold text-gray-800 flex items-center gap-1">
+              Pilih Lokasi Jadwal Hari {todayLabel}
+              <span className="text-danger">*</span>
+            </label>
+            <span className="text-xs text-gray-500">
+              {jadwalHariIni.filter((j) => isUploaded(j.lokasi)).length}/{jadwalHariIni.length} selesai
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2">
+            {jadwalHariIni.map((j, idx) => {
+              const done = isUploaded(j.lokasi);
+              const selected = lokasiNama === j.lokasi;
+              return (
+                <button
+                  key={j.id}
+                  type="button"
+                  onClick={() => {
+                    setLokasiNama(j.lokasi);
+                    setTpsId('');
+                  }}
+                  disabled={isLoading || isCompressing}
+                  className={`w-full text-left px-3.5 py-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                    selected
+                      ? 'border-primary bg-emerald-50/70 ring-2 ring-primary/20'
+                      : done
+                      ? 'border-emerald-200 bg-emerald-50/30 hover:border-emerald-300'
+                      : 'border-gray-200 bg-white hover:border-gray-300'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-semibold text-gray-900">
+                      {idx + 1}. {j.lokasi}
+                    </p>
+                    {j.keterangan && (
+                      <p className="text-[11px] text-amber-700 mt-0.5">Ket: {j.keterangan}</p>
+                    )}
+                  </div>
+                  <span
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                      done
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : selected
+                        ? 'bg-primary text-white'
+                        : 'bg-amber-50 text-amber-800 border border-amber-200'
+                    }`}
+                  >
+                    {done ? 'Sudah Diunggah ✓' : selected ? 'Dipilih' : 'Belum Diunggah'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {tpsList.length > 0 && (
+            <div className="pt-1">
+              <label htmlFor="tps_id" className="block text-xs text-gray-500 mb-1">
+                Atau pilih TPS di luar jadwal hari ini (opsional):
+              </label>
+              <select
+                id="tps_id"
+                name="tps_id"
+                value={tpsId}
+                onChange={(e) => {
+                  setTpsId(e.target.value);
+                  if (e.target.value) setLokasiNama('');
+                }}
+                disabled={isLoading || isCompressing}
+                className="w-full min-h-[40px] rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-900"
+              >
+                <option value="">-- Sesuai jadwal di atas --</option>
+                {tpsList.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nama} ({t.kecamatan})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Fallback Pilih TPS lokasi pengangkutan jika sopir belum punya jadwal harian */
+        <div className="space-y-2">
+          <label htmlFor="tps_id" className="text-sm font-semibold text-gray-800 flex items-center gap-1">
+            Lokasi TPS Pengangkutan
+            <span className="text-danger">*</span>
+          </label>
+          <select
+            id="tps_id"
+            name="tps_id"
+            value={tpsId}
+            onChange={(e) => setTpsId(e.target.value)}
+            disabled={isLoading || isCompressing}
+            className="w-full min-h-[44px] rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900"
+          >
+            <option value="">Pilih TPS...</option>
+            {tpsList.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nama} ({t.kecamatan})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {/* Input Foto Kamera */}
       <div className="space-y-2">
@@ -260,7 +406,7 @@ export function FormUnggahBukti({
           fullWidth
           size="lg"
           isLoading={isLoading || isCompressing}
-          disabled={!tpsId || !selectedFile || isLoading || isCompressing}
+          disabled={!activeLokasiNama || !selectedFile || isLoading || isCompressing}
           className="min-h-[56px] text-base font-bold shadow-md"
         >
           {isCompressing
@@ -279,7 +425,7 @@ export function FormUnggahBukti({
             className="min-h-[44px]"
             disabled={isLoading || isCompressing}
           >
-            Batal
+            {jadwalHariIni.length > 0 ? 'Kembali ke Perjalanan' : 'Batal'}
           </Button>
         </Link>
       </div>

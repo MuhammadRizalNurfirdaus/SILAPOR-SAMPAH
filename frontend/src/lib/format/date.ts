@@ -72,3 +72,38 @@ export function resolveTanggalFilter(
   const parsed = new Date(`${tanggal}T00:00:00+07:00`);
   return !Number.isNaN(parsed.getTime()) && formatDateWIB(parsed) === tanggal ? tanggal : '';
 }
+
+export type JadwalHariKey =
+  | 'senin'
+  | 'selasa'
+  | 'rabu'
+  | 'kamis'
+  | 'jumat'
+  | 'sabtu'
+  | 'minggu';
+
+export function getTodayJadwalColumnWib(now: Date = new Date()): {
+  key: JadwalHariKey;
+  label: string;
+} {
+  const day = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jakarta',
+    weekday: 'short',
+  }).format(now);
+  switch (day) {
+    case 'Mon':
+      return { key: 'senin', label: 'Senin' };
+    case 'Tue':
+      return { key: 'selasa', label: 'Selasa' };
+    case 'Wed':
+      return { key: 'rabu', label: 'Rabu' };
+    case 'Thu':
+      return { key: 'kamis', label: 'Kamis' };
+    case 'Fri':
+      return { key: 'jumat', label: 'Jumat' };
+    case 'Sat':
+      return { key: 'sabtu', label: 'Sabtu' };
+    default:
+      return { key: 'minggu', label: 'Minggu' };
+  }
+}

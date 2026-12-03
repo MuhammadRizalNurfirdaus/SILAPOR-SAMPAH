@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { randomUUID } from 'node:crypto';
 import { requireRole } from '@/lib/auth/guard';
@@ -55,7 +56,9 @@ export async function unggahBuktiAction(formData: FormData) {
   const { user } = await requireRole(['sopir']);
   const perjalananId = String(formData.get('perjalanan_id') ?? '').trim();
   const keterangan = String(formData.get('keterangan') ?? '').trim();
+  const lokasiNama = String(formData.get('lokasi_nama') ?? '').trim();
   const tpsId = String(formData.get('tps_id') ?? '').trim();
+  const stayOnPage = String(formData.get('stay_on_page') ?? '') === '1';
   const latStr = formData.get('lat');
   const lngStr = formData.get('lng');
   const lat = latStr ? parseFloat(String(latStr)) : null;
@@ -67,8 +70,8 @@ export async function unggahBuktiAction(formData: FormData) {
     return { error: 'ID perjalanan tidak valid' };
   }
 
-  if (!tpsId) {
-    return { error: 'Silakan pilih TPS lokasi pengangkutan' };
+  if (!lokasiNama && !tpsId) {
+    return { error: 'Silakan pilih lokasi atau TPS pengangkutan' };
   }
 
   if (!(foto instanceof File) || foto.size === 0) {
@@ -104,13 +107,19 @@ export async function unggahBuktiAction(formData: FormData) {
     return { error: 'Gagal mengunggah foto bukti ke server' };
   }
 
+  // Simpan nama lokasi di kolom keterangan agar kompatibel meski kolom tps_id belum ada di schema cache
+  const fullKeterangan = lokasiNama
+    ? keterangan
+      ? `[Lokasi: ${lokasiNama}] ${keterangan}`
+      : `[Lokasi: ${lokasiNama}]`
+    : keterangan || null;
+
   // Insert ke database tabel bukti_pengangkutan
   const { error: insertError } = await supabase.from('bukti_pengangkutan').insert({
     perjalanan_id: perjalananId,
     sopir_id: user.id,
     foto_path: filePath,
-    keterangan: keterangan || null,
-    tps_id: tpsId,
+    keterangan: fullKeterangan,
     lat,
     lng,
   });
@@ -124,6 +133,13 @@ export async function unggahBuktiAction(formData: FormData) {
       console.error('IDrive e2 rollback error:', rollbackError);
     }
     return { error: insertError.message || 'Gagal mencatat bukti ke database' };
+  }
+
+  revalidatePath('/sopir/perjalanan');
+  revalidatePath('/sopir/perjalanan/bukti');
+
+  if (stayOnPage) {
+    return { success: true, lokasi: lokasiNama };
   }
 
   redirect('/sopir/perjalanan');
