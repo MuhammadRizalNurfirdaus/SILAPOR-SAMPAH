@@ -15,7 +15,7 @@ export function FormLaporan() {
   const formatIsoDate = (d: Date) =>
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d);
 
-  const [jenis, setJenis] = useState<'semua' | 'operasional' | 'aduan' | 'perjalanan'>('semua');
+  const [jenis, setJenis] = useState<'semua' | 'operasional' | 'jadwal' | 'aduan' | 'perjalanan'>('semua');
   const [from, setFrom] = useState(formatIsoDate(past30));
   const [to, setTo] = useState(formatIsoDate(today));
   const [isLoading, setIsLoading] = useState(false);
@@ -147,21 +147,26 @@ export function FormLaporan() {
               <Select
                 value={jenis}
                 onChange={(e) =>
-                  setJenis(e.target.value as 'semua' | 'operasional' | 'aduan' | 'perjalanan')
+                  setJenis(
+                    e.target.value as 'semua' | 'operasional' | 'jadwal' | 'aduan' | 'perjalanan'
+                  )
                 }
                 disabled={isLoading}
                 className="text-sm"
               >
-                <option value="semua">Semua (Operasional &amp; BBM, Aduan, Perjalanan)</option>
+                <option value="semua">Semua (Operasional &amp; BBM, Jadwal, Aduan, Perjalanan)</option>
                 <option value="operasional">Laporan Operasional &amp; BBM (Input Kabid)</option>
+                <option value="jadwal">Jadwal Pengangkutan 2026 (Arm Roll &amp; Dump Truck)</option>
                 <option value="aduan">Aduan Masyarakat Saja</option>
                 <option value="perjalanan">Perjalanan Armada &amp; Bukti Saja</option>
               </Select>
               <span className="text-[11px] text-gray-400 block mt-1">
                 {jenis === 'semua'
-                  ? 'Menghasilkan 3 sheet: Operasional & BBM, Aduan, Perjalanan'
+                  ? 'Menghasilkan 4 sheet: Operasional & BBM, Jadwal 2026, Aduan, Perjalanan'
                   : jenis === 'operasional'
                   ? 'Sheet berisi foto, lokasi, biaya BBM, personil, & armada'
+                  : jenis === 'jadwal'
+                  ? 'Sheet berisi jadwal pengangkutan 2026 (No 1-7 Arm Roll, 8-22 Dump Truck)'
                   : jenis === 'aduan'
                   ? 'Sheet berisi daftar aduan, status, dan respon'
                   : 'Sheet berisi ritasi perjalanan armada & bukti'}

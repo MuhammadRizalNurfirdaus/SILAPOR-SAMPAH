@@ -369,6 +369,71 @@ export async function GET(request: NextRequest) {
       };
     }
 
+    // 4b. Ambil data Jadwal Pengangkutan 2026 (Arm Roll 1-7 & Dump Truck 8-22)
+    if (jenis === 'jadwal' || jenis === 'semua') {
+      const { data: jadwalRows, error: jadwalErr } = await supabase
+        .from('jadwal_pengangkutan')
+        .select('*')
+        .order('nomor_urut', { ascending: true })
+        .order('lokasi', { ascending: true });
+
+      if (jadwalErr) {
+        return NextResponse.json(
+          { error: `Gagal mengambil data jadwal pengangkutan: ${jadwalErr.message}` },
+          { status: 500 }
+        );
+      }
+
+      const jRows = jadwalRows || [];
+      totalRowsCount += jRows.length;
+
+      const wsJadwal = wb.addWorksheet('Jadwal Pengangkutan 2026');
+      wsJadwal.columns = [
+        { header: 'No', key: 'no', width: 6 },
+        { header: 'Pengemudi', key: 'pengemudi', width: 22 },
+        { header: 'Pengangkut / Kru', key: 'pengangkut', width: 34 },
+        { header: 'Armada', key: 'plat_nomor', width: 14 },
+        { header: 'Jenis Armada', key: 'jenis_armada', width: 14 },
+        { header: 'Lokasi', key: 'lokasi', width: 46 },
+        { header: 'Jml/Minggu', key: 'jml_per_minggu', width: 12 },
+        { header: 'Senin', key: 'senin', width: 8 },
+        { header: 'Selasa', key: 'selasa', width: 8 },
+        { header: 'Rabu', key: 'rabu', width: 8 },
+        { header: 'Kamis', key: 'kamis', width: 8 },
+        { header: 'Jumat', key: 'jumat', width: 8 },
+        { header: 'Sabtu', key: 'sabtu', width: 8 },
+        { header: 'Minggu', key: 'minggu', width: 8 },
+        { header: 'Keterangan', key: 'keterangan', width: 16 },
+      ];
+
+      jRows.forEach((j) => {
+        wsJadwal.addRow({
+          no: j.nomor_urut,
+          pengemudi: j.pengemudi,
+          pengangkut: j.pengangkut || '-',
+          plat_nomor: j.plat_nomor,
+          jenis_armada: j.jenis_armada,
+          lokasi: j.lokasi,
+          jml_per_minggu: j.jml_per_minggu,
+          senin: j.senin ? '✓' : '-',
+          selasa: j.selasa ? '✓' : '-',
+          rabu: j.rabu ? '✓' : '-',
+          kamis: j.kamis ? '✓' : '-',
+          jumat: j.jumat ? '✓' : '-',
+          sabtu: j.sabtu ? '✓' : '-',
+          minggu: j.minggu ? '✓' : '-',
+          keterangan: j.keterangan || '-',
+        });
+      });
+
+      wsJadwal.getRow(1).font = { bold: true };
+      wsJadwal.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFE2E8F0' },
+      };
+    }
+
     // 5. Validasi batas 10.000 baris (BUILD_GUIDE §6.9)
     if (totalRowsCount > 10000) {
       return NextResponse.json(

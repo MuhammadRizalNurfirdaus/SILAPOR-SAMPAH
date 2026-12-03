@@ -238,6 +238,35 @@ Untuk menguji aplikasi melalui halaman login (`/login`):
 > [!NOTE]
 > Pada form login (`/login`), cukup masukkan **Username** (bukan email) dan **Kata Sandi**.
 
+#### 🚛 Akun Pengemudi Armada (Data Layanan Pengangkutan 2026)
+
+Seluruh 22 akun pengemudi dari skrip `frontend/scripts/seed-jadwal-2026.mjs` menggunakan kata sandi default **`PasswordKuningan2026!`** dan peran `sopir` (`/sopir/*`):
+
+| No | Nama Pengemudi | Armada | Jenis | Username | Kata Sandi (Password) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | IRMAN HADIWIJAYA | `E 8063 Z` | Arm Roll | `irman.hadiwijaya` | `PasswordKuningan2026!` |
+| 2 | ASEP SUGIARTO | `E 8040 Z` | Arm Roll | `asep.sugiarto` | `PasswordKuningan2026!` |
+| 3 | AMIN | `E 8328 Z` | Arm Roll | `amin.sopir` | `PasswordKuningan2026!` |
+| 4 | EMAN SARMAN | `E 8124 Z` | Arm Roll | `eman.sarman` | `PasswordKuningan2026!` |
+| 5 | URI SYAMSURI | `E 8125 Z` | Arm Roll | `uri.syamsuri` | `PasswordKuningan2026!` |
+| 6 | ENGKUS KUSDIANA | `E 8065 Y` | Arm Roll | `engkus.kusdiana` | `PasswordKuningan2026!` |
+| 7 | FAJAR ANDRIKA | `E 8037 Y` | Arm Roll | `fajar.andrika` | `PasswordKuningan2026!` |
+| 8 | NANO ROMANSYAH | `E 8049 Z` | Dump Truck | `nano.romansyah` | `PasswordKuningan2026!` |
+| 9 | NORIS SUSANTO | `E 8005 Z` | Dump Truck | `noris.susanto` | `PasswordKuningan2026!` |
+| 10 | MOMON A.R | `E 8007 Z` | Dump Truck | `momon.ar` | `PasswordKuningan2026!` |
+| 11 | INDRA | `E 8014 Z` | Dump Truck | `indra.sopir` | `PasswordKuningan2026!` |
+| 12 | NANA ARYANA | `E 8015 Z` | Dump Truck | `nana.aryana` | `PasswordKuningan2026!` |
+| 13 | EDI DARMADI | `E 8019 Z` | Dump Truck | `edi.darmadi` | `PasswordKuningan2026!` |
+| 14 | SUARDI | `E 8016 Z` | Dump Truck | `suardi.sopir` | `PasswordKuningan2026!` |
+| 15 | DURAHIM | `E 8017 Z` | Dump Truck | `durahim.sopir` | `PasswordKuningan2026!` |
+| 16 | SALMON | `E 8018 Z` | Dump Truck | `salmon.sopir` | `PasswordKuningan2026!` |
+| 17 | DEDE SANDRIYANTO | `E 8022 Y` | Dump Truck | `dede.sandriyanto` | `PasswordKuningan2026!` |
+| 18 | AHMAD NURYANTO | `E 8062 Z` | Dump Truck | `ahmad.nuryanto` | `PasswordKuningan2026!` |
+| 19 | DENI SARDENI | `E 8006 Z` | Dump Truck | `deni.sardeni` | `PasswordKuningan2026!` |
+| 20 | YAYA | `E 8035 Z` | Dump Truck | `yaya.sopir` | `PasswordKuningan2026!` |
+| 21 | DIDI OREG | `E 8132 Z` | Dump Truck | `didi.oreg` | `PasswordKuningan2026!` |
+| 22 | YUSUF | `E 8131 Z` | Dump Truck | `yusuf.sopir` | `PasswordKuningan2026!` |
+
 ### 1. Warga / Pelapor (Publik)
 1. Buka halaman utama atau klik menu **Buat Aduan**.
 2. Unggah foto tumpukan sampah, ketik lokasi patokan yang jelas, isi nama dan nomor telepon Anda.

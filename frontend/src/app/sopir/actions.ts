@@ -55,6 +55,7 @@ export async function unggahBuktiAction(formData: FormData) {
   const { user } = await requireRole(['sopir']);
   const perjalananId = String(formData.get('perjalanan_id') ?? '').trim();
   const keterangan = String(formData.get('keterangan') ?? '').trim();
+  const tpsId = String(formData.get('tps_id') ?? '').trim();
   const latStr = formData.get('lat');
   const lngStr = formData.get('lng');
   const lat = latStr ? parseFloat(String(latStr)) : null;
@@ -64,6 +65,10 @@ export async function unggahBuktiAction(formData: FormData) {
 
   if (!perjalananId) {
     return { error: 'ID perjalanan tidak valid' };
+  }
+
+  if (!tpsId) {
+    return { error: 'Silakan pilih TPS lokasi pengangkutan' };
   }
 
   if (!(foto instanceof File) || foto.size === 0) {
@@ -105,6 +110,7 @@ export async function unggahBuktiAction(formData: FormData) {
     sopir_id: user.id,
     foto_path: filePath,
     keterangan: keterangan || null,
+    tps_id: tpsId,
     lat,
     lng,
   });

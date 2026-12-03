@@ -9,7 +9,20 @@ import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { Alert } from '@/components/ui/Alert';
 
-export function FormUnggahBukti({ perjalananId }: { perjalananId: string }) {
+interface TpsOption {
+  id: string;
+  nama: string;
+  kecamatan: string;
+}
+
+export function FormUnggahBukti({
+  perjalananId,
+  tpsList,
+}: {
+  perjalananId: string;
+  tpsList: TpsOption[];
+}) {
+  const [tpsId, setTpsId] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [keterangan, setKeterangan] = useState('');
@@ -69,6 +82,11 @@ export function FormUnggahBukti({ perjalananId }: { perjalananId: string }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!tpsId) {
+      setErrorMsg('Silakan pilih TPS lokasi pengangkutan');
+      return;
+    }
+
     if (!selectedFile) {
       setErrorMsg('Silakan ambil atau pilih foto bukti terlebih dahulu');
       return;
@@ -87,6 +105,7 @@ export function FormUnggahBukti({ perjalananId }: { perjalananId: string }) {
     formData.append('perjalanan_id', perjalananId);
     formData.append('foto', selectedFile);
     formData.append('keterangan', keterangan);
+    formData.append('tps_id', tpsId);
 
     // Ambil koordinat GPS saat unggah jika tersedia
     if ('geolocation' in navigator) {
@@ -126,6 +145,29 @@ export function FormUnggahBukti({ perjalananId }: { perjalananId: string }) {
           {errorMsg}
         </Alert>
       )}
+
+      {/* Pilih TPS lokasi pengangkutan */}
+      <div className="space-y-2">
+        <label htmlFor="tps_id" className="text-sm font-semibold text-gray-800 flex items-center gap-1">
+          Lokasi TPS Pengangkutan
+          <span className="text-danger">*</span>
+        </label>
+        <select
+          id="tps_id"
+          name="tps_id"
+          value={tpsId}
+          onChange={(e) => setTpsId(e.target.value)}
+          disabled={isLoading || isCompressing}
+          className="w-full min-h-[44px] rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900"
+        >
+          <option value="">Pilih TPS...</option>
+          {tpsList.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.nama} ({t.kecamatan})
+            </option>
+          ))}
+        </select>
+      </div>
 
       {/* Input Foto Kamera */}
       <div className="space-y-2">
@@ -218,7 +260,7 @@ export function FormUnggahBukti({ perjalananId }: { perjalananId: string }) {
           fullWidth
           size="lg"
           isLoading={isLoading || isCompressing}
-          disabled={!selectedFile || isLoading || isCompressing}
+          disabled={!tpsId || !selectedFile || isLoading || isCompressing}
           className="min-h-[56px] text-base font-bold shadow-md"
         >
           {isCompressing

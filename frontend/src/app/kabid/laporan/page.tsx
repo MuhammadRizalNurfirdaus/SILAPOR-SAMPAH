@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic';
 export default async function KabidLaporanPage() {
   const supabase = await createClient();
 
-  const [armadaRes, sopirRes, logsRes, tpsRes, buktiRes] = await Promise.all([
+  const [armadaRes, sopirRes, logsRes, tpsRes, buktiRes, jadwalRes] = await Promise.all([
     supabase
       .from('armada')
       .select('id, plat_nomor, jenis, wilayah')
@@ -62,6 +62,7 @@ export default async function KabidLaporanPage() {
         keterangan,
         created_at,
         status_validasi,
+        tps:tps_id (nama, kecamatan),
         sopir:sopir_id (nama_lengkap),
         perjalanan:perjalanan_id (
           armada_id,
@@ -71,6 +72,11 @@ export default async function KabidLaporanPage() {
       .neq('status_validasi', 'tidak_valid')
       .order('created_at', { ascending: false })
       .limit(60),
+    supabase
+      .from('jadwal_pengangkutan')
+      .select('*')
+      .order('nomor_urut', { ascending: true })
+      .order('lokasi', { ascending: true }),
   ]);
 
   interface RawLaporanRow {
@@ -93,6 +99,7 @@ export default async function KabidLaporanPage() {
     keterangan: string | null;
     created_at: string;
     status_validasi: string;
+    tps: { nama: string; kecamatan: string } | null;
     sopir: { nama_lengkap: string } | null;
     perjalanan: {
       armada_id: string;
@@ -155,6 +162,8 @@ export default async function KabidLaporanPage() {
           plat_nomor: b.perjalanan?.armada?.plat_nomor || '-',
           jenis_armada: b.perjalanan?.armada?.jenis || 'Armada',
           status_validasi: b.status_validasi || 'menunggu',
+          lokasi: b.tps ? `${b.tps.nama} (${b.tps.kecamatan})` : null,
+          kecamatan: b.tps?.kecamatan ?? null,
         };
       })
     ),
@@ -174,6 +183,10 @@ export default async function KabidLaporanPage() {
   }
   for (const l of rawLogs) {
     if (l.lokasi?.trim()) lokasiSet.add(l.lokasi.trim());
+  }
+  const jadwalList = jadwalRes.data || [];
+  for (const j of jadwalList) {
+    if (j.lokasi?.trim()) lokasiSet.add(j.lokasi.trim());
   }
   const lokasiOptions = Array.from(lokasiSet).sort((a, b) => a.localeCompare(b, 'id'));
 
@@ -197,6 +210,73 @@ export default async function KabidLaporanPage() {
       />
 
       <FormLaporan />
+
+      {jadwalList.length > 0 && (
+        <section className="bg-surface rounded-xl border border-gray-200 shadow-2xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-gray-900">
+                Jadwal Layanan Pengangkutan Sampah Tahun 2026
+              </h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                No. 1–7 Arm Roll &bull; No. 8–22 Dump Truck ({jadwalList.length} titik lokasi terjadwal)
+              </p>
+            </div>
+          </div>
+          <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
+            <table className="w-full text-left text-xs text-gray-700 border-collapse">
+              <thead className="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-600 uppercase sticky top-0 z-10">
+                <tr>
+                  <th className="px-3 py-2.5 text-center">No</th>
+                  <th className="px-3 py-2.5">Pengemudi</th>
+                  <th className="px-3 py-2.5">Pengangkut / Kru</th>
+                  <th className="px-3 py-2.5">Armada</th>
+                  <th className="px-3 py-2.5">Jenis</th>
+                  <th className="px-3 py-2.5 min-w-[240px]">Lokasi</th>
+                  <th className="px-3 py-2.5 text-center">Jml/Mgg</th>
+                  <th className="px-2 py-2.5 text-center">Sen</th>
+                  <th className="px-2 py-2.5 text-center">Sel</th>
+                  <th className="px-2 py-2.5 text-center">Rab</th>
+                  <th className="px-2 py-2.5 text-center">Kam</th>
+                  <th className="px-2 py-2.5 text-center">Jum</th>
+                  <th className="px-2 py-2.5 text-center">Sab</th>
+                  <th className="px-2 py-2.5 text-center">Min</th>
+                  <th className="px-3 py-2.5">Ket</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {jadwalList.map((j) => (
+                  <tr key={j.id} className="hover:bg-gray-50/80">
+                    <td className="px-3 py-2 text-center font-semibold text-gray-600">{j.nomor_urut}</td>
+                    <td className="px-3 py-2 font-semibold text-gray-900 whitespace-nowrap">{j.pengemudi}</td>
+                    <td className="px-3 py-2 text-gray-600 max-w-[200px]">{j.pengangkut || '-'}</td>
+                    <td className="px-3 py-2 font-mono font-bold text-gray-900 whitespace-nowrap">{j.plat_nomor}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        j.jenis_armada === 'Arm Roll'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-blue-50 text-blue-700'
+                      }`}>
+                        {j.jenis_armada}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-gray-800">{j.lokasi}</td>
+                    <td className="px-3 py-2 text-center font-bold text-gray-900">{j.jml_per_minggu}</td>
+                    <td className="px-2 py-2 text-center">{j.senin ? '✓' : '-'}</td>
+                    <td className="px-2 py-2 text-center">{j.selasa ? '✓' : '-'}</td>
+                    <td className="px-2 py-2 text-center">{j.rabu ? '✓' : '-'}</td>
+                    <td className="px-2 py-2 text-center">{j.kamis ? '✓' : '-'}</td>
+                    <td className="px-2 py-2 text-center">{j.jumat ? '✓' : '-'}</td>
+                    <td className="px-2 py-2 text-center">{j.sabtu ? '✓' : '-'}</td>
+                    <td className="px-2 py-2 text-center">{j.minggu ? '✓' : '-'}</td>
+                    <td className="px-3 py-2 text-gray-500 whitespace-nowrap">{j.keterangan || '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

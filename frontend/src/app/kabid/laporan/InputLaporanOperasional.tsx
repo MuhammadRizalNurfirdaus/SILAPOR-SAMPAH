@@ -37,6 +37,8 @@ export interface BuktiSopirOption {
   plat_nomor: string;
   jenis_armada: string;
   status_validasi: string;
+  lokasi: string | null;
+  kecamatan: string | null;
 }
 
 export interface LaporanOperasionalItem {
@@ -252,7 +254,14 @@ export function InputLaporanOperasional({
     }`;
   };
 
-  const buktiOptionLabels = buktiSopirList.map((b) => ({
+  const cocokLokasi = (b: BuktiSopirOption, lok: string) =>
+    !lok || b.lokasi === lok || (b.kecamatan !== null && lok === `Kecamatan ${b.kecamatan}`);
+
+  const buktiTersedia = buktiSopirList.filter(
+    (b) => (!personil || b.sopir_nama === personil) && cocokLokasi(b, lokasi)
+  );
+
+  const buktiOptionLabels = buktiTersedia.map((b) => ({
     id: b.id,
     label: formatBuktiLabel(b),
   }));
@@ -261,13 +270,16 @@ export function InputLaporanOperasional({
     const found = buktiOptionLabels.find((item) => item.label === label);
     if (!found) return;
     setSelectedBuktiId(found.id);
-    const bukti = buktiSopirList.find((b) => b.id === found.id);
+    const bukti = buktiTersedia.find((b) => b.id === found.id);
     if (bukti) {
       if (bukti.armada_id && armadaList.some((a) => a.id === bukti.armada_id)) {
         setArmadaId(bukti.armada_id);
       }
       if (bukti.sopir_nama) {
         setPersonil(bukti.sopir_nama);
+      }
+      if (bukti.lokasi) {
+        setLokasi(bukti.lokasi);
       }
     }
   };
@@ -285,6 +297,10 @@ export function InputLaporanOperasional({
       setErrorMsg('Silakan pilih nama sopir pada Personil Bertugas.');
       return;
     }
+    if (!biayaBbm || Number(biayaBbm) <= 0) {
+      setErrorMsg('Biaya BBM wajib diisi dan tidak boleh 0.');
+      return;
+    }
     if (!lokasi.trim()) {
       setErrorMsg('Silakan pilih atau cari Lokasi Pengangkutan.');
       return;
@@ -297,7 +313,7 @@ export function InputLaporanOperasional({
       formData.append('armada_id', armadaId);
       formData.append('personil', personil);
       formData.append('lokasi', lokasi);
-      formData.append('biaya_bbm', biayaBbm || '0');
+      formData.append('biaya_bbm', biayaBbm);
       if (selectedBuktiId) formData.append('bukti_id', selectedBuktiId);
       if (catatan.trim()) formData.append('catatan', catatan.trim());
 
@@ -433,7 +449,10 @@ export function InputLaporanOperasional({
               </label>
               <SearchableDropdown
                 value={personil}
-                onChange={setPersonil}
+                onChange={(val) => {
+                  setPersonil(val);
+                  setSelectedBuktiId('');
+                }}
                 options={sopirList.map((s) => s.nama_lengkap)}
                 placeholder="Pilih nama sopir..."
                 searchPlaceholder="Cari nama sopir..."
@@ -449,7 +468,10 @@ export function InputLaporanOperasional({
               </label>
               <SearchableDropdown
                 value={lokasi}
-                onChange={setLokasi}
+                onChange={(val) => {
+                  setLokasi(val);
+                  if (selectedBukti && !cocokLokasi(selectedBukti, val)) setSelectedBuktiId('');
+                }}
                 options={lokasiOptions}
                 placeholder="Pilih atau cari lokasi pengangkutan..."
                 searchPlaceholder="Cari TPS, wilayah, atau kecamatan..."
@@ -470,13 +492,15 @@ export function InputLaporanOperasional({
                 onChange={handleSelectBuktiLabel}
                 options={buktiOptionLabels.map((b) => b.label)}
                 placeholder={
-                  buktiSopirList.length > 0
+                  buktiTersedia.length > 0
                     ? 'Pilih & verifikasi foto unggahan Sopir...'
+                    : personil || lokasi
+                    ? 'Tidak ada foto bukti yang cocok dengan pilihan ini'
                     : 'Belum ada foto bukti dari Sopir'
                 }
                 searchPlaceholder="Cari plat nomor, nama sopir, atau keterangan..."
                 emptyText="Foto bukti sopir tidak ditemukan."
-                disabled={isSubmitting || buktiSopirList.length === 0}
+                disabled={isSubmitting || buktiTersedia.length === 0}
                 allowCustom={false}
               />
               <span className="text-[11px] text-gray-400 block">

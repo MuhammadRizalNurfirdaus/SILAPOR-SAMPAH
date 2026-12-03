@@ -26,6 +26,13 @@ export default async function UnggahBuktiPage() {
   }
   const armada = trip.armada as unknown as JoinedArmada | null;
 
+  const { data: tpsList } = await supabase
+    .from('tps')
+    .select('id, nama, kecamatan')
+    .eq('is_active', true)
+    .order('kecamatan', { ascending: true })
+    .order('nama', { ascending: true });
+
   return (
     <div className="space-y-6">
       {/* Breadcrumb ringkas */}
@@ -51,7 +58,7 @@ export default async function UnggahBuktiPage() {
       </div>
 
       <Card className="p-6 sm:p-8 shadow-sm border-gray-200">
-        <FormUnggahBukti perjalananId={trip.id} />
+        <FormUnggahBukti perjalananId={trip.id} tpsList={tpsList ?? []} />
       </Card>
     </div>
   );
