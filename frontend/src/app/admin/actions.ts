@@ -592,6 +592,9 @@ export async function tambahTpsAction(input: unknown) {
     });
 
     revalidatePath('/admin/tps');
+    revalidatePath('/admin');
+    revalidatePath('/admin/armada');
+    revalidatePath('/admin/pengguna');
     return { success: true, message: `TPS ${data.nama} berhasil ditambahkan.` };
   } catch (err: unknown) {
     if (err instanceof z.ZodError) {
@@ -637,6 +640,9 @@ export async function ubahTpsAction(id: string, input: unknown) {
     });
 
     revalidatePath('/admin/tps');
+    revalidatePath('/admin');
+    revalidatePath('/admin/armada');
+    revalidatePath('/admin/pengguna');
     return { success: true, message: `TPS ${data.nama} berhasil diubah.` };
   } catch (err: unknown) {
     if (err instanceof z.ZodError) {
@@ -715,6 +721,9 @@ export async function hapusTpsAction(id: string) {
     });
 
     revalidatePath('/admin/tps');
+    revalidatePath('/admin');
+    revalidatePath('/admin/armada');
+    revalidatePath('/admin/pengguna');
     return { success: true, message: `TPS ${existing.nama} berhasil dihapus.` };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';

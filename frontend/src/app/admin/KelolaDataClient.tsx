@@ -62,11 +62,16 @@ export interface JadwalItem {
   keterangan: string | null;
 }
 
+interface TpsSelectOption {
+  value: string;
+  label: string;
+}
+
 interface KelolaDataClientProps {
   initialArmada: ArmadaItem[];
   initialUsers: ProfileItem[];
   initialJadwal?: JadwalItem[];
-  tpsNames?: string[];
+  tpsOptions?: TpsSelectOption[];
   currentAdminId: string;
   initialTab?: 'armada' | 'pengguna' | 'jadwal';
 }
@@ -75,7 +80,7 @@ export function KelolaDataClient({
   initialArmada,
   initialUsers,
   initialJadwal = [],
-  tpsNames = [],
+  tpsOptions = [],
   currentAdminId,
   initialTab = 'armada',
 }: KelolaDataClientProps) {
@@ -1570,7 +1575,7 @@ export function KelolaDataClient({
               setJadwalLoading(false);
             }
           }}
-          className="p-5 sm:p-6 space-y-4"
+          className="space-y-4"
         >
           {jadwalError && <Alert type="error" title="Gagal">{jadwalError}</Alert>}
 
@@ -1626,12 +1631,22 @@ export function KelolaDataClient({
             <SearchableSelect
               value={jadwalLokasi}
               onChange={(val) => setJadwalLokasi(val)}
-              options={Array.from(new Set(tpsNames)).map((name) => ({
-                value: name,
-                label: name,
-              }))}
+              options={(() => {
+                const map = new Map<string, string>();
+                for (const t of tpsOptions) {
+                  map.set(t.value, t.label);
+                }
+                for (const j of initialJadwal) {
+                  if (j.lokasi && !map.has(j.lokasi)) {
+                    map.set(j.lokasi, j.lokasi);
+                  }
+                }
+                return Array.from(map.entries())
+                  .map(([value, label]) => ({ value, label }))
+                  .sort((a, b) => a.label.localeCompare(b.label, 'id'));
+              })()}
               placeholder="Pilih TPS / lokasi..."
-              searchPlaceholder="Cari nama TPS atau lokasi..."
+              searchPlaceholder="Cari nama TPS atau kecamatan..."
               emptyText="Data TPS tidak ditemukan."
               allowCustom
             />

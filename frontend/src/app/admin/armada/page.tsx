@@ -24,14 +24,17 @@ export default async function AdminArmadaPage() {
   const armadaItems = (armadaRes.data || []) as ArmadaItem[];
   const profileItems = (profilesRes.data || []) as ProfileItem[];
   const jadwalItems = (jadwalRes.data || []) as JadwalItem[];
-  const tpsNames = (tpsRes.data || []).map((t) => t.nama);
+  const tpsOptions = (tpsRes.data || []).map((t) => ({
+    value: t.nama,
+    label: `${t.nama} (${t.kecamatan})`,
+  }));
 
   return (
     <KelolaDataClient
       initialArmada={armadaItems}
       initialUsers={profileItems}
       initialJadwal={jadwalItems}
-      tpsNames={tpsNames}
+      tpsOptions={tpsOptions}
       currentAdminId={user.id}
       initialTab="armada"
     />
