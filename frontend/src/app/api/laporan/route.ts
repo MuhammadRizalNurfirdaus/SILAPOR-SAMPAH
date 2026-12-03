@@ -194,11 +194,19 @@ export async function GET(request: NextRequest) {
         opsQuery = opsQuery.ilike('personil', selectedSopir.nama_lengkap.trim());
       }
 
-      const [sopirListRes, buktiRes, opsRes] = await Promise.all([
+      const [sopirListRes, buktiRes, opsRes, jadwalRes] = await Promise.all([
         sopirQuery,
         buktiQuery,
         opsQuery,
+        supabase.from('jadwal_pengangkutan').select('pengemudi, pengangkut'),
       ]);
+
+      const kruByPengemudi = new Map<string, string>();
+      for (const j of (jadwalRes.data || []) as { pengemudi: string | null; pengangkut: string | null }[]) {
+        if (j.pengemudi && j.pengangkut && !kruByPengemudi.has(j.pengemudi.trim().toLowerCase())) {
+          kruByPengemudi.set(j.pengemudi.trim().toLowerCase(), j.pengangkut.trim());
+        }
+      }
 
       if (sopirListRes.error || buktiRes.error || opsRes.error) {
         console.error('Error fetching per-driver report:', {
@@ -362,12 +370,13 @@ export async function GET(request: NextRequest) {
 
           const headerRow = wsDriver.addRow([
             'No',
-            'Waktu (WIB)',
+            'Nama Pengemudi dan Personil',
             'Armada',
-            'Lokasi Pengangkutan',
-            'Bukti Pengangkutan',
+            'Lokasi',
+            'Foto',
             'Biaya BBM (Rp)',
-            'Keterangan / Catatan',
+            'Waktu (WIB)',
+            'Catatan',
           ]);
           headerRow.font = { bold: true };
           headerRow.fill = {
@@ -378,22 +387,29 @@ export async function GET(request: NextRequest) {
 
           wsDriver.columns = [
             { width: 6 },
-            { width: 24 },
+            { width: 34 },
             { width: 24 },
             { width: 42 },
             { width: 28 },
             { width: 18 },
-            { width: 36 },
+            { width: 24 },
+            { width: 34 },
           ];
+
+          const kru = kruByPengemudi.get(driverNameNorm);
+          const pengemudiDanPersonil = kru
+            ? `${driver.nama_lengkap} (Personil: ${kru})`
+            : driver.nama_lengkap;
 
           items.forEach((it, idx) => {
             const r = wsDriver.addRow([
               idx + 1,
-              formatWIB(it.waktuIso),
+              pengemudiDanPersonil,
               it.armada,
               it.lokasi,
               it.fotoCell,
               it.biayaBbm,
+              formatWIB(it.waktuIso),
               it.catatan,
             ]);
             r.getCell(6).numFmt = '#,##0';
@@ -401,6 +417,19 @@ export async function GET(request: NextRequest) {
               r.getCell(5).font = { color: { argb: 'FF059669' }, underline: true };
             }
           });
+
+          const totalDriverRow = wsDriver.addRow([
+            '',
+            '',
+            '',
+            'TOTAL BIAYA BBM',
+            '',
+            driverTotalBbm,
+            '',
+            '',
+          ]);
+          totalDriverRow.font = { bold: true };
+          totalDriverRow.getCell(6).numFmt = '#,##0';
         }
       }
 
@@ -468,12 +497,12 @@ export async function GET(request: NextRequest) {
       const wsOps = wb.addWorksheet('Operasional & BBM');
       wsOps.columns = [
         { header: 'No', key: 'no', width: 6 },
-        { header: 'Waktu Operasional (WIB)', key: 'tanggal_operasional', width: 26 },
+        { header: 'Nama Pengemudi dan Personil', key: 'personil', width: 32 },
         { header: 'Armada Pengangkut', key: 'armada', width: 26 },
-        { header: 'Personil', key: 'personil', width: 28 },
         { header: 'Lokasi', key: 'lokasi', width: 42 },
+        { header: 'Foto', key: 'foto', width: 24 },
         { header: 'Biaya BBM (Rp)', key: 'biaya_bbm', width: 18 },
-        { header: 'Foto Dokumentasi', key: 'foto', width: 20 },
+        { header: 'Waktu Operasional (WIB)', key: 'tanggal_operasional', width: 26 },
         { header: 'Catatan', key: 'catatan', width: 32 },
         { header: 'Diinput Oleh', key: 'pembuat', width: 22 },
       ];
