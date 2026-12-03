@@ -254,11 +254,19 @@ export function InputLaporanOperasional({
     }`;
   };
 
-  const cocokLokasi = (b: BuktiSopirOption, lok: string) =>
-    !lok || b.lokasi === lok || (b.kecamatan !== null && lok === `Kecamatan ${b.kecamatan}`);
+  const cocokLokasi = (b: BuktiSopirOption, lok: string) => {
+    if (!lok) return true;
+    const normLok = lok.trim().toLowerCase();
+    if (b.lokasi && b.lokasi.trim().toLowerCase() === normLok) return true;
+    if (b.keterangan && b.keterangan.toLowerCase().includes(normLok)) return true;
+    if (b.kecamatan !== null && lok === `Kecamatan ${b.kecamatan}`) return true;
+    return false;
+  };
 
   const buktiTersedia = buktiSopirList.filter(
-    (b) => (!personil || b.sopir_nama === personil) && cocokLokasi(b, lokasi)
+    (b) =>
+      (!personil || b.sopir_nama.toLowerCase() === personil.trim().toLowerCase()) &&
+      cocokLokasi(b, lokasi)
   );
 
   const buktiOptionLabels = buktiTersedia.map((b) => ({

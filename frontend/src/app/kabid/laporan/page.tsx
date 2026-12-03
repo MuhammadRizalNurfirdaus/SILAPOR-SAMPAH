@@ -62,7 +62,6 @@ export default async function KabidLaporanPage() {
         keterangan,
         created_at,
         status_validasi,
-        tps:tps_id (nama, kecamatan),
         sopir:sopir_id (nama_lengkap),
         perjalanan:perjalanan_id (
           armada_id,
@@ -99,7 +98,6 @@ export default async function KabidLaporanPage() {
     keterangan: string | null;
     created_at: string;
     status_validasi: string;
-    tps: { nama: string; kecamatan: string } | null;
     sopir: { nama_lengkap: string } | null;
     perjalanan: {
       armada_id: string;
@@ -152,6 +150,9 @@ export default async function KabidLaporanPage() {
             console.error('Failed to create signed URL for driver evidence:', error);
           }
 
+        const lokasiMatch = b.keterangan?.match(/\[Lokasi:\s*([^\]]+)\]/i);
+        const extractedLokasi = lokasiMatch ? lokasiMatch[1].trim() : null;
+
         return {
           id: b.id,
           signed_url: signedUrl,
@@ -162,8 +163,8 @@ export default async function KabidLaporanPage() {
           plat_nomor: b.perjalanan?.armada?.plat_nomor || '-',
           jenis_armada: b.perjalanan?.armada?.jenis || 'Armada',
           status_validasi: b.status_validasi || 'menunggu',
-          lokasi: b.tps ? `${b.tps.nama} (${b.tps.kecamatan})` : null,
-          kecamatan: b.tps?.kecamatan ?? null,
+          lokasi: extractedLokasi,
+          kecamatan: null,
         };
       })
     ),
