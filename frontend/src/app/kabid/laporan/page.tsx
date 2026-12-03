@@ -1,7 +1,6 @@
 import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { createSignedObjectUrl } from '@/lib/storage/idrive';
-import { KECAMATAN_OPTIONS } from '@/lib/wilayah/kecamatan';
 import { FormLaporan } from './FormLaporan';
 import {
   BuktiSopirOption,
@@ -20,7 +19,7 @@ export const dynamic = 'force-dynamic';
 export default async function KabidLaporanPage() {
   const supabase = await createClient();
 
-  const [armadaRes, sopirRes, logsRes, tpsRes, buktiRes, jadwalRes] = await Promise.all([
+  const [armadaRes, sopirRes, logsRes, buktiRes, jadwalRes] = await Promise.all([
     supabase
       .from('armada')
       .select('id, plat_nomor, jenis, wilayah')
@@ -49,11 +48,6 @@ export default async function KabidLaporanPage() {
       `)
       .order('tanggal_operasional', { ascending: false })
       .limit(50),
-    supabase
-      .from('tps')
-      .select('nama, kecamatan')
-      .eq('is_active', true)
-      .order('nama'),
     supabase
       .from('bukti_pengangkutan')
       .select(`
@@ -107,6 +101,8 @@ export default async function KabidLaporanPage() {
 
   const rawLogs = (logsRes.data || []) as unknown as RawLaporanRow[];
   const rawBukti = (buktiRes.data || []) as unknown as RawBuktiRow[];
+
+  const jadwalList = jadwalRes.data || [];
 
   const [initialLogs, buktiSopirList] = await Promise.all([
     Promise.all(
@@ -170,26 +166,6 @@ export default async function KabidLaporanPage() {
     ),
   ]);
 
-  const lokasiSet = new Set<string>();
-  if (!tpsRes.error && Array.isArray(tpsRes.data)) {
-    for (const t of tpsRes.data) {
-      if (t.nama) lokasiSet.add(`${t.nama} (${t.kecamatan})`);
-    }
-  }
-  for (const a of armadaRes.data || []) {
-    if (a.wilayah?.trim()) lokasiSet.add(a.wilayah.trim());
-  }
-  for (const kec of KECAMATAN_OPTIONS) {
-    lokasiSet.add(`Kecamatan ${kec}`);
-  }
-  for (const l of rawLogs) {
-    if (l.lokasi?.trim()) lokasiSet.add(l.lokasi.trim());
-  }
-  const jadwalList = jadwalRes.data || [];
-  for (const j of jadwalList) {
-    if (j.lokasi?.trim()) lokasiSet.add(j.lokasi.trim());
-  }
-  const lokasiOptions = Array.from(lokasiSet).sort((a, b) => a.localeCompare(b, 'id'));
 
   return (
     <div className="space-y-8">
@@ -205,7 +181,6 @@ export default async function KabidLaporanPage() {
       <InputLaporanOperasional
         armadaList={armadaRes.data || []}
         sopirList={sopirRes.data || []}
-        lokasiOptions={lokasiOptions}
         buktiSopirList={buktiSopirList}
         jadwalList={jadwalList.map((j) => ({
           armada_id: j.armada_id,

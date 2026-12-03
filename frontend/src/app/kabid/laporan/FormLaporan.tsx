@@ -24,7 +24,7 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
   const formatIsoDate = (d: Date) =>
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d);
 
-  const [jenis, setJenis] = useState<'supir' | 'semua' | 'operasional' | 'jadwal' | 'aduan' | 'perjalanan'>('supir');
+  const [jenis, setJenis] = useState<'semua' | 'supir' | 'operasional' | 'jadwal' | 'aduan' | 'perjalanan'>('semua');
   const [sopirId, setSopirId] = useState<string>('semua');
   const [from, setFrom] = useState(formatIsoDate(past30));
   const [to, setTo] = useState(formatIsoDate(today));

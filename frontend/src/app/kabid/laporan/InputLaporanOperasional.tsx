@@ -63,10 +63,11 @@ export interface JadwalSopirOption {
   lokasi: string;
 }
 
+const SEMUA_LOKASI = 'Semua Lokasi';
+
 interface InputLaporanOperasionalProps {
   armadaList: ArmadaOption[];
   sopirList: SopirOption[];
-  lokasiOptions: string[];
   buktiSopirList: BuktiSopirOption[];
   jadwalList?: JadwalSopirOption[];
   initialLogs: LaporanOperasionalItem[];
@@ -234,7 +235,6 @@ function formatRupiah(nominal: number): string {
 export function InputLaporanOperasional({
   armadaList,
   sopirList,
-  lokasiOptions,
   buktiSopirList,
   jadwalList = [],
   initialLogs,
@@ -274,20 +274,34 @@ export function InputLaporanOperasional({
     return false;
   };
 
-  const isSemuaSopir = personil.trim().toLowerCase() === 'semua sopir';
+  const sopirKey = personil.trim().toLowerCase();
+  const lokasiSopir = personil
+    ? Array.from(
+        new Set(
+          [
+            ...buktiSopirList
+              .filter((b) => b.sopir_nama.toLowerCase() === sopirKey)
+              .map((b) => b.lokasi),
+            ...initialLogs
+              .filter((l) => l.personil.trim().toLowerCase() === sopirKey)
+              .map((l) => l.lokasi),
+          ]
+            .map((l) => l?.trim())
+            .filter((l): l is string => !!l)
+        )
+      ).sort((a, b) => a.localeCompare(b, 'id'))
+    : [];
 
-  const buktiTersedia = buktiSopirList
-    .filter(
-      (b) =>
-        !personil ||
-        isSemuaSopir ||
-        b.sopir_nama.toLowerCase() === personil.trim().toLowerCase()
-    )
-    .sort((a, b) => {
-      const aMatch = lokasi ? (cocokLokasi(a, lokasi) ? 1 : 0) : 0;
-      const bMatch = lokasi ? (cocokLokasi(b, lokasi) ? 1 : 0) : 0;
-      return bMatch - aMatch;
-    });
+  const buktiSopir = personil
+    ? buktiSopirList.filter((b) => b.sopir_nama.toLowerCase() === sopirKey)
+    : [];
+  const lokasiOptions = buktiSopir.length > 0 ? [SEMUA_LOKASI, ...lokasiSopir] : lokasiSopir;
+
+  const buktiTersedia = lokasi
+    ? buktiSopir
+        .filter((b) => lokasi === SEMUA_LOKASI || cocokLokasi(b, lokasi))
+        .sort((a, b) => (b.id === selectedBuktiId ? 1 : 0) - (a.id === selectedBuktiId ? 1 : 0))
+    : [];
 
   const buktiOptionLabels = buktiTersedia.map((b) => ({
     id: b.id,
@@ -305,9 +319,6 @@ export function InputLaporanOperasional({
       }
       if (bukti.sopir_nama) {
         setPersonil(bukti.sopir_nama);
-      }
-      if (bukti.lokasi) {
-        setLokasi(bukti.lokasi);
       }
     }
   };
@@ -329,8 +340,14 @@ export function InputLaporanOperasional({
       setErrorMsg('Biaya BBM wajib diisi dan tidak boleh 0.');
       return;
     }
-    if (!lokasi.trim()) {
-      setErrorMsg('Silakan pilih atau cari Lokasi Pengangkutan.');
+    const lokasiLaporan =
+      lokasi === SEMUA_LOKASI ? selectedBukti?.lokasi?.trim() || '' : lokasi.trim();
+    if (!lokasiLaporan) {
+      setErrorMsg(
+        lokasi === SEMUA_LOKASI
+          ? 'Pilih foto bukti sopir untuk menentukan Lokasi Pengangkutan.'
+          : 'Silakan pilih Lokasi Pengangkutan.'
+      );
       return;
     }
 
@@ -340,7 +357,7 @@ export function InputLaporanOperasional({
       formData.append('tanggal_operasional', tanggalOperasional);
       formData.append('armada_id', armadaId);
       formData.append('personil', personil);
-      formData.append('lokasi', lokasi);
+      formData.append('lokasi', lokasiLaporan);
       formData.append('biaya_bbm', biayaBbm);
       if (selectedBuktiId) formData.append('bukti_id', selectedBuktiId);
       if (catatan.trim()) formData.append('catatan', catatan.trim());
@@ -487,9 +504,10 @@ export function InputLaporanOperasional({
                 onChange={(val) => {
                   setPersonil(val);
                   setSelectedBuktiId('');
+                  setLokasi('');
                 }}
-                options={['Semua Sopir', ...sopirList.map((s) => s.nama_lengkap)]}
-                placeholder="Pilih Semua Sopir atau 1 nama sopir..."
+                options={sopirList.map((s) => s.nama_lengkap)}
+                placeholder="Pilih 1 nama sopir..."
                 searchPlaceholder="Cari nama sopir..."
                 emptyText="Nama sopir tidak ditemukan."
                 disabled={isSubmitting || sopirList.length === 0}
@@ -505,15 +523,28 @@ export function InputLaporanOperasional({
                 value={lokasi}
                 onChange={(val) => {
                   setLokasi(val);
-                  if (selectedBukti && !cocokLokasi(selectedBukti, val)) setSelectedBuktiId('');
+                  if (selectedBukti && val !== SEMUA_LOKASI && !cocokLokasi(selectedBukti, val)) {
+                    setSelectedBuktiId('');
+                  }
                 }}
                 options={lokasiOptions}
-                placeholder="Pilih atau cari lokasi pengangkutan..."
-                searchPlaceholder="Cari TPS, wilayah, atau kecamatan..."
-                emptyText="Lokasi tidak ditemukan."
-                disabled={isSubmitting}
-                allowCustom={true}
+                placeholder={
+                  personil ? 'Pilih lokasi yang pernah diangkut sopir ini...' : 'Pilih nama sopir terlebih dahulu'
+                }
+                searchPlaceholder="Cari lokasi..."
+                emptyText={
+                  personil
+                    ? 'Sopir ini belum punya riwayat lokasi pengangkutan.'
+                    : 'Pilih nama sopir terlebih dahulu.'
+                }
+                disabled={isSubmitting || !personil}
+                allowCustom={false}
               />
+              {lokasi === SEMUA_LOKASI && (
+                <span className="text-[11px] text-gray-400 block mt-1">
+                  Lokasi laporan mengikuti foto bukti yang dipilih.
+                </span>
+              )}
             </div>
           </div>
 
@@ -527,11 +558,13 @@ export function InputLaporanOperasional({
                 onChange={handleSelectBuktiLabel}
                 options={buktiOptionLabels.map((b) => b.label)}
                 placeholder={
-                  buktiTersedia.length > 0
+                  !personil
+                    ? 'Pilih nama sopir terlebih dahulu'
+                    : !lokasi
+                    ? 'Pilih lokasi pengangkutan terlebih dahulu'
+                    : buktiTersedia.length > 0
                     ? 'Pilih & verifikasi foto unggahan Sopir...'
-                    : personil || lokasi
-                    ? 'Tidak ada foto bukti yang cocok dengan pilihan ini'
-                    : 'Belum ada foto bukti dari Sopir'
+                    : 'Belum ada foto bukti untuk lokasi ini'
                 }
                 searchPlaceholder="Cari plat nomor, nama sopir, atau keterangan..."
                 emptyText="Foto bukti sopir tidak ditemukan."
@@ -543,8 +576,8 @@ export function InputLaporanOperasional({
               </span>
 
               {buktiTersedia.length > 0 && (
-                <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {buktiTersedia.slice(0, 6).map((b) => {
+                <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[28rem] overflow-y-auto pr-1">
+                  {buktiTersedia.map((b) => {
                     const isPicked = b.id === selectedBuktiId;
                     return (
                       <div

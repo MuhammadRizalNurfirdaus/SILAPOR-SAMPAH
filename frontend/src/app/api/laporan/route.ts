@@ -1,10 +1,59 @@
 import { NextRequest, NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { createClient } from '@/lib/supabase/server';
-import { createSignedObjectUrl } from '@/lib/storage/idrive';
+import { downloadObject, type StorageBucket } from '@/lib/storage/idrive';
 import { formatWIB } from '@/lib/format/date';
 
 export const dynamic = 'force-dynamic';
+
+type FotoRef = { bucket: StorageBucket; path: string };
+
+// Ukuran dibaca dari header file agar proporsi foto tidak berubah di Excel.
+function ukuranGambar(data: Uint8Array, isPng: boolean): { width: number; height: number } | null {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  if (isPng) return { width: view.getUint32(16), height: view.getUint32(20) };
+  for (let i = 2; i + 9 < data.length && data[i] === 0xff; ) {
+    const marker = data[i + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { width: view.getUint16(i + 7), height: view.getUint16(i + 5) };
+    }
+    i += 2 + view.getUint16(i + 2);
+  }
+  return null;
+}
+
+async function ambilGambar({ bucket, path }: FotoRef) {
+  try {
+    const data = await downloadObject(bucket, path);
+    const isPng = data[0] === 0x89 && data[1] === 0x50;
+    const isJpeg = data[0] === 0xff && data[1] === 0xd8;
+    if (!isPng && !isJpeg) return null;
+    const ukuran = ukuranGambar(data, isPng) ?? { width: 160, height: 120 };
+    return { data, extension: isPng ? ('png' as const) : ('jpeg' as const), ...ukuran };
+  } catch (error) {
+    console.error('Gagal memuat foto untuk laporan Excel:', error);
+    return null;
+  }
+}
+
+// Foto disisipkan sebagai gambar nyata di dalam sel Excel; jika tidak ada, sel berisi label.
+async function tulisFoto(row: ExcelJS.Row, col: number, foto: FotoRef | null, label: string) {
+  const gambar = foto ? await ambilGambar(foto) : null;
+  if (!gambar) {
+    row.getCell(col).value = foto ? 'Format foto tidak didukung' : label;
+    return;
+  }
+  const skala = Math.min(1, 150 / gambar.width, 105 / gambar.height);
+  const imageId = row.worksheet.workbook.addImage({
+    base64: Buffer.from(gambar.data).toString('base64'),
+    extension: gambar.extension,
+  });
+  row.worksheet.addImage(imageId, {
+    tl: { col: col - 1 + 0.05, row: row.number - 1 + 0.05 },
+    ext: { width: Math.round(gambar.width * skala), height: Math.round(gambar.height * skala) },
+  });
+  row.height = 95;
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -156,7 +205,6 @@ export async function GET(request: NextRequest) {
           lng,
           status_validasi,
           created_at,
-          tps:tps_id (nama, kecamatan),
           perjalanan:perjalanan_id (
             armada:armada_id (plat_nomor, jenis)
           )
@@ -229,7 +277,6 @@ export async function GET(request: NextRequest) {
         lng: number | null;
         status_validasi: string | null;
         created_at: string;
-        tps: { nama: string; kecamatan: string | null } | null;
         perjalanan: { armada: { plat_nomor: string; jenis: string } | null } | null;
       }
 
@@ -250,7 +297,8 @@ export async function GET(request: NextRequest) {
         waktuIso: string;
         armada: string;
         lokasi: string;
-        fotoCell: string | { text: string; hyperlink: string };
+        foto: FotoRef | null;
+        fotoLabel: string;
         biayaBbm: number;
         catatan: string;
       }
@@ -284,52 +332,24 @@ export async function GET(request: NextRequest) {
         const items: DriverReportItem[] = [];
 
         for (const o of driverOps) {
-          let fotoCell: string | { text: string; hyperlink: string } = 'Tanpa Foto';
-          if (o.bukti?.foto_path) {
-            try {
-              const url = await createSignedObjectUrl('bukti-pengangkutan', o.bukti.foto_path, 604800);
-              fotoCell = { text: 'Lihat Bukti (Terverifikasi)', hyperlink: url };
-            } catch (e) {
-              console.error('Signed URL error:', e);
-            }
-          } else if (o.foto_path) {
-            try {
-              const url = await createSignedObjectUrl('laporan-operasional', o.foto_path, 604800);
-              fotoCell = { text: 'Lihat Foto', hyperlink: url };
-            } catch (e) {
-              console.error('Signed URL error:', e);
-            }
-          }
-
           items.push({
             waktuIso: o.tanggal_operasional,
             armada: o.armada ? `${o.armada.plat_nomor} (${o.armada.jenis})` : '-',
             lokasi: o.lokasi,
-            fotoCell,
+            foto: o.bukti?.foto_path
+              ? { bucket: 'bukti-pengangkutan', path: o.bukti.foto_path }
+              : o.foto_path
+              ? { bucket: 'laporan-operasional', path: o.foto_path }
+              : null,
+            fotoLabel: 'Tanpa Foto',
             biayaBbm: Number(o.biaya_bbm || 0),
             catatan: o.catatan || '-',
           });
         }
 
         for (const b of driverBukti) {
-          let fotoCell: string | { text: string; hyperlink: string } = 'Tanpa Foto';
-          if (b.foto_path) {
-            try {
-              const url = await createSignedObjectUrl('bukti-pengangkutan', b.foto_path, 604800);
-              const label =
-                b.status_validasi === 'valid'
-                  ? 'Lihat Bukti (Valid)'
-                  : 'Lihat Bukti Pengangkutan';
-              fotoCell = { text: label, hyperlink: url };
-            } catch (e) {
-              console.error('Signed URL error:', e);
-            }
-          }
-
           const lokasiMatch = b.keterangan?.match(/\[Lokasi:\s*([^\]]+)\]/i);
-          const lokasiText = b.tps?.nama
-            ? `${b.tps.nama}${b.tps.kecamatan ? ` (${b.tps.kecamatan})` : ''}`
-            : lokasiMatch
+          const lokasiText = lokasiMatch
             ? lokasiMatch[1].trim()
             : b.lat != null && b.lng != null
             ? `${b.lat.toFixed(5)}, ${b.lng.toFixed(5)}`
@@ -341,7 +361,8 @@ export async function GET(request: NextRequest) {
               ? `${b.perjalanan.armada.plat_nomor} (${b.perjalanan.armada.jenis})`
               : '-',
             lokasi: lokasiText,
-            fotoCell,
+            foto: b.foto_path ? { bucket: 'bukti-pengangkutan', path: b.foto_path } : null,
+            fotoLabel: 'Tanpa Foto',
             biayaBbm: 0,
             catatan: b.keterangan || '-',
           });
@@ -401,22 +422,20 @@ export async function GET(request: NextRequest) {
             ? `${driver.nama_lengkap} (Personil: ${kru})`
             : driver.nama_lengkap;
 
-          items.forEach((it, idx) => {
+          for (const [idx, it] of items.entries()) {
             const r = wsDriver.addRow([
               idx + 1,
               pengemudiDanPersonil,
               it.armada,
               it.lokasi,
-              it.fotoCell,
+              '',
               it.biayaBbm,
               formatWIB(it.waktuIso),
               it.catatan,
             ]);
             r.getCell(6).numFmt = '#,##0';
-            if (typeof it.fotoCell !== 'string') {
-              r.getCell(5).font = { color: { argb: 'FF059669' }, underline: true };
-            }
-          });
+            await tulisFoto(r, 5, it.foto, it.fotoLabel);
+          }
 
           const totalDriverRow = wsDriver.addRow([
             '',
@@ -512,22 +531,11 @@ export async function GET(request: NextRequest) {
         const r = rows[idx];
         totalBbm += Number(r.biaya_bbm || 0);
 
-        let fotoCell: string | { text: string; hyperlink: string } = 'Belum diverifikasi';
-        if (r.bukti?.foto_path) {
-          try {
-            const signedUrl = await createSignedObjectUrl('bukti-pengangkutan', r.bukti.foto_path, 604800);
-            fotoCell = { text: 'Lihat Foto (Terverifikasi)', hyperlink: signedUrl };
-          } catch (error) {
-            console.error('Failed to create signed URL for report export evidence:', error);
-          }
-        } else if (r.foto_path) {
-          try {
-            const signedUrl = await createSignedObjectUrl('laporan-operasional', r.foto_path, 604800);
-            fotoCell = { text: 'Lihat Foto', hyperlink: signedUrl };
-          } catch (error) {
-            console.error('Failed to create signed URL for operational report export:', error);
-          }
-        }
+        const foto: FotoRef | null = r.bukti?.foto_path
+          ? { bucket: 'bukti-pengangkutan', path: r.bukti.foto_path }
+          : r.foto_path
+          ? { bucket: 'laporan-operasional', path: r.foto_path }
+          : null;
 
         const added = wsOps.addRow({
           no: idx + 1,
@@ -536,15 +544,13 @@ export async function GET(request: NextRequest) {
           personil: r.personil,
           lokasi: r.lokasi,
           biaya_bbm: Number(r.biaya_bbm || 0),
-          foto: fotoCell,
+          foto: '',
           catatan: r.catatan || '-',
           pembuat: r.pembuat?.nama_lengkap || '-',
         });
 
         added.getCell('biaya_bbm').numFmt = '#,##0';
-        if (typeof fotoCell !== 'string') {
-          added.getCell('foto').font = { color: { argb: 'FF059669' }, underline: true };
-        }
+        await tulisFoto(added, 5, foto, 'Belum diverifikasi');
       }
 
       if (rows.length > 0) {
