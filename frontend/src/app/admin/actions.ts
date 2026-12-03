@@ -497,37 +497,26 @@ export async function jalankanRetensiAction(tahun: number = 2) {
 
     // Validasi parameter tahun (default 2 tahun sesuai UU PDP)
     const tahunValid = Math.max(1, Math.min(10, Math.floor(tahun)));
-
-    // Panggil fungsi database yang menganonimkan aduan selesai > N tahun
-    // ponytail: rpc anonimkan_aduan_kadaluwarsa returns table(jumlah_dianonimkan int)
-    const { data, error } = await supabaseAdmin.rpc('anonimkan_aduan_kadaluwarsa', {
-      p_tahun: tahunValid,
-    });
-
-    if (error) {
-      return {
-        success: false,
-        error: 'Gagal menjalankan pembersihan UU PDP: ' + error.message,
-      };
-    }
-
-    const count =
-      data && Array.isArray(data) && data.length > 0
-        ? data[0].jumlah_dianonimkan
-        : 0;
-
-    // 2. Sekaligus bersihkan permanen arsip aduan selesai/ditolak + foto storage (> N tahun) agar tidak menumpuk
     const cutoff = new Date(Date.now() - tahunValid * 365 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: oldAduan } = await supabaseAdmin
+
+    const { data: oldAduan, error: fetchErr } = await supabaseAdmin
       .from('aduan')
       .select('id, foto_path')
       .in('status', ['selesai', 'ditolak'])
       .lt('updated_at', cutoff)
       .limit(500);
 
+    if (fetchErr) {
+      return {
+        success: false,
+        error: 'Gagal memeriksa data aduan lama: ' + fetchErr.message,
+      };
+    }
+
+    const rows = oldAduan ?? [];
     let deletedCount = 0;
-    if (oldAduan && oldAduan.length > 0) {
-      for (const row of oldAduan) {
+    if (rows.length > 0) {
+      for (const row of rows) {
         if (row.foto_path) {
           try {
             await deleteObject('aduan-foto', row.foto_path);
@@ -536,23 +525,25 @@ export async function jalankanRetensiAction(tahun: number = 2) {
           }
         }
       }
-      const ids = oldAduan.map((r) => r.id);
+      const ids = rows.map((r) => r.id);
       await supabaseAdmin.from('respon_aduan').delete().in('aduan_id', ids);
       const { error: delErr } = await supabaseAdmin.from('aduan').delete().in('id', ids);
-      if (!delErr) deletedCount = ids.length;
+      if (delErr) {
+        return { success: false, error: 'Gagal menghapus aduan lama: ' + delErr.message };
+      }
+      deletedCount = ids.length;
     }
 
-    // Catat audit log hanya jika ada data yang diubah agar log tidak menumpuk
-    if (count > 0 || deletedCount > 0) {
+    // Catat audit log hanya jika ada data yang dihapus agar log tidak menumpuk
+    if (deletedCount > 0) {
       await supabaseAdmin.from('audit_log').insert({
         actor_id: admin.id,
         aksi: 'aduan.retensi_uupdp_manual',
         entitas: 'aduan',
         detail: {
           tahun_retensi: tahunValid,
-          jumlah_dianonimkan: count,
-          jumlah_baris: count + deletedCount,
-          keterangan: `Anonimisasi ${count} identitas & hapus ${deletedCount} arsip lama (> ${tahunValid} tahun)`,
+          jumlah_baris: deletedCount,
+          keterangan: `Hapus permanen ${deletedCount} aduan selesai/ditolak & fotonya (> ${tahunValid} tahun)`,
           dieksekusi_oleh: admin.id,
         },
       });
@@ -564,11 +555,11 @@ export async function jalankanRetensiAction(tahun: number = 2) {
 
     return {
       success: true,
-      count: count + deletedCount,
+      count: deletedCount,
       message:
-        count > 0 || deletedCount > 0
-          ? `Pembersihan berhasil: ${count} identitas disamarkan dan ${deletedCount} arsip aduan lama (> ${tahunValid} tahun) dihapus.`
-          : `Pemeriksaan selesai. Tidak ada data aduan (> ${tahunValid} tahun) yang perlu dibersihkan saat ini.`,
+        deletedCount > 0
+          ? `Pembersihan berhasil: ${deletedCount} aduan lama (> ${tahunValid} tahun) beserta fotonya telah dihapus permanen.`
+          : `Pemeriksaan selesai. Tidak ada data aduan (> ${tahunValid} tahun) yang perlu dihapus saat ini.`,
     };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';

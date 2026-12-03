@@ -12,29 +12,19 @@ export async function GET(request: Request) {
   }
 
   try {
-    // 1. Anonimisasi otomatis identitas pelapor aduan selesai > 2 tahun (UU No. 27/2022 PDP)
-    const { data, error } = await supabaseAdmin.rpc('anonimkan_aduan_kadaluwarsa', {
-      p_tahun: 2,
-    });
-
-    if (error) {
-      console.error('[CRON RETENSI UU PDP] Gagal menjalankan anonimisasi:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    const count =
-      data && Array.isArray(data) && data.length > 0
-        ? data[0].jumlah_dianonimkan
-        : 0;
-
-    // 2. Hapus otomatis arsip aduan selesai/ditolak + foto storage (> 2 tahun) agar tidak menumpuk
+    // Hapus otomatis arsip aduan selesai/ditolak + foto storage (> 2 tahun) agar tidak menumpuk & patuh UU PDP
     const cutoff = new Date(Date.now() - 2 * 365 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: oldAduan } = await supabaseAdmin
+    const { data: oldAduan, error: fetchErr } = await supabaseAdmin
       .from('aduan')
       .select('id, foto_path')
       .in('status', ['selesai', 'ditolak'])
       .lt('updated_at', cutoff)
       .limit(500);
+
+    if (fetchErr) {
+      console.error('[CRON RETENSI UU PDP] Gagal memeriksa aduan lama:', fetchErr);
+      return NextResponse.json({ error: fetchErr.message }, { status: 500 });
+    }
 
     let deletedCount = 0;
     if (oldAduan && oldAduan.length > 0) {
@@ -56,9 +46,8 @@ export async function GET(request: Request) {
     return NextResponse.json({
       success: true,
       timestamp: new Date().toISOString(),
-      jumlah_dianonimkan: count,
       jumlah_dihapus: deletedCount,
-      message: `Retensi otomatis selesai: ${count} identitas disamarkan, ${deletedCount} arsip aduan lama dihapus.`,
+      message: `Retensi otomatis selesai: ${deletedCount} arsip aduan lama (> 2 tahun) & fotonya dihapus permanen.`,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';

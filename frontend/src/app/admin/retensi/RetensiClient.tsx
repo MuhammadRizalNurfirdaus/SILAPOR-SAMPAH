@@ -207,13 +207,10 @@ export default function RetensiClient({
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs text-blue-800">
             <li>
-              <strong>Samarkan Identitas (UU PDP)</strong>: Nama pelapor, nomor kontak, dan jejak IP
-              pada aduan lama disamarkan menjadi anonim.
-            </li>
-            <li>
-              <strong>Hapus Arsip &amp; Foto Menumpuk</strong>: Aduan berstatus{' '}
-              <strong>selesai</strong> atau <strong>ditolak</strong> beserta foto buktinya yang
-              melewati batas usia dihapus permanen dari penyimpanan.
+              <strong>Hapus Permanen Data &amp; Foto Aduan Lama</strong>: Seluruh data aduan
+              berstatus <strong>selesai</strong> atau <strong>ditolak</strong> (termasuk identitas
+              pelapor, catatan respon, dan file foto di storage) yang melewati batas usia dihapus
+              permanen agar tidak menumpuk dan tetap patuh UU PDP.
             </li>
           </ul>
         </div>
@@ -354,13 +351,13 @@ export default function RetensiClient({
       <Dialog
         isOpen={showConfirm}
         onClose={() => setShowConfirm(false)}
-        title="Konfirmasi Anonimisasi Data UU PDP"
-        description="Tindakan ini akan menghapus/menyamarkan data identitas pelapor (nama, nomor telepon, IP) pada seluruh aduan berstatus selesai yang berusia lebih dari batas yang dipilih. Tindakan ini bersifat permanen demi kepatuhan UU PDP."
+        title="Konfirmasi Pembersihan Data Lama (UU PDP)"
+        description="Tindakan ini akan menghapus permanen seluruh aduan berstatus selesai atau ditolak beserta identitas pelapor, riwayat respon, dan file fotonya yang berusia lebih dari batas yang dipilih."
       >
         <div className="space-y-4 pt-2">
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900">
-            <strong>Batas Usia:</strong> Aduan berstatus <em>selesai</em> yang diselesaikan sebelum{' '}
-            <strong>{tahun} tahun lalu</strong> akan dianonimkan.
+            <strong>Batas Usia:</strong> Aduan selesai/ditolak yang lebih lama dari{' '}
+            <strong>{tahun} tahun lalu</strong> akan dihapus permanen beserta fotonya.
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
