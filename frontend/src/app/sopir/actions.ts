@@ -7,11 +7,12 @@ import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { detectImage } from '@/lib/image-check';
 import { deleteObject, uploadObject } from '@/lib/storage/idrive';
+import { getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
 
 const MAX_FOTO_SIZE = 5 * 1024 * 1024; // 5 MB
 
 export async function mulaiPerjalananAction(formData: FormData) {
-  await requireRole(['sopir']);
+  const { user, profile } = await requireRole(['sopir']);
   const armadaId = String(formData.get('armada_id') ?? '').trim();
 
   if (!armadaId) {
@@ -19,6 +20,41 @@ export async function mulaiPerjalananAction(formData: FormData) {
   }
 
   const supabase = await createClient();
+
+  // Cek apakah semua jadwal lokasi hari ini sudah diunggah bukti fotonya
+  const todayCol = getTodayJadwalColumnWib();
+  const todayDateWib = resolveTanggalFilter(undefined);
+  const startTodayIso = new Date(`${todayDateWib}T00:00:00+07:00`).toISOString();
+  const endTodayIso = new Date(`${todayDateWib}T23:59:59.999+07:00`).toISOString();
+
+  const [jadwalRes, buktiRes] = await Promise.all([
+    supabase
+      .from('jadwal_pengangkutan')
+      .select('lokasi')
+      .ilike('pengemudi', profile.nama_lengkap.trim())
+      .eq(todayCol.key, true),
+    supabase
+      .from('bukti_pengangkutan')
+      .select('keterangan')
+      .eq('sopir_id', user.id)
+      .gte('created_at', startTodayIso)
+      .lte('created_at', endTodayIso),
+  ]);
+
+  const jadwalHariIni = jadwalRes.data ?? [];
+  const buktiNotes = (buktiRes.data ?? []).map((b) => b.keterangan || '');
+  const semuaSelesai =
+    jadwalHariIni.length > 0 &&
+    jadwalHariIni.every((j) =>
+      buktiNotes.some((note) => note.includes(`[Lokasi: ${j.lokasi}]`))
+    );
+
+  if (semuaSelesai) {
+    return {
+      error: `Seluruh lokasi jadwal hari ${todayCol.label} sudah selesai diunggah buktinya. Tidak dapat memulai perjalanan baru hari ini.`,
+    };
+  }
+
   const { data: perjalananId, error } = await supabase.rpc('mulai_perjalanan', {
     p_armada_id: armadaId,
   });
