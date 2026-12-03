@@ -575,10 +575,10 @@ export function KelolaDataClient({
 
   return (
     <div className="space-y-6">
-      {/* Judul Halaman (Figma Layar 16 & 20) */}
+      {/* Judul Halaman */}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
-          Kelola Data Armada dan Pengguna
+          Kelola Data Armada, Pengguna &amp; Jadwal
         </h1>
       </div>
 
@@ -1463,26 +1463,28 @@ export function KelolaDataClient({
 
         return (
           <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <input
                 type="search"
                 value={jadwalSearch}
                 onChange={(e) => setJadwalSearch(e.target.value)}
                 placeholder="Cari pengemudi, plat nomor, atau lokasi TPS..."
-                className="flex-1 min-h-[40px] px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                className="flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
               />
-              <Select
-                value={jadwalFilterPlat}
-                onChange={(e) => setJadwalFilterPlat(e.target.value)}
-                className="sm:w-56 text-sm"
-              >
-                <option value="">Semua Armada ({initialJadwal.length})</option>
-                {initialArmada.map((a) => (
-                  <option key={a.id} value={a.plat_nomor}>
-                    {a.plat_nomor} — {a.jenis}
-                  </option>
-                ))}
-              </Select>
+              <div className="w-full sm:w-64 shrink-0">
+                <Select
+                  value={jadwalFilterPlat}
+                  onChange={(e) => setJadwalFilterPlat(e.target.value)}
+                  className="text-sm"
+                >
+                  <option value="">Semua Armada ({initialJadwal.length})</option>
+                  {initialArmada.map((a) => (
+                    <option key={a.id} value={a.plat_nomor}>
+                      {a.plat_nomor} — {a.jenis}
+                    </option>
+                  ))}
+                </Select>
+              </div>
             </div>
 
             <TableCard
