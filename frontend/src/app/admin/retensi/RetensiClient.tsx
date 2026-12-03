@@ -9,7 +9,6 @@ import { Alert } from '@/components/ui/Alert';
 import { Dialog } from '@/components/ui/Dialog';
 import {
   jalankanRetensiAction,
-  hapusAduanLamaAction,
   bersihkanLogRetensiAction,
 } from '@/app/admin/actions';
 
@@ -33,9 +32,7 @@ export default function RetensiClient({
   initialLogs,
 }: RetensiClientProps) {
   const [tahun, setTahun] = useState<number>(2);
-  const [bulanHapus, setBulanHapus] = useState<number>(12);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [notification, setNotification] = useState<{
     type: 'success' | 'error' | 'info';
@@ -57,17 +54,6 @@ export default function RetensiClient({
           message: res.error || 'Gagal menjalankan pembersihan data.',
         });
       }
-    });
-  };
-
-  const handleHapusAduanLama = () => {
-    setShowDeleteConfirm(false);
-    startTransition(async () => {
-      const res = await hapusAduanLamaAction(bulanHapus);
-      setNotification({
-        type: res.success ? 'success' : 'error',
-        message: res.message || res.error || 'Proses selesai.',
-      });
     });
   };
 
@@ -201,14 +187,15 @@ export default function RetensiClient({
         </Card>
       </div>
 
-      {/* Panel Aksi Eksekusi Manual */}
+      {/* Panel Pembersihan Terpadu (Otomatis & Manual) */}
       <Card className="p-4 sm:p-6 border border-gray-200">
         <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-2">
-          Jalankan Pembersihan Manual
+          Pembersihan &amp; Penghapusan Data Lama
         </h2>
         <p className="text-xs sm:text-sm text-gray-600 mb-4 leading-relaxed">
-          Selain pembersihan otomatis setiap hari, admin dapat langsung membersihkan identitas
-          pelapor pada aduan lama kapan saja sesuai batas usia yang dipilih.
+          Sistem otomatis membersihkan data setiap hari pukul <strong>09:00 WIB</strong>. Admin
+          juga dapat menjalankannya secara langsung untuk menyamarkan identitas sekaligus menghapus
+          arsip aduan lama beserta fotonya agar database tidak menumpuk.
         </p>
 
         <div className="bg-blue-50/60 border border-blue-200/80 rounded-xl p-3.5 sm:p-4 mb-5 text-xs sm:text-sm text-blue-900 space-y-2">
@@ -216,23 +203,17 @@ export default function RetensiClient({
             <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <span>Apa yang berubah saat pembersihan dijalankan?</span>
+            <span>Yang dilakukan secara otomatis:</span>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs text-blue-800">
             <li>
-              <strong>Identitas Pelapor Disamarkan</strong>: Nama menjadi{' '}
-              <code className="bg-white px-1.5 py-0.5 rounded border border-blue-200 font-mono text-[11px]">
-                Masyarakat (Anonim UU PDP)
-              </code>
-              , nomor kontak menjadi{' '}
-              <code className="bg-white px-1.5 py-0.5 rounded border border-blue-200 font-mono text-[11px]">
-                080000000000
-              </code>
-              , dan jejak alamat IP dihapus.
+              <strong>Samarkan Identitas (UU PDP)</strong>: Nama pelapor, nomor kontak, dan jejak IP
+              pada aduan lama disamarkan menjadi anonim.
             </li>
             <li>
-              <strong>Data Operasional Tetap Utuh</strong>: Foto sampah, lokasi peta, waktu aduan,
-              dan riwayat penanganan DLH tetap tersimpan untuk laporan dan statistik tahunan.
+              <strong>Hapus Arsip &amp; Foto Menumpuk</strong>: Aduan berstatus{' '}
+              <strong>selesai</strong> atau <strong>ditolak</strong> beserta foto buktinya yang
+              melewati batas usia dihapus permanen dari penyimpanan.
             </li>
           </ul>
         </div>
@@ -243,7 +224,7 @@ export default function RetensiClient({
               htmlFor="ambang-tahun"
               className="block text-xs font-medium text-gray-700 mb-1"
             >
-              Batas Usia Aduan Selesai
+              Batas Usia Aduan
             </label>
             <select
               id="ambang-tahun"
@@ -266,53 +247,7 @@ export default function RetensiClient({
               onClick={() => setShowConfirm(true)}
               className="w-full sm:w-auto min-h-[44px]"
             >
-              {isPending ? 'Memproses...' : 'Bersihkan Identitas Lama Sekarang'}
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      {/* Panel Hapus Arsip Aduan Lama */}
-      <Card className="p-4 sm:p-6 border border-gray-200">
-        <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-2">
-          Hapus Riwayat Aduan Lama (Permanen)
-        </h2>
-        <p className="text-xs sm:text-sm text-gray-600 mb-4 leading-relaxed">
-          Jika data aduan sudah menumpuk, admin dapat menghapus permanen aduan berstatus{' '}
-          <strong>selesai</strong> atau <strong>ditolak</strong> beserta file fotonya yang
-          usianya sudah melewati batas pilihan di bawah ini.
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="sm:w-64">
-            <label
-              htmlFor="ambang-bulan"
-              className="block text-xs font-medium text-gray-700 mb-1"
-            >
-              Hapus Aduan Lebih Lama Dari
-            </label>
-            <select
-              id="ambang-bulan"
-              value={bulanHapus}
-              onChange={(e) => setBulanHapus(Number(e.target.value))}
-              disabled={isPending}
-              className="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary min-h-[44px]"
-            >
-              <option value={6}>6 Bulan</option>
-              <option value={12}>1 Tahun (12 Bulan)</option>
-              <option value={24}>2 Tahun (24 Bulan)</option>
-            </select>
-          </div>
-
-          <div className="sm:self-end">
-            <Button
-              type="button"
-              variant="danger"
-              disabled={isPending}
-              onClick={() => setShowDeleteConfirm(true)}
-              className="w-full sm:w-auto min-h-[44px]"
-            >
-              {isPending ? 'Memproses...' : 'Hapus Aduan & Foto Lama'}
+              {isPending ? 'Memproses...' : 'Jalankan Pembersihan Sekarang'}
             </Button>
           </div>
         </div>
@@ -444,40 +379,6 @@ export default function RetensiClient({
               className="min-h-[44px]"
             >
               Ya, Jalankan Sekarang
-            </Button>
-          </div>
-        </div>
-      </Dialog>
-
-      {/* Dialog Konfirmasi Hapus Aduan Lama */}
-      <Dialog
-        isOpen={showDeleteConfirm}
-        onClose={() => setShowDeleteConfirm(false)}
-        title="Konfirmasi Hapus Aduan Lama"
-        description="Aduan berstatus selesai atau ditolak yang berusia lebih dari batas pilihan akan dihapus permanen beserta foto buktinya. Data yang dihapus tidak dapat dikembalikan."
-      >
-        <div className="space-y-4 pt-2">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-red-900">
-            <strong>Batas Usia:</strong> Aduan selesai/ditolak lebih dari{' '}
-            <strong>{bulanHapus} bulan lalu</strong> akan dihapus permanen.
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setShowDeleteConfirm(false)}
-              className="min-h-[44px]"
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              onClick={handleHapusAduanLama}
-              className="min-h-[44px]"
-            >
-              Ya, Hapus Permanen
             </Button>
           </div>
         </div>
