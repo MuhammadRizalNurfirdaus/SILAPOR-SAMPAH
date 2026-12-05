@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { FormMulaiPerjalanan } from './FormMulaiPerjalanan';
-import { formatWIB, getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
+import { formatWIB, resolveTanggalFilter } from '@/lib/format/date';
 
 export default async function SopirDashboardPage() {
   const { user, profile } = await requireRole(['sopir']);
@@ -20,23 +20,15 @@ export default async function SopirDashboardPage() {
     .maybeSingle();
 
   // 2. Cek jadwal & armada tetap milik sopir ini dari jadwal_pengangkutan + bukti hari ini (WIB)
-  const todayCol = getTodayJadwalColumnWib();
   const todayDateWib = resolveTanggalFilter(undefined);
-  const startTodayIso = new Date(`${todayDateWib}T00:00:00+07:00`).toISOString();
-  const endTodayIso = new Date(`${todayDateWib}T23:59:59.999+07:00`).toISOString();
 
-  const [jadwalRes, buktiHariIniRes, armadaGarasiRes] = await Promise.all([
+  const [jadwalRes, armadaGarasiRes] = await Promise.all([
     supabase
       .from('jadwal_pengangkutan')
       .select('id, lokasi, jml_per_minggu, senin, selasa, rabu, kamis, jumat, sabtu, minggu, keterangan, pengangkut, plat_nomor, jenis_armada, armada:armada_id(id, plat_nomor, jenis, wilayah, status)')
       .ilike('pengemudi', profile.nama_lengkap.trim())
+      .eq('tahun', Number(todayDateWib.slice(0, 4)))
       .order('lokasi'),
-    supabase
-      .from('bukti_pengangkutan')
-      .select('id, keterangan')
-      .eq('sopir_id', user.id)
-      .gte('created_at', startTodayIso)
-      .lte('created_at', endTodayIso),
     supabase
       .from('armada')
       .select('id, plat_nomor, jenis, wilayah')
@@ -47,16 +39,6 @@ export default async function SopirDashboardPage() {
 
   const jadwalSaya = jadwalRes.data;
   const armadaGarasi = armadaGarasiRes.data;
-  const buktiHariIniNotes = (buktiHariIniRes.data ?? [])
-    .map((b) => b.keterangan || '')
-    .filter(Boolean);
-
-  const jadwalHariIni = (jadwalSaya ?? []).filter((j) => Boolean(j[todayCol.key]));
-  const semuaSelesaiHariIni =
-    jadwalHariIni.length > 0 &&
-    jadwalHariIni.every((j) =>
-      buktiHariIniNotes.some((note) => note.includes(`[Lokasi: ${j.lokasi}]`))
-    );
 
   // Helper typing for joined armada
   interface JoinedArmada {
@@ -136,8 +118,6 @@ export default async function SopirDashboardPage() {
             armadaList={armadaGarasi ?? []}
             assignedArmada={assignedArmada}
             jadwalList={jadwalSaya ?? []}
-            uploadedNotesToday={buktiHariIniNotes}
-            semuaSelesaiHariIni={semuaSelesaiHariIni}
           />
         </Card>
       )}

@@ -166,6 +166,13 @@ TURNSTILE_SECRET_KEY="1x0000000000000000000000000000000AA"
 
 # Hash Salt untuk Anonimisasi IP Pelapor
 IP_HASH_SALT="kuningan-silapor-secret-salt-2026"
+
+# IDrive e2 S3-compatible private object storage (server only)
+IDRIVE_S3_ENDPOINT="https://s3.ap-southeast-1.idrivee2.com"
+IDRIVE_S3_REGION="ap-southeast-1"
+IDRIVE_S3_BUCKET="<nama-bucket-fisik>"
+IDRIVE_S3_ACCESS_KEY_ID="<private-access-key-id>"
+IDRIVE_S3_SECRET_ACCESS_KEY="<private-secret-access-key>"
 ```
 
 ---

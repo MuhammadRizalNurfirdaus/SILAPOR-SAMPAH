@@ -55,6 +55,7 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
       foto_path,
       created_at,
       keterangan,
+      lokasi_nama,
       lat,
       lng,
       status_validasi,
@@ -107,6 +108,7 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
     foto_path: string;
     created_at: string;
     keterangan: string | null;
+    lokasi_nama: string | null;
     lat: number | null;
     lng: number | null;
     status_validasi: 'menunggu' | 'valid' | 'tidak_valid';
@@ -145,7 +147,9 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
         foto_path: row.foto_path,
         signed_url: signedUrl,
         created_at: row.created_at,
-        keterangan: row.keterangan,
+        keterangan: row.lokasi_nama && !row.keterangan?.startsWith(`[Lokasi: ${row.lokasi_nama}]`)
+          ? `[Lokasi: ${row.lokasi_nama}]${row.keterangan ? ` ${row.keterangan}` : ''}`
+          : row.keterangan,
         lat: row.lat,
         lng: row.lng,
         plat_nomor: row.perjalanan?.armada?.plat_nomor || '-',

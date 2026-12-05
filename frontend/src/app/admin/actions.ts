@@ -6,6 +6,7 @@ import { requireRole } from '@/lib/auth/guard';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { toEmail } from '@/lib/auth/username';
 import { deleteObject } from '@/lib/storage/idrive';
+import { jadwalSchema, tambahJadwalSchema } from '@/lib/validation/jadwal';
 
 // --- SCHEMA VALIDASI ARMADA ---
 const armadaSchema = z.object({
@@ -27,6 +28,12 @@ const armadaSchema = z.object({
     .optional(),
   wilayah: z.string().trim().nullable().optional(),
   status: z.enum(['garasi', 'beroperasi', 'perawatan']).default('garasi'),
+});
+
+const tambahArmadaSchema = armadaSchema.extend({
+  jenis: z.enum(['Dump Truck', 'Arm Roll Truck'], {
+    message: 'Jenis armada harus Dump Truck atau Arm Roll Truck.',
+  }),
 });
 
 // --- SCHEMA VALIDASI PENGGUNA ---
@@ -59,7 +66,7 @@ const penggunaSchema = z.object({
 export async function tambahArmadaAction(input: unknown) {
   try {
     const { user: admin } = await requireRole(['admin']);
-    const v = armadaSchema.parse(input);
+    const v = tambahArmadaSchema.parse(input);
 
     // Cek plat nomor duplikat (Layar 17b / UAT 13)
     const { data: existing } = await supabaseAdmin
@@ -777,21 +784,6 @@ export async function hapusTpsAction(id: string) {
 // ACTIONS JADWAL PENGANGKUTAN
 // ==========================================
 
-const jadwalSchema = z.object({
-  armada_id: z.string().uuid('Armada tidak valid'),
-  pengemudi: z.string().trim().min(2, 'Nama pengemudi minimal 2 karakter').max(100),
-  pengangkut: z.string().trim().max(300).optional().nullable(),
-  lokasi: z.string().trim().min(2, 'Lokasi / TPS wajib diisi').max(500),
-  senin: z.boolean().default(false),
-  selasa: z.boolean().default(false),
-  rabu: z.boolean().default(false),
-  kamis: z.boolean().default(false),
-  jumat: z.boolean().default(false),
-  sabtu: z.boolean().default(false),
-  minggu: z.boolean().default(false),
-  keterangan: z.string().trim().max(100).optional().nullable(),
-});
-
 function normalizeJenisArmada(jenis: string): 'Arm Roll' | 'Dump Truck' {
   return jenis.toLowerCase().includes('arm') ? 'Arm Roll' : 'Dump Truck';
 }
@@ -799,7 +791,7 @@ function normalizeJenisArmada(jenis: string): 'Arm Roll' | 'Dump Truck' {
 export async function tambahJadwalAction(input: unknown) {
   try {
     const { user: admin } = await requireRole(['admin']);
-    const v = jadwalSchema.parse(input);
+    const v = tambahJadwalSchema.parse(input);
 
     const daysCount = [v.senin, v.selasa, v.rabu, v.kamis, v.jumat, v.sabtu, v.minggu].filter(
       Boolean
@@ -838,14 +830,14 @@ export async function tambahJadwalAction(input: unknown) {
 
     const { data, error } = await supabaseAdmin
       .from('jadwal_pengangkutan')
-      .insert({
+      .insert(v.lokasi.map((lokasi) => ({
         nomor_urut: nomorUrut,
         armada_id: armada.id,
         plat_nomor: armada.plat_nomor,
         jenis_armada: normalizeJenisArmada(armada.jenis),
         pengemudi: v.pengemudi.toUpperCase(),
         pengangkut: v.pengangkut || null,
-        lokasi: v.lokasi,
+        lokasi,
         jml_per_minggu: daysCount,
         senin: v.senin,
         selasa: v.selasa,
@@ -854,32 +846,38 @@ export async function tambahJadwalAction(input: unknown) {
         jumat: v.jumat,
         sabtu: v.sabtu,
         minggu: v.minggu,
-        keterangan: v.keterangan || null,
+        keterangan: v.keterangan,
+        sesi_2: v.sesi_2 ?? null,
         tahun: 2026,
-      })
-      .select()
-      .single();
+      })))
+      .select('id, plat_nomor, lokasi');
 
-    if (error || !data) {
+    if (error || !data?.length) {
       if (error?.code === '23505') {
-        return { success: false, error: 'Jadwal untuk armada dan lokasi ini sudah ada.' };
+        return {
+          success: false,
+          error: 'Salah satu TPS sudah memiliki jadwal untuk armada ini. Tidak ada jadwal yang ditambahkan.',
+        };
       }
-      return { success: false, error: 'Gagal menambahkan jadwal: ' + error?.message };
+      return { success: false, error: 'Gagal menambahkan jadwal: ' + (error?.message || 'Data tidak tersimpan.') };
     }
 
-    await supabaseAdmin.from('audit_log').insert({
+    const { error: auditError } = await supabaseAdmin.from('audit_log').insert(data.map((jadwal) => ({
       actor_id: admin.id,
       aksi: 'jadwal.buat',
       entitas: 'jadwal_pengangkutan',
-      entitas_id: data.id,
-      detail: { plat_nomor: data.plat_nomor, lokasi: data.lokasi },
-    });
+      entitas_id: jadwal.id,
+      detail: { plat_nomor: jadwal.plat_nomor, lokasi: jadwal.lokasi },
+    })));
+    if (auditError) {
+      console.error('Gagal mencatat audit penambahan jadwal:', auditError.message);
+    }
 
     revalidatePath('/admin');
     revalidatePath('/admin/armada');
     revalidatePath('/sopir');
     revalidatePath('/kabid/laporan');
-    return { success: true, message: `Jadwal ${data.lokasi} berhasil ditambahkan.` };
+    return { success: true, message: `Jadwal untuk ${data.length} TPS / lokasi berhasil ditambahkan.` };
   } catch (err: unknown) {
     if (err instanceof z.ZodError) {
       return { success: false, error: err.issues[0]?.message || 'Data jadwal tidak valid.' };
@@ -929,7 +927,8 @@ export async function ubahJadwalAction(id: string, input: unknown) {
         jumat: v.jumat,
         sabtu: v.sabtu,
         minggu: v.minggu,
-        keterangan: v.keterangan || null,
+        keterangan: v.keterangan,
+        sesi_2: v.sesi_2 ?? null,
       })
       .eq('id', validId)
       .select()

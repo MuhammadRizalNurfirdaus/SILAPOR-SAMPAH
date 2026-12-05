@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { DurasiPerjalanan } from './DurasiPerjalanan';
 import { PelacakGPS } from './PelacakGPS';
-import { formatWIB, getTodayJadwalColumnWib } from '@/lib/format/date';
+import { formatWIB, getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
+import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/bukti';
 
 export default async function PerjalananAktifPage() {
   const { user, profile } = await requireRole(['sopir']);
@@ -34,25 +35,33 @@ export default async function PerjalananAktifPage() {
   }
   const armada = trip.armada as unknown as JoinedArmada | null;
 
-  const today = getTodayJadwalColumnWib();
+  const now = new Date();
+  const today = getTodayJadwalColumnWib(now);
 
   // 2. Hitung foto bukti yang sudah diunggah & jadwal lokasi hari ini
   const [buktiRes, jadwalRes] = await Promise.all([
     supabase
       .from('bukti_pengangkutan')
-      .select('id, keterangan')
+      .select('id, lokasi_nama, keterangan')
       .eq('perjalanan_id', trip.id),
     supabase
       .from('jadwal_pengangkutan')
-      .select('id, lokasi, keterangan')
+      .select('id, lokasi, keterangan, sesi_2, pengemudi, armada_id, plat_nomor')
       .ilike('pengemudi', profile.nama_lengkap.trim())
       .eq(today.key, true)
+      .eq('tahun', Number(resolveTanggalFilter(undefined, now).slice(0, 4)))
       .order('lokasi', { ascending: true }),
   ]);
 
+  if (buktiRes.error || jadwalRes.error) {
+    throw new Error('Gagal memuat jadwal dan bukti pengangkutan. Silakan coba lagi.');
+  }
   const buktiList = buktiRes.data ?? [];
+  const buktiLokasi = new Set(buktiList.map((b) => normalisasiLokasi(lokasiBukti(b))));
   const jumlahBukti = buktiList.length;
-  const jadwalHariIni = jadwalRes.data ?? [];
+  const jadwalHariIni = jadwalUntukArmada(
+    jadwalRes.data ?? [], profile.nama_lengkap, trip.armada_id, armada?.plat_nomor ?? ''
+  );
 
   return (
     <div className="space-y-6">
@@ -117,17 +126,13 @@ export default async function PerjalananAktifPage() {
                 Lokasi Jadwal Hari {today.label} ({jadwalHariIni.length} titik)
               </span>
               <span className="text-xs font-semibold text-emerald-700">
-                {jadwalHariIni.filter((j) =>
-                  buktiList.some((b) => (b.keterangan || '').includes(`[Lokasi: ${j.lokasi}]`))
-                ).length}
+                {jadwalHariIni.filter((j) => buktiLokasi.has(normalisasiLokasi(j.lokasi))).length}
                 /{jadwalHariIni.length} Diunggah
               </span>
             </div>
             <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
               {jadwalHariIni.map((j, idx) => {
-                const done = buktiList.some((b) =>
-                  (b.keterangan || '').includes(`[Lokasi: ${j.lokasi}]`)
-                );
+                const done = buktiLokasi.has(normalisasiLokasi(j.lokasi));
                 return (
                   <li
                     key={j.id}
@@ -138,7 +143,9 @@ export default async function PerjalananAktifPage() {
                         {idx + 1}. {j.lokasi}
                       </p>
                       {j.keterangan && (
-                        <p className="text-[11px] text-amber-700">Ket: {j.keterangan}</p>
+                        <p className="text-[11px] text-amber-700">
+                          Sesi: {[j.keterangan, j.sesi_2].filter(Boolean).join(' / ')}
+                        </p>
                       )}
                     </div>
                     <Link

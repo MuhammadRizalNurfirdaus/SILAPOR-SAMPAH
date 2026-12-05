@@ -3,16 +3,25 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { detectImage } from '@/lib/image-check';
 import { deleteObject, uploadObject } from '@/lib/storage/idrive';
 import { getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
+import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/bukti';
 
 const MAX_FOTO_SIZE = 5 * 1024 * 1024; // 5 MB
+const unggahBuktiSchema = z.object({
+  perjalanan_id: z.string().uuid('ID perjalanan tidak valid'),
+  lokasi_nama: z.string().trim().min(2, 'Pilih TPS sesuai jadwal hari ini').max(500),
+  keterangan: z.string().trim().max(300, 'Catatan maksimal 300 karakter'),
+  lat: z.number().min(-90).max(90).nullable(),
+  lng: z.number().min(-180).max(180).nullable(),
+});
 
 export async function mulaiPerjalananAction(formData: FormData) {
-  const { user, profile } = await requireRole(['sopir']);
+  await requireRole(['sopir']);
   const armadaId = String(formData.get('armada_id') ?? '').trim();
 
   if (!armadaId) {
@@ -20,40 +29,6 @@ export async function mulaiPerjalananAction(formData: FormData) {
   }
 
   const supabase = await createClient();
-
-  // Cek apakah semua jadwal lokasi hari ini sudah diunggah bukti fotonya
-  const todayCol = getTodayJadwalColumnWib();
-  const todayDateWib = resolveTanggalFilter(undefined);
-  const startTodayIso = new Date(`${todayDateWib}T00:00:00+07:00`).toISOString();
-  const endTodayIso = new Date(`${todayDateWib}T23:59:59.999+07:00`).toISOString();
-
-  const [jadwalRes, buktiRes] = await Promise.all([
-    supabase
-      .from('jadwal_pengangkutan')
-      .select('lokasi')
-      .ilike('pengemudi', profile.nama_lengkap.trim())
-      .eq(todayCol.key, true),
-    supabase
-      .from('bukti_pengangkutan')
-      .select('keterangan')
-      .eq('sopir_id', user.id)
-      .gte('created_at', startTodayIso)
-      .lte('created_at', endTodayIso),
-  ]);
-
-  const jadwalHariIni = jadwalRes.data ?? [];
-  const buktiNotes = (buktiRes.data ?? []).map((b) => b.keterangan || '');
-  const semuaSelesai =
-    jadwalHariIni.length > 0 &&
-    jadwalHariIni.every((j) =>
-      buktiNotes.some((note) => note.includes(`[Lokasi: ${j.lokasi}]`))
-    );
-
-  if (semuaSelesai) {
-    return {
-      error: `Seluruh lokasi jadwal hari ${todayCol.label} sudah selesai diunggah buktinya. Tidak dapat memulai perjalanan baru hari ini.`,
-    };
-  }
 
   const { data: perjalananId, error } = await supabase.rpc('mulai_perjalanan', {
     p_armada_id: armadaId,
@@ -89,26 +64,20 @@ export async function akhiriPerjalananAction(formData: FormData) {
 }
 
 export async function unggahBuktiAction(formData: FormData) {
-  const { user } = await requireRole(['sopir']);
-  const perjalananId = String(formData.get('perjalanan_id') ?? '').trim();
-  const keterangan = String(formData.get('keterangan') ?? '').trim();
-  const lokasiNama = String(formData.get('lokasi_nama') ?? '').trim();
-  const tpsId = String(formData.get('tps_id') ?? '').trim();
+  const { user, profile } = await requireRole(['sopir']);
   const stayOnPage = String(formData.get('stay_on_page') ?? '') === '1';
   const latStr = formData.get('lat');
   const lngStr = formData.get('lng');
-  const lat = latStr ? parseFloat(String(latStr)) : null;
-  const lng = lngStr ? parseFloat(String(lngStr)) : null;
-
+  const parsed = unggahBuktiSchema.safeParse({
+    perjalanan_id: String(formData.get('perjalanan_id') ?? '').trim(),
+    lokasi_nama: String(formData.get('lokasi_nama') ?? ''),
+    keterangan: String(formData.get('keterangan') ?? ''),
+    lat: latStr ? Number(latStr) : null,
+    lng: lngStr ? Number(lngStr) : null,
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message || 'Data bukti tidak valid' };
+  const { perjalanan_id: perjalananId, lokasi_nama: lokasiNama, keterangan, lat, lng } = parsed.data;
   const foto = formData.get('foto');
-
-  if (!perjalananId) {
-    return { error: 'ID perjalanan tidak valid' };
-  }
-
-  if (!lokasiNama && !tpsId) {
-    return { error: 'Silakan pilih lokasi atau TPS pengangkutan' };
-  }
 
   if (!(foto instanceof File) || foto.size === 0) {
     return { error: 'Foto bukti wajib dilampirkan' };
@@ -128,6 +97,49 @@ export async function unggahBuktiAction(formData: FormData) {
 
   const supabase = await createClient();
 
+  const { data: trip, error: tripError } = await supabase
+    .from('perjalanan')
+    .select('armada_id, armada:armada_id(plat_nomor)')
+    .eq('id', perjalananId)
+    .eq('sopir_id', user.id)
+    .eq('status', 'berjalan')
+    .maybeSingle();
+  if (tripError) return { error: 'Gagal memeriksa perjalanan. Silakan coba lagi.' };
+  if (!trip) return { error: 'Perjalanan tidak aktif atau bukan milik Anda.' };
+
+  const now = new Date();
+  const today = getTodayJadwalColumnWib(now);
+  const tahun = Number(resolveTanggalFilter(undefined, now).slice(0, 4));
+  const [jadwalRes, buktiRes] = await Promise.all([
+    supabase.from('jadwal_pengangkutan')
+      .select('lokasi, pengemudi, armada_id, plat_nomor')
+      .ilike('pengemudi', profile.nama_lengkap.trim())
+      .eq(today.key, true)
+      .eq('tahun', tahun),
+    supabase.from('bukti_pengangkutan')
+      .select('lokasi_nama, keterangan')
+      .eq('perjalanan_id', perjalananId),
+  ]);
+  if (jadwalRes.error || buktiRes.error) {
+    return { error: 'Gagal memeriksa jadwal dan bukti. Silakan coba lagi.' };
+  }
+  const armada = trip.armada as unknown as { plat_nomor: string } | null;
+  const jadwal = jadwalUntukArmada(
+    jadwalRes.data ?? [], profile.nama_lengkap, trip.armada_id, armada?.plat_nomor ?? ''
+  ).find((item) => normalisasiLokasi(item.lokasi) === normalisasiLokasi(lokasiNama));
+  if (!jadwal) return { error: 'TPS tidak termasuk jadwal sopir dan armada hari ini.' };
+  const lokasiTerpilih = jadwal.lokasi.trim();
+  if ((buktiRes.data ?? []).some((bukti) =>
+    normalisasiLokasi(lokasiBukti(bukti)) === normalisasiLokasi(lokasiTerpilih))) {
+    return { error: 'Bukti TPS ini sudah diunggah. Setiap TPS hanya boleh satu foto per perjalanan.' };
+  }
+
+  const { data: tpsList, error: tpsError } = await supabase.from('tps')
+    .select('id, nama').eq('is_active', true).ilike('nama', lokasiTerpilih);
+  if (tpsError) return { error: 'Gagal memeriksa data TPS. Silakan coba lagi.' };
+  const tpsCocok = (tpsList ?? []).filter((tps) =>
+    normalisasiLokasi(tps.nama) === normalisasiLokasi(lokasiTerpilih));
+
   // Storage path: {sopir_id}/{perjalanan_id}/{uuid}.{ext}
   const filePath = `${user.id}/${perjalananId}/${randomUUID()}.${ext}`;
 
@@ -143,18 +155,17 @@ export async function unggahBuktiAction(formData: FormData) {
     return { error: 'Gagal mengunggah foto bukti ke server' };
   }
 
-  // Simpan nama lokasi di kolom keterangan agar kompatibel meski kolom tps_id belum ada di schema cache
-  const fullKeterangan = lokasiNama
-    ? keterangan
-      ? `[Lokasi: ${lokasiNama}] ${keterangan}`
-      : `[Lokasi: ${lokasiNama}]`
-    : keterangan || null;
+  // Pertahankan format lama jika muat; lokasi lengkap selalu disimpan terpisah.
+  const legacyKeterangan = `[Lokasi: ${lokasiTerpilih}]${keterangan ? ` ${keterangan}` : ''}`;
+  const fullKeterangan = legacyKeterangan.length <= 300 ? legacyKeterangan : keterangan || null;
 
   // Insert ke database tabel bukti_pengangkutan
   const { error: insertError } = await supabase.from('bukti_pengangkutan').insert({
     perjalanan_id: perjalananId,
     sopir_id: user.id,
     foto_path: filePath,
+    lokasi_nama: lokasiTerpilih,
+    tps_id: tpsCocok.length === 1 ? tpsCocok[0].id : null,
     keterangan: fullKeterangan,
     lat,
     lng,
@@ -168,14 +179,19 @@ export async function unggahBuktiAction(formData: FormData) {
     } catch (rollbackError) {
       console.error('IDrive e2 rollback error:', rollbackError);
     }
-    return { error: insertError.message || 'Gagal mencatat bukti ke database' };
+    if (insertError.code === '23505') {
+      return { error: 'Bukti TPS ini sudah diunggah. Setiap TPS hanya boleh satu foto per perjalanan.' };
+    }
+    if (insertError.code === '23514') return { error: insertError.message };
+    return { error: 'Gagal mencatat bukti ke database. Silakan coba lagi.' };
   }
 
+  revalidatePath('/sopir');
   revalidatePath('/sopir/perjalanan');
   revalidatePath('/sopir/perjalanan/bukti');
 
   if (stayOnPage) {
-    return { success: true, lokasi: lokasiNama };
+    return { success: true, lokasi: lokasiTerpilih };
   }
 
   redirect('/sopir/perjalanan');

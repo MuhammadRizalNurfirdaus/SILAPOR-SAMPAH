@@ -138,11 +138,16 @@ TURNSTILE_SECRET_KEY=
 # string acak panjang untuk menghash IP
 IP_HASH_SALT=
 # SERVER ONLY — S3-compatible private object storage
-IDRIVE_S3_ENDPOINT=https://<idrive-s3-endpoint>
-IDRIVE_S3_REGION=<idrive-region>
+IDRIVE_S3_ENDPOINT=https://s3.ap-southeast-1.idrivee2.com
+IDRIVE_S3_REGION=ap-southeast-1
+IDRIVE_S3_BUCKET=<nama-bucket-fisik>
 IDRIVE_S3_ACCESS_KEY_ID=<private-access-key-id>
 IDRIVE_S3_SECRET_ACCESS_KEY=<private-secret-access-key>
 ```
+
+`IDRIVE_S3_BUCKET` adalah satu bucket privat fisik. Aplikasi menyimpan tiga area
+logis sebagai prefix di dalamnya: `aduan-foto/`, `bukti-pengangkutan/`, dan
+`laporan-operasional/`. Jangan memakai awalan `NEXT_PUBLIC_` untuk variabel IDrive.
 
 Kunci uji Turnstile saat pengembangan: site key `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA` (selalu lolos).
 

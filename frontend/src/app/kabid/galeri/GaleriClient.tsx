@@ -68,7 +68,8 @@ export function GaleriClient({
 }: GaleriClientProps) {
   const router = useRouter();
 
-  const [items, setItems] = useState<BuktiItem[]>(initialItems);
+  const [itemOverrides, setItemOverrides] = useState<Record<string, Partial<BuktiItem>>>({});
+  const items = initialItems.map((item) => ({ ...item, ...itemOverrides[item.id] }));
   const [tanggal, setTanggal] = useState(initialFilters.tanggal || '');
   const [armadaId, setArmadaId] = useState(initialFilters.armadaId || '');
   const [sopirId, setSopirId] = useState(initialFilters.sopirId || '');
@@ -83,10 +84,6 @@ export function GaleriClient({
     null
   );
   const touchStartX = useRef<number | null>(null);
-
-  useEffect(() => {
-    setItems(initialItems);
-  }, [initialItems]);
 
   const openPreview = (idx: number) => {
     setSelectedIndex(idx);
@@ -183,18 +180,14 @@ export function GaleriClient({
         return;
       }
 
-      setItems((prev) =>
-        prev.map((it) =>
-          it.id === selectedItem.id
-            ? {
-                ...it,
-                status_validasi: statusBaru,
-                catatan_validasi: catatanValidasi.trim() || null,
-                diverifikasi_at: new Date().toISOString(),
-              }
-            : it
-        )
-      );
+      setItemOverrides((prev) => ({
+        ...prev,
+        [selectedItem.id]: {
+          status_validasi: statusBaru,
+          catatan_validasi: catatanValidasi.trim() || null,
+          diverifikasi_at: new Date().toISOString(),
+        },
+      }));
       setValidasiMsg({ type: 'ok', text: res.message || 'Status validasi diperbarui.' });
       router.refresh();
     } catch {

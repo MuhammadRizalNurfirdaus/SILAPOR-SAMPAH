@@ -85,13 +85,16 @@ isOneToOne: false
                   ]
                 },"bukti_pengangkutan": {
                   Row: {
+                    "lokasi_nama": string | null
                     "catatan_validasi": string | null,"created_at": string,"diverifikasi_at": string | null,"diverifikasi_oleh": string | null,"foto_path": string,"id": string,"keterangan": string | null,"lat": number | null,"lng": number | null,"perjalanan_id": string,"sopir_id": string,"status_validasi": string,"tps_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
+                    "lokasi_nama"?: string | null
                     "catatan_validasi"?: string | null,"created_at"?: string,"diverifikasi_at"?: string | null,"diverifikasi_oleh"?: string | null,"foto_path": string,"id"?: string,"keterangan"?: string | null,"lat"?: number | null,"lng"?: number | null,"perjalanan_id": string,"sopir_id": string,"status_validasi"?: string,"tps_id"?: string | null
                   }
                   Update: {
+                    "lokasi_nama"?: string | null
                     "catatan_validasi"?: string | null,"created_at"?: string,"diverifikasi_at"?: string | null,"diverifikasi_oleh"?: string | null,"foto_path"?: string,"id"?: string,"keterangan"?: string | null,"lat"?: number | null,"lng"?: number | null,"perjalanan_id"?: string,"sopir_id"?: string,"status_validasi"?: string,"tps_id"?: string | null
                   }
                   Relationships: [
@@ -112,12 +115,15 @@ isOneToOne: false
                 },"jadwal_pengangkutan": {
                   Row: {
                     "armada_id": string | null,"created_at": string,"id": string,"jenis_armada": string,"jml_per_minggu": number,"jumat": boolean,"kamis": boolean,"keterangan": string | null,"lokasi": string,"minggu": boolean,"nomor_urut": number,"pengangkut": string | null,"pengemudi": string,"plat_nomor": string,"rabu": boolean,"sabtu": boolean,"selasa": boolean,"senin": boolean,"tahun": number,"updated_at": string
+                    "sesi_2": string | null
                   }
                   Insert: {
                     "armada_id"?: string | null,"created_at"?: string,"id"?: string,"jenis_armada": string,"jml_per_minggu"?: number,"jumat"?: boolean,"kamis"?: boolean,"keterangan"?: string | null,"lokasi": string,"minggu"?: boolean,"nomor_urut": number,"pengangkut"?: string | null,"pengemudi": string,"plat_nomor": string,"rabu"?: boolean,"sabtu"?: boolean,"selasa"?: boolean,"senin"?: boolean,"tahun"?: number,"updated_at"?: string
+                    "sesi_2"?: string | null
                   }
                   Update: {
                     "armada_id"?: string | null,"created_at"?: string,"id"?: string,"jenis_armada"?: string,"jml_per_minggu"?: number,"jumat"?: boolean,"kamis"?: boolean,"keterangan"?: string | null,"lokasi"?: string,"minggu"?: boolean,"nomor_urut"?: number,"pengangkut"?: string | null,"pengemudi"?: string,"plat_nomor"?: string,"rabu"?: boolean,"sabtu"?: boolean,"selasa"?: boolean,"senin"?: boolean,"tahun"?: number,"updated_at"?: string
+                    "sesi_2"?: string | null
                   }
                   Relationships: [
                     {

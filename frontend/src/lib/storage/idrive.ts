@@ -17,7 +17,8 @@ export const STORAGE_BUCKETS = [
 
 export type StorageBucket = (typeof STORAGE_BUCKETS)[number];
 
-const MAX_SIGNED_URL_SECONDS = 7 * 24 * 60 * 60;
+// Foto bersifat privat dan hanya dibutuhkan sebentar oleh petugas.
+const MAX_SIGNED_URL_SECONDS = 5 * 60;
 
 function requiredSetting(env: Record<string, string | undefined>, name: string) {
   const value = env[name]?.trim();
@@ -52,6 +53,8 @@ export function createIdriveClient(env: Record<string, string | undefined> = pro
     endpoint: endpointUrl.toString().replace(/\/$/, ''),
     region,
     forcePathStyle: true,
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
     credentials: { accessKeyId, secretAccessKey },
   });
 }

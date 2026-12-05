@@ -33,8 +33,6 @@ interface FormMulaiPerjalananProps {
   armadaList: ArmadaOption[];
   assignedArmada?: ArmadaOption | null;
   jadwalList?: JadwalItem[];
-  uploadedNotesToday?: string[];
-  semuaSelesaiHariIni?: boolean;
 }
 
 function getTodayKeyWib(): { key: keyof JadwalItem; label: string } {
@@ -64,8 +62,6 @@ export function FormMulaiPerjalanan({
   armadaList,
   assignedArmada = null,
   jadwalList = [],
-  uploadedNotesToday = [],
-  semuaSelesaiHariIni = false,
 }: FormMulaiPerjalananProps) {
   const [selectedId, setSelectedId] = useState(
     assignedArmada?.id ?? armadaList[0]?.id ?? ''
@@ -163,11 +159,6 @@ export function FormMulaiPerjalanan({
               <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white max-h-64 overflow-y-auto">
                 {jadwalList.map((j, idx) => {
                   const isToday = Boolean(j[today.key]);
-                  const doneToday =
-                    isToday &&
-                    uploadedNotesToday.some((note) =>
-                      note.includes(`[Lokasi: ${j.lokasi}]`)
-                    );
                   return (
                     <li
                       key={j.id}
@@ -187,18 +178,12 @@ export function FormMulaiPerjalanan({
                       </div>
                       <span
                         className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                          doneToday
-                            ? 'bg-emerald-700 text-white'
-                            : isToday
+                          isToday
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-gray-100 text-gray-500'
                         }`}
                       >
-                        {doneToday
-                          ? 'Selesai ✓'
-                          : isToday
-                          ? `Jadwal ${today.label}`
-                          : `${j.jml_per_minggu}x/mgg`}
+                        {isToday ? `Jadwal ${today.label}` : `${j.jml_per_minggu}x/mgg`}
                       </span>
                     </li>
                   );
@@ -207,26 +192,16 @@ export function FormMulaiPerjalanan({
             </div>
           )}
 
-          {semuaSelesaiHariIni && (
-            <Alert type="success" title={`Tugas Hari ${today.label} Selesai`}>
-              Seluruh lokasi jadwal hari {today.label} sudah diunggah bukti fotonya. Anda tidak dapat memulai perjalanan baru hari ini.
-            </Alert>
-          )}
-
           <div className="pt-2">
             <Button
               type="submit"
               fullWidth
               size="lg"
               isLoading={isPending}
-              disabled={assignedArmada.status === 'perawatan' || semuaSelesaiHariIni || isPending}
+              disabled={assignedArmada.status === 'perawatan' || isPending}
               className="min-h-[56px] text-base font-bold shadow-md"
             >
-              {semuaSelesaiHariIni
-                ? `Seluruh Tugas Hari ${today.label} Selesai`
-                : isPending
-                ? 'Menyiapkan Perjalanan...'
-                : 'Mulai Perjalanan Armada'}
+              {isPending ? 'Menyiapkan Perjalanan...' : 'Mulai Perjalanan Armada'}
             </Button>
           </div>
         </>

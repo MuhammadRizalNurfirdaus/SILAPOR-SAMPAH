@@ -1,0 +1,30 @@
+export function normalisasiLokasi(lokasi: string): string {
+  return lokasi.trim().toLowerCase();
+}
+
+export function lokasiBukti(bukti: {
+  lokasi_nama?: string | null;
+  keterangan?: string | null;
+}): string {
+  return bukti.lokasi_nama?.trim() ||
+    bukti.keterangan?.match(/^\[Lokasi: ([^\]]+)\]/)?.[1]?.trim() || '';
+}
+
+export function jadwalUntukArmada<T extends {
+  lokasi: string;
+  pengemudi: string;
+  armada_id: string | null;
+  plat_nomor: string;
+}>(jadwal: T[], namaSopir: string, armadaId: string, platNomor: string): T[] {
+  const lokasiTerpilih = new Set<string>();
+  return jadwal.filter((item) => {
+    const lokasi = normalisasiLokasi(item.lokasi);
+    const sesuaiArmada = item.armada_id
+      ? item.armada_id === armadaId
+      : item.plat_nomor.trim().toUpperCase() === platNomor.trim().toUpperCase();
+    if (!sesuaiArmada || normalisasiLokasi(item.pengemudi) !== normalisasiLokasi(namaSopir) ||
+      !lokasi || lokasiTerpilih.has(lokasi)) return false;
+    lokasiTerpilih.add(lokasi);
+    return true;
+  });
+}

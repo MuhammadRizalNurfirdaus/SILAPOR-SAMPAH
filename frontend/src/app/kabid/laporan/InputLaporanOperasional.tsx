@@ -531,7 +531,8 @@ export function InputLaporanOperasional({
                 value={lokasi}
                 onChange={(val) => {
                   setLokasi(val);
-                  if (selectedBukti && val !== SEMUA_LOKASI && !cocokLokasi(selectedBukti, val)) {
+                  const picked = buktiTersedia.find((b) => b.id === selectedBuktiId);
+                  if (picked && val !== SEMUA_LOKASI && !cocokLokasi(picked, val)) {
                     setSelectedBuktiId('');
                   }
                 }}

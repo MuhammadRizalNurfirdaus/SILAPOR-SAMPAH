@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/Card';
-import { getTodayJadwalColumnWib } from '@/lib/format/date';
+import { getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
 import { createSignedObjectUrl } from '@/lib/storage/idrive';
+import { jadwalUntukArmada } from '@/lib/sopir/bukti';
 import { FormUnggahBukti } from './FormUnggahBukti';
 
 export default async function UnggahBuktiPage({
@@ -17,13 +18,14 @@ export default async function UnggahBuktiPage({
   const resolvedParams = await searchParams;
 
   // Pastikan sopir sedang memiliki perjalanan aktif
-  const { data: trip } = await supabase
+  const { data: trip, error: tripError } = await supabase
     .from('perjalanan')
-    .select('id, armada:armada_id(plat_nomor)')
+    .select('id, armada_id, armada:armada_id(plat_nomor)')
     .eq('sopir_id', user.id)
     .eq('status', 'berjalan')
     .maybeSingle();
 
+  if (tripError) throw new Error('Gagal memuat perjalanan aktif. Silakan coba lagi.');
   if (!trip) {
     redirect('/sopir');
   }
@@ -32,27 +34,31 @@ export default async function UnggahBuktiPage({
     plat_nomor: string;
   }
   const armada = trip.armada as unknown as JoinedArmada | null;
-  const today = getTodayJadwalColumnWib();
+  const now = new Date();
+  const today = getTodayJadwalColumnWib(now);
+  const tahun = Number(resolveTanggalFilter(undefined, now).slice(0, 4));
 
-  const [tpsRes, jadwalRes, buktiRes] = await Promise.all([
-    supabase
-      .from('tps')
-      .select('id, nama, kecamatan')
-      .eq('is_active', true)
-      .order('kecamatan', { ascending: true })
-      .order('nama', { ascending: true }),
+  const [jadwalRes, buktiRes] = await Promise.all([
     supabase
       .from('jadwal_pengangkutan')
-      .select('id, lokasi, keterangan')
+      .select('id, lokasi, keterangan, sesi_2, pengemudi, armada_id, plat_nomor')
       .ilike('pengemudi', profile.nama_lengkap.trim())
       .eq(today.key, true)
+      .eq('tahun', tahun)
       .order('lokasi', { ascending: true }),
     supabase
       .from('bukti_pengangkutan')
-      .select('id, keterangan, foto_path, created_at')
+      .select('id, lokasi_nama, keterangan, foto_path, created_at')
       .eq('perjalanan_id', trip.id)
       .order('created_at', { ascending: false }),
   ]);
+
+  if (jadwalRes.error || buktiRes.error) {
+    throw new Error('Gagal memuat jadwal dan bukti pengangkutan. Silakan coba lagi.');
+  }
+  const jadwalHariIni = jadwalUntukArmada(
+    jadwalRes.data ?? [], profile.nama_lengkap, trip.armada_id, armada?.plat_nomor ?? ''
+  ).map(({ id, lokasi, keterangan, sesi_2 }) => ({ id, lokasi, keterangan, sesi_2 }));
 
   const uploadedBuktiList = await Promise.all(
     (buktiRes.data ?? []).map(async (b) => {
@@ -64,6 +70,7 @@ export default async function UnggahBuktiPage({
       }
       return {
         id: b.id,
+        lokasiNama: b.lokasi_nama,
         keterangan: b.keterangan || '',
         signedUrl,
         createdAt: b.created_at,
@@ -99,8 +106,7 @@ export default async function UnggahBuktiPage({
       <Card className="p-6 sm:p-8 shadow-sm border-gray-200">
         <FormUnggahBukti
           perjalananId={trip.id}
-          tpsList={tpsRes.data ?? []}
-          jadwalHariIni={jadwalRes.data ?? []}
+          jadwalHariIni={jadwalHariIni}
           uploadedBuktiList={uploadedBuktiList}
           todayLabel={today.label}
           initialLokasi={resolvedParams.lokasi}

@@ -20,6 +20,12 @@ export function Dialog({
   className = "",
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const onCloseRef = useRef(onClose);
+  const backdropClickRef = useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -35,7 +41,7 @@ export function Dialog({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -47,16 +53,17 @@ export function Dialog({
         dialog.close();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   // Jika tidak terbuka, jangan render apapun di DOM (cegah intercept click & tumpukan modal)
   if (!isOpen) return null;
 
-  // Handle backdrop click
+  // Tutup hanya jika pointer ditekan dan dilepas pada backdrop.
   const handleBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
-    if (e.target === dialogRef.current) {
-      onClose();
-    }
+    const shouldClose = e.target === e.currentTarget && backdropClickRef.current;
+    backdropClickRef.current = false;
+
+    if (shouldClose) onCloseRef.current();
   };
 
   return (
@@ -64,7 +71,13 @@ export function Dialog({
       ref={dialogRef}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
+      }}
+      onPointerDownCapture={(e) => {
+        backdropClickRef.current = e.target === e.currentTarget;
+      }}
+      onPointerUpCapture={(e) => {
+        backdropClickRef.current = backdropClickRef.current && e.target === e.currentTarget;
       }}
       onClick={handleBackdropClick}
       className={`

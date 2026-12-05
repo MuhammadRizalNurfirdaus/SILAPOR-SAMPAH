@@ -116,9 +116,9 @@ test('rejects non-HTTPS storage endpoints', () => {
   );
 });
 
-test('rejects signed URL lifetimes outside one to seven days', async () => {
+test('rejects signed URL lifetimes outside one to five minutes', async () => {
   const { storage } = createTestStorage();
 
   await assert.rejects(storage.createSignedObjectUrl('aduan-foto', 'photo.jpg', 0), /expiry/i);
-  await assert.rejects(storage.createSignedObjectUrl('aduan-foto', 'photo.jpg', 604801), /expiry/i);
+  await assert.rejects(storage.createSignedObjectUrl('aduan-foto', 'photo.jpg', 301), /expiry/i);
 });

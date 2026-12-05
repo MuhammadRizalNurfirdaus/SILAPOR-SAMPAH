@@ -113,6 +113,12 @@ export function SearchableSelect({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (filtered.length === 1) selectValue(filtered[0].value);
+                }
+              }}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
               autoFocus
