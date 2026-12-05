@@ -1,16 +1,7 @@
-'use client';
-
-import { useState, useTransition } from 'react';
 import type { Json } from '@/types/database.types';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
-import { Dialog } from '@/components/ui/Dialog';
-import {
-  jalankanRetensiAction,
-  bersihkanLogRetensiAction,
-} from '@/app/admin/actions';
 
 interface RetensiClientProps {
   initialStats: {
@@ -25,48 +16,14 @@ interface RetensiClientProps {
     detail: Json;
     created_at: string;
   }>;
+  initialLoadError?: string | null;
 }
 
 export default function RetensiClient({
   initialStats,
   initialLogs,
+  initialLoadError = null,
 }: RetensiClientProps) {
-  const [tahun, setTahun] = useState<number>(2);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const [notification, setNotification] = useState<{
-    type: 'success' | 'error' | 'info';
-    message: string;
-  } | null>(null);
-
-  const handleEksekusi = () => {
-    setShowConfirm(false);
-    startTransition(async () => {
-      const res = await jalankanRetensiAction(tahun);
-      if (res.success) {
-        setNotification({
-          type: 'success',
-          message: res.message || 'Pembersihan data UU PDP berhasil dijalankan.',
-        });
-      } else {
-        setNotification({
-          type: 'error',
-          message: res.error || 'Gagal menjalankan pembersihan data.',
-        });
-      }
-    });
-  };
-
-  const handleBersihkanLog = () => {
-    startTransition(async () => {
-      const res = await bersihkanLogRetensiAction();
-      setNotification({
-        type: res.success ? 'success' : 'error',
-        message: res.message || res.error || 'Riwayat log dibersihkan.',
-      });
-    });
-  };
-
   return (
     <div className="space-y-6">
       {/* Header Halaman */}
@@ -87,13 +44,9 @@ export default function RetensiClient({
         </div>
       </div>
 
-      {/* Banner Feedback / Notifikasi */}
-      {notification && (
-        <Alert
-          type={notification.type}
-          title={notification.type === 'success' ? 'Berhasil' : 'Informasi'}
-        >
-          {notification.message}
+      {initialLoadError && (
+        <Alert type="error" title="Gagal memuat data retensi">
+          {initialLoadError}
         </Alert>
       )}
 
@@ -169,85 +122,29 @@ export default function RetensiClient({
         <Card className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs sm:text-sm font-medium text-gray-500">
-              Pembersihan Otomatis
+              Status Retensi
             </span>
-            <Badge status="beroperasi" size="sm">
-              Aktif
+            <Badge status="warning" size="sm">
+              Ditunda
             </Badge>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-lg sm:text-xl font-bold text-gray-900">
-              09:00 WIB
+              Menunggu keputusan
             </span>
-            <span className="text-xs text-gray-500">Setiap Hari</span>
           </div>
           <p className="mt-1 text-[11px] text-gray-500">
-            Berjalan otomatis untuk aduan &gt; 2 tahun
+            Tidak ada aduan yang akan diubah atau dihapus.
           </p>
         </Card>
       </div>
 
-      {/* Panel Pembersihan Terpadu (Otomatis & Manual) */}
+      {/* Retensi ditahan sampai ada kebijakan resmi */}
       <Card className="p-4 sm:p-6 border border-gray-200">
-        <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-2">
-          Pembersihan &amp; Penghapusan Data Lama
-        </h2>
-        <p className="text-xs sm:text-sm text-gray-600 mb-4 leading-relaxed">
-          Sistem otomatis membersihkan data setiap hari pukul <strong>09:00 WIB</strong>. Admin
-          juga dapat menjalankannya secara langsung untuk menyamarkan identitas sekaligus menghapus
-          arsip aduan lama beserta fotonya agar database tidak menumpuk.
-        </p>
-
-        <div className="bg-blue-50/60 border border-blue-200/80 rounded-xl p-3.5 sm:p-4 mb-5 text-xs sm:text-sm text-blue-900 space-y-2">
-          <div className="font-semibold flex items-center gap-1.5 text-primary">
-            <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>Yang dilakukan secara otomatis:</span>
-          </div>
-          <ul className="list-disc pl-5 space-y-1 text-xs text-blue-800">
-            <li>
-              <strong>Hapus Permanen Data &amp; Foto Aduan Lama</strong>: Seluruh data aduan
-              berstatus <strong>selesai</strong> atau <strong>ditolak</strong> (termasuk identitas
-              pelapor, catatan respon, dan file foto di storage) yang melewati batas usia dihapus
-              permanen agar tidak menumpuk dan tetap patuh UU PDP.
-            </li>
-          </ul>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="sm:w-64">
-            <label
-              htmlFor="ambang-tahun"
-              className="block text-xs font-medium text-gray-700 mb-1"
-            >
-              Batas Usia Aduan
-            </label>
-            <select
-              id="ambang-tahun"
-              value={tahun}
-              onChange={(e) => setTahun(Number(e.target.value))}
-              disabled={isPending}
-              className="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary min-h-[44px]"
-            >
-              <option value={2}>2 Tahun (Standar UU PDP No. 27/2022)</option>
-              <option value={1}>1 Tahun (Pembersihan Lebih Cepat)</option>
-              <option value={3}>3 Tahun (Simpan Lebih Lama)</option>
-            </select>
-          </div>
-
-          <div className="sm:self-end">
-            <Button
-              type="button"
-              variant="primary"
-              disabled={isPending}
-              onClick={() => setShowConfirm(true)}
-              className="w-full sm:w-auto min-h-[44px]"
-            >
-              {isPending ? 'Memproses...' : 'Jalankan Pembersihan Sekarang'}
-            </Button>
-          </div>
-        </div>
+        <Alert type="info" title="Pembersihan retensi dinonaktifkan sementara">
+          Sesuai PRD, kebijakan penyimpanan aduan masih menunggu keputusan DLH. Data aduan, foto,
+          respon, dan riwayat audit dipertahankan sampai kebijakan ditetapkan.
+        </Alert>
       </Card>
 
       {/* Riwayat Audit Retensi */}
@@ -261,22 +158,7 @@ export default function RetensiClient({
               Catatan kapan pembersihan identitas pelapor terakhir kali dijalankan
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            {initialLogs.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isPending}
-                onClick={handleBersihkanLog}
-              >
-                Bersihkan Riwayat
-              </Button>
-            )}
-            <Badge status="info" size="sm">
-              Tercatat Sistem
-            </Badge>
-          </div>
+          <Badge status="info" size="sm">Riwayat dipertahankan</Badge>
         </div>
 
         {initialLogs.length === 0 ? (
@@ -347,39 +229,6 @@ export default function RetensiClient({
         )}
       </Card>
 
-      {/* Dialog Konfirmasi Eksekusi */}
-      <Dialog
-        isOpen={showConfirm}
-        onClose={() => setShowConfirm(false)}
-        title="Konfirmasi Pembersihan Data Lama (UU PDP)"
-        description="Tindakan ini akan menghapus permanen seluruh aduan berstatus selesai atau ditolak beserta identitas pelapor, riwayat respon, dan file fotonya yang berusia lebih dari batas yang dipilih."
-      >
-        <div className="space-y-4 pt-2">
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900">
-            <strong>Batas Usia:</strong> Aduan selesai/ditolak yang lebih lama dari{' '}
-            <strong>{tahun} tahun lalu</strong> akan dihapus permanen beserta fotonya.
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setShowConfirm(false)}
-              className="min-h-[44px]"
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={handleEksekusi}
-              className="min-h-[44px]"
-            >
-              Ya, Jalankan Sekarang
-            </Button>
-          </div>
-        </div>
-      </Dialog>
     </div>
   );
 }

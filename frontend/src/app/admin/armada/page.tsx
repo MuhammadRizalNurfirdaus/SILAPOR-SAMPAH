@@ -21,6 +21,11 @@ export default async function AdminArmadaPage() {
     supabase.from('tps').select('nama, kecamatan').eq('is_active', true).order('nama'),
   ]);
 
+  if (armadaRes.error) console.error('Gagal memuat armada:', armadaRes.error.message);
+  if (profilesRes.error) console.error('Gagal memuat pengguna:', profilesRes.error.message);
+  if (jadwalRes.error) console.error('Gagal memuat jadwal pengangkutan:', jadwalRes.error.message);
+  if (tpsRes.error) console.error('Gagal memuat pilihan TPS:', tpsRes.error.message);
+
   const armadaItems = (armadaRes.data || []) as ArmadaItem[];
   const profileItems = (profilesRes.data || []) as ProfileItem[];
   const jadwalItems = (jadwalRes.data || []) as JadwalItem[];
@@ -34,6 +39,10 @@ export default async function AdminArmadaPage() {
       initialArmada={armadaItems}
       initialUsers={profileItems}
       initialJadwal={jadwalItems}
+      jadwalLoadError={jadwalRes.error ? 'Jadwal gagal dimuat. Periksa koneksi atau skema database, lalu muat ulang halaman.' : null}
+      armadaLoadError={armadaRes.error ? 'Data armada gagal dimuat. Muat ulang halaman setelah koneksi database pulih.' : null}
+      usersLoadError={profilesRes.error ? 'Data pengguna gagal dimuat. Muat ulang halaman setelah koneksi database pulih.' : null}
+      tpsOptionsLoadError={tpsRes.error ? 'Pilihan TPS gagal dimuat.' : null}
       tpsOptions={tpsOptions}
       currentAdminId={user.id}
       initialTab="armada"

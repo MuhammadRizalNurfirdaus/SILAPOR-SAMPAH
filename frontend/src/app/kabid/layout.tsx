@@ -48,9 +48,10 @@ export default async function KabidLayout({
             {profile.role === 'admin' && (
               <Link
                 href="/admin/armada"
-                className="hidden sm:flex text-xs font-semibold text-gray-700 hover:text-primary hover:bg-gray-100 px-3 py-1.5 rounded-lg border border-gray-300 min-h-[38px] items-center transition-colors"
+                className="flex text-[11px] sm:text-xs font-semibold text-gray-700 hover:text-primary hover:bg-gray-100 px-2 sm:px-3 py-1.5 rounded-lg border border-gray-300 min-h-[36px] sm:min-h-[38px] items-center transition-colors"
               >
-                Panel Admin
+                <span className="sm:hidden">Admin</span>
+                <span className="hidden sm:inline">Panel Admin</span>
               </Link>
             )}
             <Link

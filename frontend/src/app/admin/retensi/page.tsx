@@ -45,10 +45,22 @@ export default async function AdminRetensiPage() {
   };
 
   const auditLogs = auditRes.data ?? [];
+  const loadError = [selesaiRes.error, sudahAnonimRes.error, perluAnonimRes.error, auditRes.error].some(Boolean)
+    ? 'Sebagian data retensi tidak dapat dimuat. Muat ulang halaman setelah koneksi database pulih.'
+    : null;
+
+  if (loadError) {
+    console.error('Gagal memuat sebagian data retensi:', {
+      selesai: selesaiRes.error?.message,
+      sudahAnonim: sudahAnonimRes.error?.message,
+      perluAnonim: perluAnonimRes.error?.message,
+      audit: auditRes.error?.message,
+    });
+  }
 
   return (
     <div className="space-y-6">
-      <RetensiClient initialStats={stats} initialLogs={auditLogs} />
+      <RetensiClient initialStats={stats} initialLogs={auditLogs} initialLoadError={loadError} />
     </div>
   );
 }

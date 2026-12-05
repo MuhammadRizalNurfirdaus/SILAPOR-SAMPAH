@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { GaleriClient, BuktiItem } from './GaleriClient';
 import { resolveTanggalFilter } from '@/lib/format/date';
+import { keteranganDenganLokasi } from '@/lib/sopir/bukti';
 
 export const metadata: Metadata = {
   title: 'Galeri Bukti Pengangkutan | SILAPOR SAMPAH DLH Kuningan',
@@ -147,9 +148,7 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
         foto_path: row.foto_path,
         signed_url: signedUrl,
         created_at: row.created_at,
-        keterangan: row.lokasi_nama && !row.keterangan?.startsWith(`[Lokasi: ${row.lokasi_nama}]`)
-          ? `[Lokasi: ${row.lokasi_nama}]${row.keterangan ? ` ${row.keterangan}` : ''}`
-          : row.keterangan,
+        keterangan: keteranganDenganLokasi(row.lokasi_nama, row.keterangan),
         lat: row.lat,
         lng: row.lng,
         plat_nomor: row.perjalanan?.armada?.plat_nomor || '-',

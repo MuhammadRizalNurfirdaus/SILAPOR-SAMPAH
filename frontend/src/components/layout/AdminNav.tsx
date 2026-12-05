@@ -44,6 +44,12 @@ export function AdminNav() {
       >
         Retensi UU PDP
       </Link>
+      <Link
+        href="/kabid"
+        className="px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors min-h-[38px] flex items-center text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+      >
+        Modul Kabid
+      </Link>
     </nav>
   );
 }

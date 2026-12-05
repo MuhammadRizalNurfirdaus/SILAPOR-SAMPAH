@@ -10,6 +10,17 @@ export function lokasiBukti(bukti: {
     bukti.keterangan?.match(/^\[Lokasi: ([^\]]+)\]/)?.[1]?.trim() || '';
 }
 
+export function keteranganDenganLokasi(
+  lokasiNama?: string | null,
+  keterangan?: string | null,
+): string | null {
+  const lokasi = lokasiNama?.trim();
+  if (!lokasi) return keterangan ?? null;
+
+  const catatan = (keterangan ?? '').replace(/^\[\s*lokasi\s*:\s*[^\]]*\]\s*/i, '').trim();
+  return `[Lokasi: ${lokasi}]${catatan ? ` ${catatan}` : ''}`;
+}
+
 export function jadwalUntukArmada<T extends {
   lokasi: string;
   pengemudi: string;

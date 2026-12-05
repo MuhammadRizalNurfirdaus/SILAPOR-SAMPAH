@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -72,6 +73,10 @@ interface KelolaDataClientProps {
   initialArmada: ArmadaItem[];
   initialUsers: ProfileItem[];
   initialJadwal?: JadwalItem[];
+  jadwalLoadError?: string | null;
+  armadaLoadError?: string | null;
+  usersLoadError?: string | null;
+  tpsOptionsLoadError?: string | null;
   tpsOptions?: TpsSelectOption[];
   currentAdminId: string;
   initialTab?: 'armada' | 'pengguna' | 'jadwal';
@@ -81,10 +86,15 @@ export function KelolaDataClient({
   initialArmada,
   initialUsers,
   initialJadwal = [],
+  jadwalLoadError = null,
+  armadaLoadError = null,
+  usersLoadError = null,
+  tpsOptionsLoadError = null,
   tpsOptions = [],
   currentAdminId,
   initialTab = 'armada',
 }: KelolaDataClientProps) {
+  const router = useRouter();
   // Tab Switcher state: 'armada' | 'pengguna' | 'jadwal'
   const [activeTab, setActiveTab] = useState<'armada' | 'pengguna' | 'jadwal'>(initialTab);
 
@@ -108,6 +118,7 @@ export function KelolaDataClient({
   const [editJenis, setEditJenis] = useState('');
   const [editKapasitas, setEditKapasitas] = useState('');
   const [editStatus, setEditStatus] = useState<'garasi' | 'beroperasi' | 'perawatan'>('garasi');
+  const [editArmadaActive, setEditArmadaActive] = useState(true);
   const [editArmadaLoading, setEditArmadaLoading] = useState(false);
   const [editArmadaError, setEditArmadaError] = useState<string | null>(null);
 
@@ -122,7 +133,6 @@ export function KelolaDataClient({
   // Dialog Tambah Pengguna (Layar 21 / 21b)
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [addNama, setAddNama] = useState('');
-  const [addTelepon, setAddTelepon] = useState('');
   const [addUsername, setAddUsername] = useState('');
   const [addPassword, setAddPassword] = useState('');
   const [addRole, setAddRole] = useState<'sopir' | 'kabid' | 'admin'>('sopir');
@@ -132,8 +142,8 @@ export function KelolaDataClient({
   // Dialog Ubah Pengguna (Layar 22)
   const [editingUser, setEditingUser] = useState<ProfileItem | null>(null);
   const [editNama, setEditNama] = useState('');
-  const [editTelepon, setEditTelepon] = useState('');
   const [editUserRole, setEditUserRole] = useState<'sopir' | 'kabid' | 'admin'>('sopir');
+  const [editUserActive, setEditUserActive] = useState(true);
   const [editUserPassword, setEditUserPassword] = useState('');
   const [editUserLoading, setEditUserLoading] = useState(false);
   const [editUserError, setEditUserError] = useState<string | null>(null);
@@ -151,7 +161,9 @@ export function KelolaDataClient({
   const [isAddJadwalOpen, setIsAddJadwalOpen] = useState(false);
   const [editingJadwal, setEditingJadwal] = useState<JadwalItem | null>(null);
   const [deletingJadwal, setDeletingJadwal] = useState<JadwalItem | null>(null);
-  const [jadwalArmadaId, setJadwalArmadaId] = useState(initialArmada[0]?.id || '');
+  const [jadwalArmadaId, setJadwalArmadaId] = useState(
+    initialArmada.find((armada) => armada.is_active)?.id || ''
+  );
   const [jadwalPengemudi, setJadwalPengemudi] = useState('');
   const [jadwalPengangkut, setJadwalPengangkut] = useState('');
   const [jadwalLokasi, setJadwalLokasi] = useState('');
@@ -177,8 +189,9 @@ export function KelolaDataClient({
     setEditingArmada(item);
     setEditPlat(item.plat_nomor);
     setEditJenis(item.jenis);
-    setEditKapasitas(item.kapasitas_m3 ? `${item.kapasitas_m3} ton` : '');
+    setEditKapasitas(item.kapasitas_m3 == null ? '' : String(item.kapasitas_m3));
     setEditStatus(item.status);
+    setEditArmadaActive(item.is_active);
     setEditArmadaError(null);
   };
 
@@ -211,6 +224,7 @@ export function KelolaDataClient({
         setIsAddArmadaOpen(false);
         setAddPlat('');
         setAddKapasitas('');
+        router.refresh();
       }
     } catch {
       setAddArmadaError('Data belum lengkap');
@@ -239,7 +253,7 @@ export function KelolaDataClient({
         kapasitas_m3: parsedKapasitas,
         wilayah: editingArmada.wilayah,
         status: editStatus,
-        is_active: editingArmada.is_active,
+        is_active: editArmadaActive,
       });
 
       if (!res.success) {
@@ -247,6 +261,7 @@ export function KelolaDataClient({
       } else {
         setFlashMessage(res.message || 'Data armada berhasil diperbarui.');
         setEditingArmada(null);
+        router.refresh();
       }
     } catch {
       setEditArmadaError('Terjadi kesalahan saat memperbarui.');
@@ -267,6 +282,7 @@ export function KelolaDataClient({
       } else {
         setFlashMessage(res.message || 'Data armada berhasil dihapus.');
         setDeletingArmada(null);
+        router.refresh();
       }
     } catch {
       setDeleteArmadaError('Terjadi kesalahan sistem.');
@@ -281,8 +297,8 @@ export function KelolaDataClient({
   const openEditUser = (user: ProfileItem) => {
     setEditingUser(user);
     setEditNama(user.nama_lengkap);
-    setEditTelepon('08xx-xxxx-xxxx');
     setEditUserRole(user.role);
+    setEditUserActive(user.is_active);
     setEditUserPassword('');
     setEditUserError(null);
   };
@@ -311,9 +327,9 @@ export function KelolaDataClient({
         setFlashMessage(res.message || 'Akun pengguna berhasil dibuat.');
         setIsAddUserOpen(false);
         setAddNama('');
-        setAddTelepon('');
         setAddUsername('');
         setAddPassword('');
+        router.refresh();
       }
     } catch {
       setAddUserError('Data belum lengkap');
@@ -337,7 +353,7 @@ export function KelolaDataClient({
       const res = await ubahPenggunaAction(editingUser.id, {
         nama_lengkap: editNama.trim(),
         role: editUserRole,
-        is_active: editingUser.is_active,
+        is_active: editUserActive,
         password: editUserPassword.trim() || undefined,
       });
 
@@ -346,6 +362,7 @@ export function KelolaDataClient({
       } else {
         setFlashMessage(res.message || 'Data akun pengguna berhasil diperbarui.');
         setEditingUser(null);
+        router.refresh();
       }
     } catch {
       setEditUserError('Terjadi kesalahan saat memperbarui akun.');
@@ -366,6 +383,7 @@ export function KelolaDataClient({
       } else {
         setFlashMessage(res.message || 'Akun pengguna berhasil dihapus.');
         setDeletingUser(null);
+        router.refresh();
       }
     } catch {
       setDeleteUserError('Terjadi kesalahan sistem.');
@@ -411,10 +429,10 @@ export function KelolaDataClient({
     },
     {
       key: 'kapasitas_m3',
-      header: 'Kapasitas Angkut',
+      header: 'Kapasitas (m³)',
       render: (item) => (
         <span className="text-sm text-gray-900">
-          {item.kapasitas_m3 ? `${item.kapasitas_m3} ton` : '-'}
+          {item.kapasitas_m3 == null ? '-' : `${item.kapasitas_m3} m³`}
         </span>
       ),
     },
@@ -450,6 +468,15 @@ export function KelolaDataClient({
           </button>
         );
       },
+    },
+    {
+      key: 'is_active',
+      header: 'Aktivasi',
+      render: (item) => (
+        <Badge status={item.is_active ? 'success' : 'gray'} size="sm">
+          {item.is_active ? 'Aktif' : 'Nonaktif'}
+        </Badge>
+      ),
     },
     {
       key: 'status',
@@ -527,11 +554,6 @@ export function KelolaDataClient({
       ),
     },
     {
-      key: 'telepon',
-      header: 'No. Telepon',
-      render: () => <span className="text-sm text-gray-600 font-mono">08xx-xxxx-xxxx</span>,
-    },
-    {
       key: 'username',
       header: 'Username',
       render: (user) => (
@@ -546,6 +568,15 @@ export function KelolaDataClient({
       render: (user) => (
         <Badge status={user.role === 'admin' ? 'danger' : user.role === 'kabid' ? 'primary' : 'gray'} size="sm">
           {formatRoleLabel(user.role)}
+        </Badge>
+      ),
+    },
+    {
+      key: 'is_active',
+      header: 'Status',
+      render: (user) => (
+        <Badge status={user.is_active ? 'success' : 'gray'} size="sm">
+          {user.is_active ? 'Aktif' : 'Nonaktif'}
         </Badge>
       ),
     },
@@ -680,7 +711,7 @@ export function KelolaDataClient({
             variant="primary"
             onClick={() => {
               setEditingJadwal(null);
-              setJadwalArmadaId(initialArmada[0]?.id || '');
+              setJadwalArmadaId(initialArmada.find((armada) => armada.is_active)?.id || '');
               setJadwalPengemudi('');
               setJadwalPengangkut('');
               setJadwalLokasi('');
@@ -711,7 +742,13 @@ export function KelolaDataClient({
       {/* ========================================================================= */}
       {activeTab === 'armada' && (
         <div className="space-y-4">
-          <TableCard
+          {armadaLoadError && (
+            <Alert type="error" title="Gagal memuat data armada">
+              {armadaLoadError}
+            </Alert>
+          )}
+          <div className={armadaLoadError ? 'hidden' : ''}>
+            <TableCard
             data={initialArmada}
             columns={armadaColumns}
             keyExtractor={(item) => item.id}
@@ -725,7 +762,8 @@ export function KelolaDataClient({
                     </span>
                     <span className="text-xs text-gray-500">{item.jenis}</span>
                   </div>
-                  <div>
+                  <div className="flex items-center gap-2">
+                    {!item.is_active && <Badge status="gray" size="sm">Nonaktif</Badge>}
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
                         item.status === 'beroperasi'
@@ -741,9 +779,9 @@ export function KelolaDataClient({
                 </div>
 
                 <div className="text-xs text-gray-600 pt-1 border-t border-gray-100 flex items-center justify-between">
-                  <span>Kapasitas Angkut:</span>
+                  <span>Kapasitas (m³):</span>
                   <span className="font-medium text-gray-900">
-                    {item.kapasitas_m3 ? `${item.kapasitas_m3} ton` : '-'}
+                    {item.kapasitas_m3 == null ? '-' : `${item.kapasitas_m3} m³`}
                   </span>
                 </div>
 
@@ -772,7 +810,8 @@ export function KelolaDataClient({
                 </div>
               </Card>
             )}
-          />
+            />
+          </div>
         </div>
       )}
 
@@ -781,7 +820,13 @@ export function KelolaDataClient({
       {/* ========================================================================= */}
       {activeTab === 'pengguna' && (
         <div className="space-y-4">
-          <TableCard
+          {usersLoadError && (
+            <Alert type="error" title="Gagal memuat data pengguna">
+              {usersLoadError}
+            </Alert>
+          )}
+          <div className={usersLoadError ? 'hidden' : ''}>
+            <TableCard
             data={initialUsers}
             columns={penggunaColumns}
             keyExtractor={(user) => user.id}
@@ -809,9 +854,11 @@ export function KelolaDataClient({
                     </div>
                   </div>
 
-                  <div className="text-xs text-gray-600 pt-1 border-t border-gray-100 flex items-center justify-between">
-                    <span>No. Telepon:</span>
-                    <span className="font-mono text-gray-800">08xx-xxxx-xxxx</span>
+                  <div className="pt-1 border-t border-gray-100 flex items-center justify-between gap-2">
+                    <span className="text-xs text-gray-600">Status akun</span>
+                    <Badge status={user.is_active ? 'success' : 'gray'} size="sm">
+                      {user.is_active ? 'Aktif' : 'Nonaktif'}
+                    </Badge>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
@@ -842,7 +889,8 @@ export function KelolaDataClient({
                 </Card>
               );
             }}
-          />
+            />
+          </div>
         </div>
       )}
 
@@ -893,11 +941,13 @@ export function KelolaDataClient({
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Kapasitas Angkut (opsional)
+              Kapasitas (m³, opsional)
             </label>
             <Input
-              type="text"
-              placeholder="Contoh: 6 ton"
+              type="number"
+              min={0.01}
+              step={0.01}
+              placeholder="Contoh: 6"
               value={addKapasitas}
               onChange={(e) => setAddKapasitas(e.target.value)}
               disabled={addArmadaLoading}
@@ -977,10 +1027,12 @@ export function KelolaDataClient({
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Kapasitas Angkut (opsional)
+              Kapasitas (m³, opsional)
             </label>
             <Input
-              type="text"
+              type="number"
+              min={0.01}
+              step={0.01}
               value={editKapasitas}
               onChange={(e) => setEditKapasitas(e.target.value)}
               disabled={editArmadaLoading}
@@ -1001,6 +1053,21 @@ export function KelolaDataClient({
               <option value="beroperasi">Dalam Operasional</option>
               <option value="garasi">Di Garasi</option>
               <option value="perawatan">Dalam Perawatan</option>
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              Status Akun Armada
+            </label>
+            <Select
+              value={editArmadaActive ? 'aktif' : 'nonaktif'}
+              onChange={(e) => setEditArmadaActive(e.target.value === 'aktif')}
+              disabled={editArmadaLoading}
+              className="text-sm"
+            >
+              <option value="aktif">Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
             </Select>
           </div>
 
@@ -1105,20 +1172,6 @@ export function KelolaDataClient({
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              No. Telepon
-            </label>
-            <Input
-              type="tel"
-              placeholder="08xx-xxxx-xxxx"
-              value={addTelepon}
-              onChange={(e) => setAddTelepon(e.target.value)}
-              disabled={addUserLoading}
-              className="text-sm font-mono"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
               Username
             </label>
             <Input
@@ -1217,19 +1270,6 @@ export function KelolaDataClient({
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              No. Telepon
-            </label>
-            <Input
-              type="tel"
-              value={editTelepon}
-              onChange={(e) => setEditTelepon(e.target.value)}
-              disabled={editUserLoading}
-              className="text-sm font-mono"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
               Username
             </label>
             <Input
@@ -1267,6 +1307,21 @@ export function KelolaDataClient({
               <option value="sopir">Sopir/Kru</option>
               <option value="kabid">Kepala Bidang</option>
               <option value="admin">Admin DLH</option>
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              Status Akun
+            </label>
+            <Select
+              value={editUserActive ? 'aktif' : 'nonaktif'}
+              onChange={(e) => setEditUserActive(e.target.value === 'aktif')}
+              disabled={editUserLoading || editingUser?.id === currentAdminId}
+              className="text-sm"
+            >
+              <option value="aktif">Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
             </Select>
           </div>
 
@@ -1472,8 +1527,19 @@ export function KelolaDataClient({
         ];
 
         return (
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <>
+            {jadwalLoadError && (
+              <Alert type="error" title="Gagal memuat jadwal">
+                {jadwalLoadError}
+              </Alert>
+            )}
+            {tpsOptionsLoadError && (
+              <Alert type="info" title="Pilihan TPS tidak dapat dimuat">
+                {tpsOptionsLoadError} Anda masih dapat memilih lokasi tersimpan atau memasukkan lokasi manual.
+              </Alert>
+            )}
+            <div className={`space-y-4 ${jadwalLoadError ? 'hidden' : ''}`}>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <input
                 type="search"
                 value={jadwalSearch}
@@ -1543,7 +1609,8 @@ export function KelolaDataClient({
                 </Card>
               )}
             />
-          </div>
+            </div>
+          </>
         );
       })()}
 
@@ -1584,7 +1651,7 @@ export function KelolaDataClient({
               } else {
                 setFlashMessage(res.message || 'Jadwal berhasil disimpan.');
                 setIsAddJadwalOpen(false);
-                window.location.reload();
+                router.refresh();
               }
             } finally {
               setJadwalLoading(false);
@@ -1606,9 +1673,9 @@ export function KelolaDataClient({
               }}
               required
             >
-              {initialArmada.map((a) => (
+              {initialArmada.filter((a) => a.is_active || a.id === jadwalArmadaId).map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.plat_nomor} — {a.jenis}
+                  {a.plat_nomor} — {a.jenis}{a.is_active ? '' : ' (Nonaktif)'}
                 </option>
               ))}
             </Select>
@@ -1625,7 +1692,7 @@ export function KelolaDataClient({
             />
             <datalist id="sopir-list-options">
               {initialUsers
-                .filter((u) => u.role === 'sopir')
+                .filter((u) => u.role === 'sopir' && u.is_active)
                 .map((u) => (
                   <option key={u.id} value={u.nama_lengkap} />
                 ))}
@@ -1828,7 +1895,7 @@ export function KelolaDataClient({
                 } else {
                   setFlashMessage(res.message || 'Jadwal berhasil dihapus.');
                   setDeletingJadwal(null);
-                  window.location.reload();
+                  router.refresh();
                 }
               }}
             >

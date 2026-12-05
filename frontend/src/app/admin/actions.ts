@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { requireRole } from '@/lib/auth/guard';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { toEmail } from '@/lib/auth/username';
-import { deleteObject } from '@/lib/storage/idrive';
 import { jadwalSchema, tambahJadwalSchema } from '@/lib/validation/jadwal';
+import type { Json } from '@/types/database.types';
 
 // --- SCHEMA VALIDASI ARMADA ---
 const armadaSchema = z.object({
@@ -59,6 +59,39 @@ const penggunaSchema = z.object({
     .min(8, 'Password minimal 8 karakter'),
 });
 
+const ubahPenggunaSchema = z.object({
+  nama_lengkap: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter').max(100),
+  role: z.enum(['sopir', 'kabid', 'admin']),
+  is_active: z.boolean(),
+  password: z.preprocess(
+    (value) => typeof value === 'string' && value.trim() === '' ? undefined : value,
+    z.string().trim().min(8, 'Password minimal 8 karakter').optional()
+  ),
+});
+
+type AdminAuditEntry = {
+  actor_id: string;
+  aksi: string;
+  entitas: string;
+  entitas_id?: string | null;
+  detail?: Json | null;
+};
+
+async function tulisAuditAdmin(entry: AdminAuditEntry): Promise<string | null> {
+  try {
+    const { error } = await supabaseAdmin.from('audit_log').insert(entry);
+    if (!error) return null;
+    console.error(`Gagal mencatat audit ${entry.aksi}:`, error.message);
+  } catch (error) {
+    console.error(`Gagal mencatat audit ${entry.aksi}:`, error);
+  }
+  return 'Perubahan tersimpan, tetapi audit log gagal dicatat.';
+}
+
+function denganPeringatanAudit(message: string, warning: string | null) {
+  return warning ? `${message} ${warning}` : message;
+}
+
 // ==========================================
 // 1. ACTIONS ARMADA
 // ==========================================
@@ -69,11 +102,15 @@ export async function tambahArmadaAction(input: unknown) {
     const v = tambahArmadaSchema.parse(input);
 
     // Cek plat nomor duplikat (Layar 17b / UAT 13)
-    const { data: existing } = await supabaseAdmin
+    const { data: existing, error: lookupError } = await supabaseAdmin
       .from('armada')
       .select('id, plat_nomor')
       .ilike('plat_nomor', v.plat_nomor)
       .maybeSingle();
+
+    if (lookupError) {
+      return { success: false, error: `Gagal memeriksa plat nomor: ${lookupError.message}` };
+    }
 
     if (existing) {
       return {
@@ -99,8 +136,7 @@ export async function tambahArmadaAction(input: unknown) {
       return { success: false, error: 'Gagal menambahkan armada: ' + error?.message };
     }
 
-    // Catat audit log
-    await supabaseAdmin.from('audit_log').insert({
+    const auditWarning = await tulisAuditAdmin({
       actor_id: admin.id,
       aksi: 'armada.buat',
       entitas: 'armada',
@@ -108,9 +144,13 @@ export async function tambahArmadaAction(input: unknown) {
       detail: { plat_nomor: data.plat_nomor, jenis: data.jenis },
     });
 
+    revalidatePath('/admin');
     revalidatePath('/admin/armada');
     revalidatePath('/kabid');
-    return { success: true, message: `Armada ${data.plat_nomor} berhasil ditambahkan.` };
+    return {
+      success: true,
+      message: denganPeringatanAudit(`Armada ${data.plat_nomor} berhasil ditambahkan.`, auditWarning),
+    };
   } catch (err: unknown) {
     if (err instanceof z.ZodError) {
       return { success: false, error: err.issues[0]?.message || 'Data tidak valid' };
@@ -123,18 +163,23 @@ export async function tambahArmadaAction(input: unknown) {
 export async function ubahArmadaAction(id: string, input: unknown) {
   try {
     const { user: admin } = await requireRole(['admin']);
+    const validId = z.string().uuid('ID armada tidak valid').parse(id);
     const updateSchema = armadaSchema.extend({
       is_active: z.boolean().default(true),
     });
     const v = updateSchema.parse(input);
 
     // Cek plat nomor duplikat pada armada lain
-    const { data: duplicate } = await supabaseAdmin
+    const { data: duplicate, error: duplicateError } = await supabaseAdmin
       .from('armada')
       .select('id')
       .ilike('plat_nomor', v.plat_nomor)
-      .neq('id', id)
+      .neq('id', validId)
       .maybeSingle();
+
+    if (duplicateError) {
+      return { success: false, error: `Gagal memeriksa plat nomor: ${duplicateError.message}` };
+    }
 
     if (duplicate) {
       return {
@@ -143,7 +188,24 @@ export async function ubahArmadaAction(id: string, input: unknown) {
       };
     }
 
-    const { error } = await supabaseAdmin
+    const { data: activeTrip, error: activeTripError } = await supabaseAdmin
+      .from('perjalanan')
+      .select('id')
+      .eq('armada_id', validId)
+      .eq('status', 'berjalan')
+      .maybeSingle();
+
+    if (activeTripError) {
+      return { success: false, error: `Gagal memeriksa perjalanan aktif: ${activeTripError.message}` };
+    }
+    if (activeTrip && (!v.is_active || v.status !== 'beroperasi')) {
+      return {
+        success: false,
+        error: 'Armada sedang dalam perjalanan. Selesaikan perjalanan sebelum menonaktifkan armada atau mengubah status operasionalnya.',
+      };
+    }
+
+    const { data: updated, error } = await supabaseAdmin
       .from('armada')
       .update({
         plat_nomor: v.plat_nomor,
@@ -153,23 +215,29 @@ export async function ubahArmadaAction(id: string, input: unknown) {
         status: v.status,
         is_active: v.is_active,
       })
-      .eq('id', id);
+      .eq('id', validId)
+      .select('id')
+      .maybeSingle();
 
-    if (error) {
-      return { success: false, error: 'Gagal memperbarui armada: ' + error.message };
+    if (error || !updated) {
+      return { success: false, error: 'Gagal memperbarui armada: ' + (error?.message || 'Armada tidak ditemukan.') };
     }
 
-    await supabaseAdmin.from('audit_log').insert({
+    const auditWarning = await tulisAuditAdmin({
       actor_id: admin.id,
       aksi: 'armada.ubah',
       entitas: 'armada',
-      entitas_id: id,
+      entitas_id: validId,
       detail: { plat_nomor: v.plat_nomor, status: v.status, is_active: v.is_active },
     });
 
+    revalidatePath('/admin');
     revalidatePath('/admin/armada');
     revalidatePath('/kabid');
-    return { success: true, message: `Armada ${v.plat_nomor} berhasil diperbarui.` };
+    return {
+      success: true,
+      message: denganPeringatanAudit(`Armada ${v.plat_nomor} berhasil diperbarui.`, auditWarning),
+    };
   } catch (err: unknown) {
     if (err instanceof z.ZodError) {
       return { success: false, error: err.issues[0]?.message || 'Data tidak valid' };
@@ -182,23 +250,44 @@ export async function ubahArmadaAction(id: string, input: unknown) {
 export async function hapusArmadaAction(id: string) {
   try {
     const { user: admin } = await requireRole(['admin']);
+    const validId = z.string().uuid('ID armada tidak valid').parse(id);
 
     // Ambil info armada
-    const { data: armada } = await supabaseAdmin
+    const { data: armada, error: armadaError } = await supabaseAdmin
       .from('armada')
       .select('id, plat_nomor')
-      .eq('id', id)
+      .eq('id', validId)
       .single();
 
+    if (armadaError) {
+      return { success: false, error: `Gagal memeriksa armada: ${armadaError.message}` };
+    }
     if (!armada) {
       return { success: false, error: 'Armada tidak ditemukan.' };
     }
 
+    const { data: activeTrip, error: activeTripError } = await supabaseAdmin
+      .from('perjalanan')
+      .select('id')
+      .eq('armada_id', validId)
+      .eq('status', 'berjalan')
+      .maybeSingle();
+    if (activeTripError) {
+      return { success: false, error: `Gagal memeriksa perjalanan aktif: ${activeTripError.message}` };
+    }
+    if (activeTrip) {
+      return { success: false, error: 'Armada sedang dalam perjalanan. Selesaikan perjalanan sebelum menghapusnya.' };
+    }
+
     // Cek apakah armada memiliki riwayat perjalanan (UAT 14)
-    const { count: riwayatCount } = await supabaseAdmin
+    const { count: riwayatCount, error: historyError } = await supabaseAdmin
       .from('perjalanan')
       .select('id', { count: 'exact', head: true })
-      .eq('armada_id', id);
+      .eq('armada_id', validId);
+
+    if (historyError) {
+      return { success: false, error: `Gagal memeriksa riwayat armada: ${historyError.message}` };
+    }
 
     if (riwayatCount && riwayatCount > 0) {
       // Soft delete: armada dinonaktifkan agar riwayat tetap utuh
@@ -267,11 +356,15 @@ export async function tambahPenggunaAction(input: unknown) {
     const v = penggunaSchema.parse(input);
 
     // Cek username unik di profiles (Layar 21b)
-    const { data: existing } = await supabaseAdmin
+    const { data: existing, error: lookupError } = await supabaseAdmin
       .from('profiles')
       .select('id')
       .eq('username', v.username)
       .maybeSingle();
+
+    if (lookupError) {
+      return { success: false, error: `Gagal memeriksa username: ${lookupError.message}` };
+    }
 
     if (existing) {
       return {
@@ -306,15 +399,14 @@ export async function tambahPenggunaAction(input: unknown) {
 
     if (profileErr) {
       // Rollback auth user
-      await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
+      const { error: rollbackError } = await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
       return {
         success: false,
-        error: 'Gagal menyimpan profil pengguna: ' + profileErr.message,
+        error: `Gagal menyimpan profil pengguna: ${profileErr.message}${rollbackError ? `. Pembersihan akun Auth juga gagal: ${rollbackError.message}` : ''}`,
       };
     }
 
-    // Catat audit log
-    await supabaseAdmin.from('audit_log').insert({
+    const auditWarning = await tulisAuditAdmin({
       actor_id: admin.id,
       aksi: 'pengguna.buat',
       entitas: 'profiles',
@@ -322,10 +414,11 @@ export async function tambahPenggunaAction(input: unknown) {
       detail: { username: v.username, nama_lengkap: v.nama_lengkap, role: v.role },
     });
 
+    revalidatePath('/admin');
     revalidatePath('/admin/pengguna');
     return {
       success: true,
-      message: `Akun @${v.username} (${v.nama_lengkap}) berhasil dibuat.`,
+      message: denganPeringatanAudit(`Akun @${v.username} (${v.nama_lengkap}) berhasil dibuat.`, auditWarning),
     };
   } catch (err: unknown) {
     if (err instanceof z.ZodError) {
@@ -336,79 +429,93 @@ export async function tambahPenggunaAction(input: unknown) {
   }
 }
 
-export async function ubahPenggunaAction(
-  id: string,
-  input: {
-    nama_lengkap: string;
-    role: 'sopir' | 'kabid' | 'admin';
-    is_active: boolean;
-    password?: string;
-  }
-) {
+export async function ubahPenggunaAction(id: string, input: unknown) {
   try {
     const { user: admin } = await requireRole(['admin']);
+    const validId = z.string().uuid('ID pengguna tidak valid').parse(id);
+    const v = ubahPenggunaSchema.parse(input);
 
-    if (!input.nama_lengkap || input.nama_lengkap.trim().length < 2) {
-      return { success: false, error: 'Nama lengkap minimal 2 karakter.' };
+    const { data: target, error: targetError } = await supabaseAdmin
+      .from('profiles')
+      .select('id, is_active')
+      .eq('id', validId)
+      .maybeSingle();
+
+    if (targetError) {
+      return { success: false, error: `Gagal memeriksa pengguna: ${targetError.message}` };
     }
+    if (!target) return { success: false, error: 'Pengguna tidak ditemukan.' };
 
     // Proteksi akun admin sendiri (UAT 15)
-    if (id === admin.id) {
-      if (!input.is_active) {
+    if (validId === admin.id) {
+      if (!v.is_active) {
         return { success: false, error: 'Anda tidak dapat menonaktifkan akun Anda sendiri.' };
       }
-      if (input.role !== 'admin') {
+      if (v.role !== 'admin') {
         return { success: false, error: 'Anda tidak dapat mengubah peran akun Anda sendiri.' };
       }
     }
 
-    // Update profil
-    const { error: profErr } = await supabaseAdmin
-      .from('profiles')
-      .update({
-        nama_lengkap: input.nama_lengkap.trim(),
-        role: input.role,
-        is_active: input.is_active,
-      })
-      .eq('id', id);
-
-    if (profErr) {
-      return { success: false, error: 'Gagal memperbarui profil: ' + profErr.message };
-    }
-
-    // Jika ganti password
-    if (input.password && input.password.trim().length >= 8) {
-      const { error: passErr } = await supabaseAdmin.auth.admin.updateUserById(id, {
-        password: input.password.trim(),
+    if (v.password) {
+      const { error: passErr } = await supabaseAdmin.auth.admin.updateUserById(validId, {
+        password: v.password,
       });
       if (passErr) {
         return { success: false, error: 'Gagal mengganti password: ' + passErr.message };
       }
     }
 
-    // Jika dinonaktifkan, hentikan sesi login (ban duration)
-    if (!input.is_active) {
-      await supabaseAdmin.auth.admin.updateUserById(id, {
-        ban_duration: '876000h',
-      });
-    } else {
-      // Cabut ban jika diaktifkan kembali
-      await supabaseAdmin.auth.admin.updateUserById(id, {
-        ban_duration: 'none',
-      });
+    const { data: updated, error: profErr } = await supabaseAdmin
+      .from('profiles')
+      .update({
+        nama_lengkap: v.nama_lengkap,
+        role: v.role,
+        is_active: v.is_active,
+      })
+      .eq('id', validId)
+      .select('id')
+      .maybeSingle();
+
+    if (profErr || !updated) {
+      const detail = profErr?.message || 'Pengguna tidak ditemukan.';
+      return {
+        success: false,
+        error: `Gagal memperbarui profil: ${detail}${v.password ? ' Password Auth sudah berhasil diganti.' : ''}`,
+      };
     }
 
-    await supabaseAdmin.from('audit_log').insert({
+    let partialWarning: string | null = null;
+    if (target.is_active !== v.is_active) {
+      const { error: authStatusError } = await supabaseAdmin.auth.admin.updateUserById(validId, {
+        ban_duration: !v.is_active ? '876000h' : 'none',
+      });
+      if (authStatusError) {
+        partialWarning = `Profil tersimpan, tetapi perubahan sesi Auth gagal: ${authStatusError.message}`;
+      }
+    }
+
+    const auditWarning = await tulisAuditAdmin({
       actor_id: admin.id,
       aksi: 'pengguna.ubah',
       entitas: 'profiles',
-      entitas_id: id,
-      detail: { role: input.role, is_active: input.is_active },
+      entitas_id: validId,
+      detail: { role: v.role, is_active: v.is_active },
     });
 
+    revalidatePath('/admin');
     revalidatePath('/admin/pengguna');
-    return { success: true, message: 'Data pengguna berhasil diperbarui.' };
+    return {
+      success: true,
+      message: [
+        'Data pengguna berhasil diperbarui.',
+        partialWarning,
+        auditWarning,
+      ].filter(Boolean).join(' '),
+    };
   } catch (err: unknown) {
+    if (err instanceof z.ZodError) {
+      return { success: false, error: err.issues[0]?.message || 'Data pengguna tidak valid.' };
+    }
     const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
     return { success: false, error: msg };
   }
@@ -417,33 +524,38 @@ export async function ubahPenggunaAction(
 export async function hapusPenggunaAction(id: string) {
   try {
     const { user: admin } = await requireRole(['admin']);
+    const validId = z.string().uuid('ID pengguna tidak valid').parse(id);
 
     // Proteksi: Admin tidak boleh menghapus dirinya sendiri (UAT 15)
-    if (id === admin.id) {
+    if (validId === admin.id) {
       return {
         success: false,
         error: 'Anda tidak dapat menghapus akun Anda sendiri.',
       };
     }
 
-    // Ambil info profile
-    const { data: targetProfile } = await supabaseAdmin
+    const { data: targetProfile, error: profileError } = await supabaseAdmin
       .from('profiles')
       .select('id, username, nama_lengkap, role')
-      .eq('id', id)
-      .single();
+      .eq('id', validId)
+      .maybeSingle();
 
-    if (!targetProfile) {
-      return { success: false, error: 'Pengguna tidak ditemukan.' };
+    if (profileError) {
+      return { success: false, error: `Gagal memeriksa pengguna: ${profileError.message}` };
     }
+    if (!targetProfile) return { success: false, error: 'Pengguna tidak ditemukan.' };
 
-    // Cek riwayat aktivitas pengguna
     const [perjalananRes, buktiRes, aduanRes, responRes] = await Promise.all([
-      supabaseAdmin.from('perjalanan').select('id', { count: 'exact', head: true }).eq('sopir_id', id),
-      supabaseAdmin.from('bukti_pengangkutan').select('id', { count: 'exact', head: true }).eq('sopir_id', id),
-      supabaseAdmin.from('aduan').select('id', { count: 'exact', head: true }).eq('ditangani_oleh', id),
-      supabaseAdmin.from('respon_aduan').select('id', { count: 'exact', head: true }).eq('petugas_id', id),
+      supabaseAdmin.from('perjalanan').select('id', { count: 'exact', head: true }).eq('sopir_id', validId),
+      supabaseAdmin.from('bukti_pengangkutan').select('id', { count: 'exact', head: true }).eq('sopir_id', validId),
+      supabaseAdmin.from('aduan').select('id', { count: 'exact', head: true }).eq('ditangani_oleh', validId),
+      supabaseAdmin.from('respon_aduan').select('id', { count: 'exact', head: true }).eq('petugas_id', validId),
     ]);
+
+    const historyError = [perjalananRes.error, buktiRes.error, aduanRes.error, responRes.error].find(Boolean);
+    if (historyError) {
+      return { success: false, error: `Gagal memeriksa riwayat pengguna: ${historyError.message}` };
+    }
 
     const hasHistory =
       (perjalananRes.count ?? 0) > 0 ||
@@ -452,41 +564,60 @@ export async function hapusPenggunaAction(id: string) {
       (responRes.count ?? 0) > 0;
 
     if (hasHistory) {
-      // Soft delete: nonaktifkan akun dan ban auth agar sesi langsung mati
-      await supabaseAdmin.from('profiles').update({ is_active: false }).eq('id', id);
-      await supabaseAdmin.auth.admin.updateUserById(id, { ban_duration: '876000h' });
+      const { data: updated, error: profileUpdateError } = await supabaseAdmin
+        .from('profiles')
+        .update({ is_active: false })
+        .eq('id', validId)
+        .select('id')
+        .maybeSingle();
+      if (profileUpdateError || !updated) {
+        return { success: false, error: `Gagal mengarsipkan akun: ${profileUpdateError?.message || 'Pengguna tidak ditemukan.'}` };
+      }
 
-      await supabaseAdmin.from('audit_log').insert({
+      const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(validId, {
+        ban_duration: '876000h',
+      });
+      if (banError) {
+        revalidatePath('/admin');
+        revalidatePath('/admin/pengguna');
+        return { success: false, error: `Akun sudah dinonaktifkan, tetapi sesi Auth gagal dihentikan: ${banError.message}` };
+      }
+
+      const auditWarning = await tulisAuditAdmin({
         actor_id: admin.id,
         aksi: 'pengguna.hapus',
         entitas: 'profiles',
-        entitas_id: id,
+        entitas_id: validId,
         detail: { username: targetProfile.username, soft_delete: true },
       });
 
+      revalidatePath('/admin');
       revalidatePath('/admin/pengguna');
       return {
         success: true,
-        message: `Akun @${targetProfile.username} memiliki riwayat data operasional, sehingga akun dinonaktifkan (arsip) dan sesi dihentikan.`,
+        message: denganPeringatanAudit(`Akun @${targetProfile.username} memiliki riwayat operasional dan dinonaktifkan.`, auditWarning),
       };
     }
 
-    // Jika tidak punya riwayat apapun, boleh dihapus fisik
-    await supabaseAdmin.from('profiles').delete().eq('id', id);
-    await supabaseAdmin.auth.admin.deleteUser(id);
+    // profiles.id mereferensikan auth.users dengan ON DELETE CASCADE.
+    const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(validId);
+    if (deleteAuthError) {
+      return { success: false, error: `Gagal menghapus akun: ${deleteAuthError.message}` };
+    }
 
-    await supabaseAdmin.from('audit_log').insert({
+    const auditWarning = await tulisAuditAdmin({
       actor_id: admin.id,
       aksi: 'pengguna.hapus',
       entitas: 'profiles',
-      entitas_id: id,
+      entitas_id: validId,
       detail: { username: targetProfile.username, soft_delete: false },
     });
 
+    revalidatePath('/admin');
     revalidatePath('/admin/pengguna');
     return {
       success: true,
-      message: `Akun @${targetProfile.username} berhasil dihapus permanen.`,
+      message: denganPeringatanAudit(`Akun @${targetProfile.username} berhasil dihapus permanen.`, auditWarning),
     };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
@@ -500,73 +631,10 @@ export async function hapusPenggunaAction(id: string) {
 
 export async function jalankanRetensiAction(tahun: number = 2) {
   try {
-    const { user: admin } = await requireRole(['admin']);
-
-    // Validasi parameter tahun (default 2 tahun sesuai UU PDP)
-    const tahunValid = Math.max(1, Math.min(10, Math.floor(tahun)));
-    const cutoff = new Date(Date.now() - tahunValid * 365 * 24 * 60 * 60 * 1000).toISOString();
-
-    const { data: oldAduan, error: fetchErr } = await supabaseAdmin
-      .from('aduan')
-      .select('id, foto_path')
-      .in('status', ['selesai', 'ditolak'])
-      .lt('updated_at', cutoff)
-      .limit(500);
-
-    if (fetchErr) {
-      return {
-        success: false,
-        error: 'Gagal memeriksa data aduan lama: ' + fetchErr.message,
-      };
-    }
-
-    const rows = oldAduan ?? [];
-    let deletedCount = 0;
-    if (rows.length > 0) {
-      for (const row of rows) {
-        if (row.foto_path) {
-          try {
-            await deleteObject('aduan-foto', row.foto_path);
-          } catch (err) {
-            console.error('Gagal hapus foto aduan lama:', err);
-          }
-        }
-      }
-      const ids = rows.map((r) => r.id);
-      await supabaseAdmin.from('respon_aduan').delete().in('aduan_id', ids);
-      const { error: delErr } = await supabaseAdmin.from('aduan').delete().in('id', ids);
-      if (delErr) {
-        return { success: false, error: 'Gagal menghapus aduan lama: ' + delErr.message };
-      }
-      deletedCount = ids.length;
-    }
-
-    // Catat audit log hanya jika ada data yang dihapus agar log tidak menumpuk
-    if (deletedCount > 0) {
-      await supabaseAdmin.from('audit_log').insert({
-        actor_id: admin.id,
-        aksi: 'aduan.retensi_uupdp_manual',
-        entitas: 'aduan',
-        detail: {
-          tahun_retensi: tahunValid,
-          jumlah_baris: deletedCount,
-          keterangan: `Hapus permanen ${deletedCount} aduan selesai/ditolak & fotonya (> ${tahunValid} tahun)`,
-          dieksekusi_oleh: admin.id,
-        },
-      });
-    }
-
-    revalidatePath('/admin');
-    revalidatePath('/admin/retensi');
-    revalidatePath('/kabid/aduan');
-
+    await requireRole(['admin']);
     return {
-      success: true,
-      count: deletedCount,
-      message:
-        deletedCount > 0
-          ? `Pembersihan berhasil: ${deletedCount} aduan lama (> ${tahunValid} tahun) beserta fotonya telah dihapus permanen.`
-          : `Pemeriksaan selesai. Tidak ada data aduan (> ${tahunValid} tahun) yang perlu dihapus saat ini.`,
+      success: false,
+      error: 'Pembersihan retensi ditunda menunggu keputusan DLH. Data aduan tidak diubah.',
     };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
@@ -577,17 +645,10 @@ export async function jalankanRetensiAction(tahun: number = 2) {
 export async function bersihkanLogRetensiAction() {
   try {
     await requireRole(['admin']);
-    const { error } = await supabaseAdmin
-      .from('audit_log')
-      .delete()
-      .ilike('aksi', 'aduan.retensi%');
-
-    if (error) {
-      return { success: false, error: 'Gagal membersihkan riwayat log: ' + error.message };
-    }
-
-    revalidatePath('/admin/retensi');
-    return { success: true, message: 'Riwayat log pembersihan berhasil dikosongkan.' };
+    return {
+      success: false,
+      error: 'Pembersihan retensi ditunda; riwayat audit dipertahankan.',
+    };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
     return { success: false, error: msg };
@@ -875,6 +936,7 @@ export async function tambahJadwalAction(input: unknown) {
 
     revalidatePath('/admin');
     revalidatePath('/admin/armada');
+    revalidatePath('/admin/pengguna');
     revalidatePath('/sopir');
     revalidatePath('/kabid/laporan');
     return { success: true, message: `Jadwal untuk ${data.length} TPS / lokasi berhasil ditambahkan.` };
@@ -935,7 +997,10 @@ export async function ubahJadwalAction(id: string, input: unknown) {
       .single();
 
     if (error || !data) {
-      return { success: false, error: 'Gagal mengubah jadwal: ' + error?.message };
+      return {
+        success: false,
+        error: `Gagal mengubah jadwal: ${error?.message || 'Jadwal tidak ditemukan.'}`,
+      };
     }
 
     await supabaseAdmin.from('audit_log').insert({
@@ -948,6 +1013,7 @@ export async function ubahJadwalAction(id: string, input: unknown) {
 
     revalidatePath('/admin');
     revalidatePath('/admin/armada');
+    revalidatePath('/admin/pengguna');
     revalidatePath('/sopir');
     revalidatePath('/kabid/laporan');
     return { success: true, message: `Jadwal ${data.lokasi} berhasil diperbarui.` };
@@ -994,6 +1060,7 @@ export async function hapusJadwalAction(id: string) {
 
     revalidatePath('/admin');
     revalidatePath('/admin/armada');
+    revalidatePath('/admin/pengguna');
     revalidatePath('/sopir');
     revalidatePath('/kabid/laporan');
     return { success: true, message: `Jadwal ${existing.lokasi} berhasil dihapus.` };
