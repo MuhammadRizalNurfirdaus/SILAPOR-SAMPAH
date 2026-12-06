@@ -9,6 +9,7 @@ type StatusVariant =
   | "berjalan"
   | "dibatalkan"
   | "primary"
+  | "success"
   | "danger"
   | "warning"
   | "info"
@@ -44,6 +45,7 @@ const statusClasses: Record<StatusVariant, string> = {
   berjalan: "bg-primary-light text-primary-dark border-emerald-200",
   dibatalkan: "bg-danger-bg text-danger-text border-red-200",
   primary: "bg-primary-light text-primary-dark border-emerald-200",
+  success: "bg-primary-light text-primary-dark border-emerald-200",
   danger: "bg-danger-bg text-danger-text border-red-200",
   warning: "bg-warning-bg text-warning-text border-amber-200",
   info: "bg-info-bg text-info-text border-blue-200",
