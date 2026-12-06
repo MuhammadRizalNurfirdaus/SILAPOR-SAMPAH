@@ -89,7 +89,7 @@ export default function ArmadaMapClient() {
 
   if (!isMounted) {
     return (
-      <div className="w-full h-[60dvh] lg:h-[65vh] rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-center text-sm text-gray-500 font-medium">
+      <div className="w-full h-[60dvh] md:h-[65vh] rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-center text-sm text-gray-500 font-medium">
         Memuat peta pemantauan...
       </div>
     );
@@ -114,7 +114,7 @@ export default function ArmadaMapClient() {
   return (
     <div className="flex flex-col lg:flex-row gap-6 w-full">
       {/* Peta Interaktif Leaflet */}
-      <div className="flex-1 rounded-2xl overflow-hidden border border-gray-200 shadow-sm relative h-[60dvh] lg:h-[65vh] min-h-[320px]">
+      <div className="flex-none lg:flex-1 min-w-0 rounded-2xl overflow-hidden border border-gray-200 shadow-sm relative h-[60dvh] md:h-[65vh] min-h-[320px]">
         {isLoading && (
           <div className="absolute inset-0 bg-white/70 z-[1000] flex items-center justify-center text-sm font-semibold text-gray-700">
             Memuat data posisi armada...
@@ -126,6 +126,7 @@ export default function ArmadaMapClient() {
           scrollWheelZoom={false}
           touchZoom={true}
           className="w-full h-full"
+          style={{ width: '100%', height: '100%', minHeight: '320px' }}
         >
           <MapResizeHandler />
           <TileLayer

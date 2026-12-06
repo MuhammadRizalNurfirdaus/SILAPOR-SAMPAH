@@ -13,6 +13,7 @@ import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
+import { Dialog } from '@/components/ui/Dialog';
 import { formatWIBShort } from '@/lib/format/date';
 
 export interface ArmadaOption {
@@ -252,6 +253,8 @@ export function InputLaporanOperasional({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deletingLog, setDeletingLog] = useState<LaporanOperasionalItem | null>(null);
+  const [deleteErrorMsg, setDeleteErrorMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -399,15 +402,19 @@ export function InputLaporanOperasional({
   const handleDelete = async (id: string) => {
     setErrorMsg(null);
     setSuccessMsg(null);
+    setDeleteErrorMsg(null);
     setDeletingId(id);
     try {
       const res = await hapusLaporanOperasionalAction(id);
       if (!res.success) {
-        setErrorMsg(res.error || 'Gagal menghapus laporan.');
+        setDeleteErrorMsg(res.error || 'Gagal menghapus laporan.');
         return;
       }
       setSuccessMsg(res.message || 'Laporan operasional dihapus.');
+      setDeletingLog(null);
       router.refresh();
+    } catch {
+      setDeleteErrorMsg('Terjadi gangguan jaringan saat menghapus laporan.');
     } finally {
       setDeletingId(null);
     }
@@ -752,7 +759,10 @@ export function InputLaporanOperasional({
                     size="sm"
                     isLoading={deletingId === item.id}
                     disabled={deletingId === item.id}
-                    onClick={() => handleDelete(item.id)}
+                    onClick={() => {
+                      setDeletingLog(item);
+                      setDeleteErrorMsg(null);
+                    }}
                     className="text-danger border-red-200 hover:bg-red-50 min-h-[36px]"
                   >
                     Hapus
@@ -763,6 +773,78 @@ export function InputLaporanOperasional({
           </div>
         )}
       </Card>
+
+      <Dialog
+        isOpen={Boolean(deletingLog)}
+        onClose={() => {
+          if (deletingId) return;
+          setDeletingLog(null);
+          setDeleteErrorMsg(null);
+        }}
+        title="Konfirmasi Hapus Laporan"
+        description="Laporan operasional yang dipilih akan dihapus permanen. Tindakan ini tidak dapat dibatalkan."
+      >
+        <div className="space-y-4">
+          {deleteErrorMsg && (
+            <Alert type="error" title="Gagal Menghapus Laporan">
+              <p className="text-sm">{deleteErrorMsg}</p>
+            </Alert>
+          )}
+
+          <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <p className="text-sm font-semibold text-gray-900">Laporan terpilih</p>
+            <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-gray-500">Armada</dt>
+                <dd className="font-medium text-gray-900">
+                  {deletingLog?.plat_nomor} — {deletingLog?.jenis_armada}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-gray-500">Waktu Operasional</dt>
+                <dd className="font-medium text-gray-900">
+                  {deletingLog ? formatWIBShort(deletingLog.tanggal_operasional) : '-'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-gray-500">Lokasi</dt>
+                <dd className="font-medium text-gray-900 break-words">{deletingLog?.lokasi}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-gray-500">Personil</dt>
+                <dd className="font-medium text-gray-900 break-words">{deletingLog?.personil}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 border-t border-gray-100 pt-4 sm:grid-cols-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setDeletingLog(null);
+                setDeleteErrorMsg(null);
+              }}
+              disabled={Boolean(deletingId)}
+              className="w-full min-h-[44px]"
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              onClick={() => {
+                if (deletingLog) void handleDelete(deletingLog.id);
+              }}
+              disabled={Boolean(deletingId)}
+              isLoading={deletingId === deletingLog?.id}
+              className="w-full min-h-[44px] font-semibold"
+            >
+              Ya, Hapus Laporan
+            </Button>
+          </div>
+        </div>
+      </Dialog>
 
       {/* Lightbox Foto */}
       {lightboxUrl && (

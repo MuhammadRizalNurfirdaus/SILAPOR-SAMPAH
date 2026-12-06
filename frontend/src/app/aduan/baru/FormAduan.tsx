@@ -96,7 +96,7 @@ export function FormAduan() {
       const options = {
         maxSizeMB: 1.5,
         maxWidthOrHeight: 1920,
-        useWebWorker: true,
+        useWebWorker: false, // worker blob diblokir CSP; kompresi tetap berjalan di main thread
       };
 
       const compressedBlob = await imageCompression(file, options);

@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { createSignedObjectUrl } from '@/lib/storage/idrive';
+import { lokasiBukti } from '@/lib/sopir/bukti';
 import { FormLaporan } from './FormLaporan';
 import {
   BuktiSopirOption,
@@ -54,6 +55,7 @@ export default async function KabidLaporanPage() {
         id,
         foto_path,
         keterangan,
+        lokasi_nama,
         created_at,
         status_validasi,
         sopir:sopir_id (nama_lengkap),
@@ -90,6 +92,7 @@ export default async function KabidLaporanPage() {
     id: string;
     foto_path: string;
     keterangan: string | null;
+    lokasi_nama: string | null;
     created_at: string;
     status_validasi: string;
     sopir: { nama_lengkap: string } | null;
@@ -146,8 +149,10 @@ export default async function KabidLaporanPage() {
             console.error('Failed to create signed URL for driver evidence:', error);
           }
 
-        const lokasiMatch = b.keterangan?.match(/\[Lokasi:\s*([^\]]+)\]/i);
-        const extractedLokasi = lokasiMatch ? lokasiMatch[1].trim() : null;
+        const lokasi = lokasiBukti({
+          lokasi_nama: b.lokasi_nama,
+          keterangan: b.keterangan,
+        });
 
         return {
           id: b.id,
@@ -159,7 +164,7 @@ export default async function KabidLaporanPage() {
           plat_nomor: b.perjalanan?.armada?.plat_nomor || '-',
           jenis_armada: b.perjalanan?.armada?.jenis || 'Armada',
           status_validasi: b.status_validasi || 'menunggu',
-          lokasi: extractedLokasi,
+          lokasi,
           kecamatan: null,
         };
       })
