@@ -26,13 +26,9 @@ export function FormResponAduan({
 }: FormResponAduanProps) {
   const router = useRouter();
 
-  // Rekomendasi status berikutnya
+  // Samakan default dropdown dengan status aduan saat ini (jika 'baru', arahkan ke 'diproses')
   const defaultNextStatus: 'diproses' | 'selesai' | 'ditolak' =
-    currentStatus === 'baru'
-      ? 'diproses'
-      : currentStatus === 'diproses'
-      ? 'selesai'
-      : currentStatus;
+    currentStatus === 'baru' ? 'diproses' : currentStatus;
 
   const [statusBaru, setStatusBaru] = useState<'diproses' | 'selesai' | 'ditolak'>(
     defaultNextStatus
@@ -96,21 +92,7 @@ export function FormResponAduan({
 
       {success && (
         <Alert type="success" title="Respon Berhasil Disimpan">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-            <p className="text-xs text-emerald-800">{success}</p>
-            {pelaporPhone && lastSubmitted && kodeTiket && (
-              <KabariWAButton
-                phone={pelaporPhone}
-                namaPelapor={pelaporNama}
-                kodeTiket={kodeTiket}
-                status={lastSubmitted.statusBaru}
-                catatan={lastSubmitted.catatan}
-                size="sm"
-                variant="solid"
-                label="Kabari Warga via WA"
-              />
-            )}
-          </div>
+          <p className="text-xs text-emerald-800 pt-1">{success}</p>
         </Alert>
       )}
 

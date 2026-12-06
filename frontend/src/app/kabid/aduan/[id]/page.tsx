@@ -137,7 +137,7 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
                 rel="noopener noreferrer"
                 className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1 min-h-[32px]"
               >
-                Buka Ukuran Penuh &nearr;
+                Buka Ukuran Penuh ↗
               </a>
             </div>
             <div className="relative aspect-video sm:aspect-4/3 w-full bg-gray-100">
@@ -179,16 +179,6 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
                     </svg>
                     <span>{aduan.no_telepon}</span>
                   </a>
-                  <KabariWAButton
-                    phone={aduan.no_telepon}
-                    namaPelapor={aduan.nama_pelapor}
-                    kodeTiket={aduan.kode_tiket}
-                    status={aduan.status}
-                    catatan={latestRespon?.catatan}
-                    size="xs"
-                    variant="ghost"
-                    label="Chat WA"
-                  />
                 </div>
               </div>
 
