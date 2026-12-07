@@ -1,14 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
-export async function POST(req: NextRequest) {
+// Location relatif: req.url bisa berisi host localhost di balik Cloudflare Tunnel.
+async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  return NextResponse.redirect(new URL('/login', req.url));
+  return new NextResponse(null, { status: 303, headers: { Location: '/login' } });
 }
 
-export async function GET(req: NextRequest) {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  return NextResponse.redirect(new URL('/login', req.url));
-}
+export const POST = logout;
+export const GET = logout;
