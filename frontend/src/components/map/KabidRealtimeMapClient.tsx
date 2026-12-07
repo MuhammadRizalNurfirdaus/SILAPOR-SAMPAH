@@ -249,15 +249,16 @@ export default function KabidRealtimeMapClient() {
           {armadaList.map((a, idx) => {
             const color = TRAIL_COLORS[idx % TRAIL_COLORS.length];
             const trailPositions: [number, number][] = (a.trail ?? []).map((pt) => [pt.lat, pt.lng]);
+            const showTrail = followedId === a.id;
             return (
               <div key={a.id}>
-                {trailPositions.length > 1 && (
+                {showTrail && trailPositions.length > 1 && (
                   <Polyline
                     positions={trailPositions}
                     pathOptions={{ color, weight: 4, opacity: 0.75 }}
                   />
                 )}
-                {trailPositions.length > 0 && (
+                {showTrail && trailPositions.length > 0 && (
                   <CircleMarker
                     center={trailPositions[0]}
                     radius={5}
@@ -270,7 +271,13 @@ export default function KabidRealtimeMapClient() {
                     </Popup>
                   </CircleMarker>
                 )}
-                <Marker position={[a.lat, a.lng]} icon={truckIcon}>
+                <Marker
+                  position={[a.lat, a.lng]}
+                  icon={truckIcon}
+                  eventHandlers={{
+                    click: () => setFollowedId(a.id),
+                  }}
+                >
                   <Popup>
                     <div className="space-y-1 p-1">
                       <div className="font-mono font-bold text-sm text-gray-900">
