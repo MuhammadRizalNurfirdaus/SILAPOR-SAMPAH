@@ -21,7 +21,7 @@ const unggahBuktiSchema = z.object({
 });
 
 export async function mulaiPerjalananAction(formData: FormData) {
-  const { profile } = await requireRole(['sopir']);
+  const { user, profile } = await requireRole(['sopir']);
   const armadaId = String(formData.get('armada_id') ?? '').trim();
 
   if (!armadaId) {
@@ -29,26 +29,47 @@ export async function mulaiPerjalananAction(formData: FormData) {
   }
 
   const supabase = await createClient();
+  const todayDateWib = resolveTanggalFilter(undefined);
   const today = getTodayJadwalColumnWib();
-  const tahun = Number(resolveTanggalFilter(undefined).slice(0, 4));
+  const tahun = Number(todayDateWib.slice(0, 4));
+  const startOfDayWibIso = new Date(`${todayDateWib}T00:00:00+07:00`).toISOString();
 
   // Pastikan sopir punya jadwal hari ini untuk armada yang dipilih
-  const { data: jadwalHariIni, error: jadwalErr } = await supabase
-    .from('jadwal_pengangkutan')
-    .select('id, armada_id, plat_nomor')
-    .ilike('pengemudi', profile.nama_lengkap.trim())
-    .eq(today.key, true)
-    .eq('tahun', tahun)
-    .eq('armada_id', armadaId)
-    .limit(1);
+  const [jadwalRes, todayTripsRes] = await Promise.all([
+    supabase
+      .from('jadwal_pengangkutan')
+      .select('id, lokasi, armada_id, plat_nomor')
+      .ilike('pengemudi', profile.nama_lengkap.trim())
+      .eq(today.key, true)
+      .eq('tahun', tahun)
+      .eq('armada_id', armadaId),
+    supabase
+      .from('perjalanan')
+      .select('id, bukti_pengangkutan(lokasi_nama, keterangan)')
+      .eq('sopir_id', user.id)
+      .gte('mulai_at', startOfDayWibIso),
+  ]);
 
-  if (jadwalErr) {
+  if (jadwalRes.error || todayTripsRes.error) {
     return { error: 'Gagal memeriksa jadwal pengangkutan hari ini.' };
   }
 
-  if (!jadwalHariIni || jadwalHariIni.length === 0) {
+  const jadwalHariIni = jadwalRes.data ?? [];
+  if (jadwalHariIni.length === 0) {
     return {
       error: `Anda tidak memiliki jadwal pengangkutan untuk armada ini pada hari ${today.label}.`,
+    };
+  }
+
+  const uploadedToday = new Set(
+    (todayTripsRes.data ?? [])
+      .flatMap((t) => (t.bukti_pengangkutan ?? []) as Array<{ lokasi_nama?: string | null; keterangan?: string | null }>)
+      .map((b) => normalisasiLokasi(lokasiBukti(b)))
+  );
+
+  if (jadwalHariIni.every((j) => uploadedToday.has(normalisasiLokasi(j.lokasi)))) {
+    return {
+      error: `Semua TPS pada jadwal hari ${today.label} sudah selesai. Tidak dapat memulai perjalanan kembali.`,
     };
   }
 
@@ -213,7 +234,13 @@ export async function unggahBuktiAction(formData: FormData) {
   revalidatePath('/sopir/perjalanan/bukti');
 
   if (stayOnPage) {
-    return { success: true, lokasi: lokasiTerpilih };
+    return {
+      success: true,
+      lokasi: lokasiTerpilih,
+      lat,
+      lng,
+      createdAt: new Date().toISOString(),
+    };
   }
 
   redirect('/sopir/perjalanan');

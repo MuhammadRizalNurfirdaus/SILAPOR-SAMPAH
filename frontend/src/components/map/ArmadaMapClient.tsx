@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -38,12 +38,38 @@ function MapResizeHandler() {
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
 
-    return () => {
+    const followedArmada = armadaList.find((a) => a.id === followedId);
+
+  return () => {
       clearTimeout(timer);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
     };
   }, [map]);
+
+  return null;
+}
+
+function FollowArmadaHandler({ target }: { target: ArmadaData | undefined }) {
+  const map = useMap();
+  const prevIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!target) {
+      prevIdRef.current = null;
+      return;
+    }
+    const isNewTarget = prevIdRef.current !== target.id;
+    prevIdRef.current = target.id;
+    if (isNewTarget) {
+      map.flyTo([target.lat, target.lng], Math.max(map.getZoom(), 15), {
+        animate: true,
+        duration: 0.8,
+      });
+    } else {
+      map.panTo([target.lat, target.lng], { animate: true, duration: 0.8 });
+    }
+  }, [map, target, target?.lat, target?.lng]);
 
   return null;
 }
@@ -57,16 +83,22 @@ export default function ArmadaMapClient() {
 
   const [armadaList, setArmadaList] = useState<ArmadaData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [followedId, setFollowedId] = useState<string | null>(null);
+  const autoFollowInitialized = useRef(false);
 
   useEffect(() => {
     let active = true;
 
     async function loadArmada() {
       try {
-        const res = await fetch('/api/public/armada');
+        const res = await fetch('/api/public/armada', { cache: 'no-store' });
         if (res.ok && active) {
-          const data = await res.json();
+          const data: ArmadaData[] = await res.json();
           setArmadaList(data);
+          if (!autoFollowInitialized.current && data.length > 0) {
+            autoFollowInitialized.current = true;
+            setFollowedId(data[0].id);
+          }
         }
       } catch (err) {
         console.error('Error fetching armada:', err);
@@ -78,17 +110,21 @@ export default function ArmadaMapClient() {
     }
 
     loadArmada();
-    // Polling tiap 15 detik sesuai spesifikasi Fase 5
-    const interval = setInterval(loadArmada, 15000);
+    // Auto-refresh tiap 5 detik agar pergerakan armada tampil mulus
+    const interval = setInterval(loadArmada, 5000);
 
-    return () => {
+    const followedArmada = armadaList.find((a) => a.id === followedId);
+
+  return () => {
       active = false;
       clearInterval(interval);
     };
   }, []);
 
   if (!isMounted) {
-    return (
+    const followedArmada = armadaList.find((a) => a.id === followedId);
+
+  return (
       <div className="w-full h-[60dvh] md:h-[65vh] rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-center text-sm text-gray-500 font-medium">
         Memuat peta pemantauan...
       </div>
@@ -111,6 +147,8 @@ export default function ArmadaMapClient() {
     popupAnchor: [0, -20],
   });
 
+  const followedArmada = armadaList.find((a) => a.id === followedId);
+
   return (
     <div className="flex flex-col lg:flex-row gap-6 w-full">
       {/* Peta Interaktif Leaflet */}
@@ -129,6 +167,7 @@ export default function ArmadaMapClient() {
           style={{ width: '100%', height: '100%', minHeight: '320px' }}
         >
           <MapResizeHandler />
+          <FollowArmadaHandler target={followedArmada} />
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -156,7 +195,7 @@ export default function ArmadaMapClient() {
             Armada Beroperasi ({armadaList.length})
           </h2>
           <p className="text-xs text-gray-500">
-            Pembaruan lokasi otomatis tiap 15 detik (Posisi &le; 10 menit)
+            Pembaruan lokasi otomatis tiap 5 detik (Posisi &le; 10 menit)
           </p>
         </div>
 
@@ -166,27 +205,35 @@ export default function ArmadaMapClient() {
           </div>
         ) : (
           <ul className="space-y-2.5">
-            {armadaList.map((a) => (
-              <li
-                key={a.id}
-                className="p-3 rounded-lg border border-gray-100 bg-gray-50/70 hover:bg-emerald-50/50 transition-colors flex flex-col gap-1.5"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-sm text-gray-900">
-                    {a.plat}
-                  </span>
-                  <Badge status="beroperasi" size="sm">
-                    Aktif
-                  </Badge>
-                </div>
-                <div className="text-xs text-gray-600 capitalize">
-                  {a.jenis}
-                </div>
-                <div className="text-[10px] text-gray-400">
-                  Update: {formatWIBShort(a.waktu)}
-                </div>
-              </li>
-            ))}
+            {armadaList.map((a) => {
+              const isFollowed = followedId === a.id;
+              return (
+                <li
+                  key={a.id}
+                  onClick={() => setFollowedId(isFollowed ? null : a.id)}
+                  className={`p-3 rounded-lg border transition-colors flex flex-col gap-1.5 cursor-pointer ${
+                    isFollowed
+                      ? 'border-emerald-400 bg-emerald-50/70'
+                      : 'border-gray-100 bg-gray-50/70 hover:bg-emerald-50/50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-bold text-sm text-gray-900">
+                      {a.plat}
+                    </span>
+                    <Badge status="beroperasi" size="sm">
+                      {isFollowed ? 'Mengikuti' : 'Ikuti'}
+                    </Badge>
+                  </div>
+                  <div className="text-xs text-gray-600 capitalize">
+                    {a.jenis}
+                  </div>
+                  <div className="text-[10px] text-gray-400">
+                    Update: {formatWIBShort(a.waktu)}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>

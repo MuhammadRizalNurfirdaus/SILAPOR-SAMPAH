@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { TableCard, Column } from '@/components/ui/TableCard';
 import KabidRealtimeMapWrapper from '@/components/map/KabidRealtimeMapWrapper';
+import { KabidAutoRefresh } from './KabidAutoRefresh';
 import { formatWIB } from '@/lib/format/date';
 
 export const metadata: Metadata = {
@@ -154,6 +155,7 @@ export default async function KabidDashboardPage() {
 
   return (
     <div className="space-y-6">
+      <KabidAutoRefresh />
       {/* Header Halaman */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">

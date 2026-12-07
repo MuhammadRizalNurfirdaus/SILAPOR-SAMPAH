@@ -5,7 +5,8 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { FormMulaiPerjalanan } from './FormMulaiPerjalanan';
-import { formatWIB, resolveTanggalFilter } from '@/lib/format/date';
+import { formatWIB, getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
+import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/bukti';
 
 export default async function SopirDashboardPage() {
   const { user, profile } = await requireRole(['sopir']);
@@ -39,6 +40,34 @@ export default async function SopirDashboardPage() {
   }
   const armada = activeTrip?.armada as unknown as JoinedArmada | null;
   const assignedArmada = (jadwalSaya?.[0]?.armada as unknown as JoinedArmada | null) ?? null;
+
+  let semuaTpsSelesaiHariIni = false;
+  if (!activeTrip && assignedArmada) {
+    const today = getTodayJadwalColumnWib();
+    const startOfDayWibIso = new Date(`${todayDateWib}T00:00:00+07:00`).toISOString();
+    const { data: todayTrips } = await supabase
+      .from('perjalanan')
+      .select('id, bukti_pengangkutan(lokasi_nama, keterangan)')
+      .eq('sopir_id', user.id)
+      .gte('mulai_at', startOfDayWibIso);
+
+    const jadwalHariIni = jadwalUntukArmada(
+      jadwalSaya ?? [],
+      profile.nama_lengkap,
+      assignedArmada.id,
+      assignedArmada.plat_nomor
+    ).filter((j) => Boolean(j[today.key]));
+
+    const uploadedToday = new Set(
+      (todayTrips ?? [])
+        .flatMap((t) => (t.bukti_pengangkutan ?? []) as Array<{ lokasi_nama?: string | null; keterangan?: string | null }>)
+        .map((b) => normalisasiLokasi(lokasiBukti(b)))
+    );
+
+    semuaTpsSelesaiHariIni =
+      jadwalHariIni.length > 0 &&
+      jadwalHariIni.every((j) => uploadedToday.has(normalisasiLokasi(j.lokasi)));
+  }
 
   return (
     <div className="space-y-6">
@@ -104,6 +133,7 @@ export default async function SopirDashboardPage() {
           <FormMulaiPerjalanan
             assignedArmada={assignedArmada}
             jadwalList={jadwalSaya ?? []}
+            semuaTpsSelesaiHariIni={semuaTpsSelesaiHariIni}
           />
         </Card>
       )}

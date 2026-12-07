@@ -29,25 +29,37 @@ export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
         });
     }
 
-    // 2. Fungsi pengiriman lokasi GPS
-    const kirimLokasi = () => {
+    let lastSentAt = 0;
+    let watchId: number | null = null;
+    const MIN_SEND_INTERVAL_MS = 5000;
+
+    // 2. Fungsi pengiriman lokasi GPS (throttled agar mulus seperti live tracking)
+    const sendPosition = async (position: GeolocationPosition, force = false) => {
+      if (!isMounted) return;
+      const now = Date.now();
+      if (!force && now - lastSentAt < MIN_SEND_INTERVAL_MS) return;
+      lastSentAt = now;
+
+      setGpsStatus('aktif');
+      setLastRecordedAt(new Date().toLocaleTimeString('id-ID'));
+
+      await kirimLokasiAction(
+        perjalananId,
+        armadaId,
+        position.coords.latitude,
+        position.coords.longitude
+      );
+    };
+
+    const kirimLokasiSekali = (force = false) => {
       if (!('geolocation' in navigator)) {
         if (isMounted) setGpsStatus('ditolak');
         return;
       }
 
       navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          if (!isMounted) return;
-          setGpsStatus('aktif');
-          setLastRecordedAt(new Date().toLocaleTimeString('id-ID'));
-
-          await kirimLokasiAction(
-            perjalananId,
-            armadaId,
-            position.coords.latitude,
-            position.coords.longitude
-          );
+        (position) => {
+          void sendPosition(position, force);
         },
         (error) => {
           console.warn('Geolocation error:', error);
@@ -61,15 +73,35 @@ export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
       );
     };
 
-    // Kirim posisi pertama kali
-    kirimLokasi();
+    if ('geolocation' in navigator) {
+      kirimLokasiSekali(true);
+      watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          void sendPosition(position, false);
+        },
+        (error) => {
+          console.warn('Geolocation watch error:', error);
+          if (isMounted) setGpsStatus('ditolak');
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 2000,
+        }
+      );
+    } else {
+      setGpsStatus('ditolak');
+    }
 
-    // Kirim berkala tiap 30 detik sesuai PRD FR-S2 & BUILD_GUIDE §6.5
-    const interval = setInterval(kirimLokasi, 30000);
+    // Fallback heartbeat tiap 15 detik jika posisi diam (watchPosition tidak memicu event)
+    const interval = setInterval(() => kirimLokasiSekali(false), 15000);
 
     return () => {
       isMounted = false;
       clearInterval(interval);
+      if (watchId !== null && 'geolocation' in navigator) {
+        navigator.geolocation.clearWatch(watchId);
+      }
       if (wakeLock) {
         wakeLock.release().catch(() => {});
       }
@@ -89,7 +121,7 @@ export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
             </span>
-            <span className="font-semibold">GPS Aktif (Mengirim tiap 30 dtk)</span>
+            <span className="font-semibold">GPS Live Aktif (Realtime)</span>
           </div>
           {lastRecordedAt && (
             <span className="text-emerald-700">Terkirim: {lastRecordedAt}</span>

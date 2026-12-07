@@ -48,7 +48,7 @@ export default async function UnggahBuktiPage({
       .order('lokasi', { ascending: true }),
     supabase
       .from('bukti_pengangkutan')
-      .select('id, lokasi_nama, keterangan, foto_path, created_at')
+      .select('id, lokasi_nama, keterangan, foto_path, created_at, lat, lng')
       .eq('perjalanan_id', trip.id)
       .order('created_at', { ascending: false }),
   ]);
@@ -74,6 +74,8 @@ export default async function UnggahBuktiPage({
         keterangan: b.keterangan || '',
         signedUrl,
         createdAt: b.created_at,
+        lat: b.lat ?? null,
+        lng: b.lng ?? null,
       };
     })
   );

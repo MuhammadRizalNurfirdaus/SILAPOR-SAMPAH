@@ -32,11 +32,13 @@ interface JadwalItem {
 interface FormMulaiPerjalananProps {
   assignedArmada?: ArmadaOption | null;
   jadwalList?: JadwalItem[];
+  semuaTpsSelesaiHariIni?: boolean;
 }
 
 export function FormMulaiPerjalanan({
   assignedArmada = null,
   jadwalList = [],
+  semuaTpsSelesaiHariIni = false,
 }: FormMulaiPerjalananProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -81,6 +83,10 @@ export function FormMulaiPerjalanan({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (semuaTpsSelesaiHariIni) {
+      setErrorMsg(`Semua TPS pada jadwal hari ${today.label} sudah selesai. Anda tidak dapat memulai perjalanan kembali hari ini.`);
+      return;
+    }
     if (!assignedArmada?.id || !adaJadwalHariIni) {
       setErrorMsg(`Tidak ada jadwal pengangkutan untuk armada Anda pada hari ${today.label}.`);
       return;
@@ -169,6 +175,13 @@ export function FormMulaiPerjalanan({
             )}
           </div>
 
+          {semuaTpsSelesaiHariIni && (
+            <Alert type="success" title="Tugas Hari Ini Selesai">
+              Semua TPS pada jadwal hari {today.label} sudah selesai diangkut dan diunggah buktinya.
+              Anda tidak dapat memulai perjalanan kembali hari ini.
+            </Alert>
+          )}
+
           {!adaJadwalHariIni && (
             <Alert type="warning" title={`Tidak Ada Jadwal Hari ${today.label}`}>
               Tidak ada lokasi pengangkutan yang dijadwalkan untuk Anda pada hari {today.label}.
@@ -230,6 +243,7 @@ export function FormMulaiPerjalanan({
               size="lg"
               isLoading={isPending}
               disabled={
+                semuaTpsSelesaiHariIni ||
                 assignedArmada.status === 'perawatan' ||
                 !adaJadwalHariIni ||
                 gpsStatus !== 'active' ||
@@ -237,7 +251,9 @@ export function FormMulaiPerjalanan({
               }
               className="min-h-[56px] text-base font-bold shadow-md"
             >
-              {gpsStatus === 'checking'
+              {semuaTpsSelesaiHariIni
+                ? 'Semua TPS Hari Ini Selesai'
+                : gpsStatus === 'checking'
                 ? 'Memeriksa Sinyal GPS...'
                 : gpsStatus === 'off'
                 ? 'Aktifkan GPS Terlebih Dahulu'

@@ -24,6 +24,8 @@ interface UploadedBuktiItem {
   signedUrl: string;
   createdAt: string;
   lokasiNama?: string | null;
+  lat?: number | null;
+  lng?: number | null;
 }
 
 const normLokasi = (s: string) => s.trim().toLowerCase();
@@ -44,21 +46,23 @@ export function FormUnggahBukti({
 }) {
   const router = useRouter();
 
+  // Lokasi yang baru saja sukses diunggah, ditandai lokal sebelum router.refresh
+  // membawa uploadedBuktiList terbaru dari server.
+  const [localBuktiList, setLocalBuktiList] = useState<UploadedBuktiItem[]>([]);
   const getBuktiForLokasi = (lokasi: string) => {
     const key = normLokasi(lokasi);
-    return uploadedBuktiList.filter((b) => {
+    const matches = (b: UploadedBuktiItem) => {
       if (b.lokasiNama && b.lokasiNama.trim()) {
         return normLokasi(b.lokasiNama) === key;
       }
       const m = LOKASI_MARKER.exec(b.keterangan || '');
       return m ? normLokasi(m[1]) === key : false;
-    });
+    };
+    const serverMatches = uploadedBuktiList.filter(matches);
+    if (serverMatches.length > 0) return serverMatches;
+    return localBuktiList.filter(matches);
   };
-  // Lokasi yang baru saja sukses diunggah, ditandai lokal sebelum router.refresh
-  // membawa uploadedBuktiList terbaru dari server.
-  const [completedLokasi, setCompletedLokasi] = useState<string[]>([]);
-  const isUploaded = (lokasi: string) =>
-    completedLokasi.includes(normLokasi(lokasi)) || getBuktiForLokasi(lokasi).length > 0;
+  const isUploaded = (lokasi: string) => getBuktiForLokasi(lokasi).length > 0;
 
   // initialLokasi (query string) hanya diterima bila cocok dengan jadwal hari ini.
   const initialInJadwal = initialLokasi
@@ -70,7 +74,7 @@ export function FormUnggahBukti({
     jadwalHariIni[0]?.lokasi ||
     '';
 
-  const [lokasiNama, setLokasiNama] = useState(defaultScheduledLokasi);
+  const [lokasiNama] = useState(defaultScheduledLokasi);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [keterangan, setKeterangan] = useState('');
@@ -192,7 +196,7 @@ export function FormUnggahBukti({
             resolve();
           },
           () => resolve(),
-          { timeout: 3000 }
+          { enableHighAccuracy: true, timeout: 5000, maximumAge: 10000 }
         );
       });
     }
@@ -204,18 +208,23 @@ export function FormUnggahBukti({
         return;
       }
       if (res?.success) {
-        // Tandai selesai secara lokal sebelum router.refresh mengembalikan data baru.
-        const doneKey = normLokasi(lokasiNama);
-        setCompletedLokasi((prev) => (prev.includes(doneKey) ? prev : [...prev, doneKey]));
+        // Tetap di TPS yang baru diunggah agar tampil status sukses, pratinjau, & lokasi.
+        const localPreviewUrl = URL.createObjectURL(selectedFile);
+        setLocalBuktiList((prev) => [
+          ...prev,
+          {
+            id: `local-${Date.now()}`,
+            lokasiNama: res.lokasi || lokasiNama,
+            keterangan: keterangan.trim(),
+            signedUrl: localPreviewUrl,
+            createdAt: res.createdAt || new Date().toISOString(),
+            lat: res.lat ?? null,
+            lng: res.lng ?? null,
+          },
+        ]);
         setSuccessMsg(`Foto bukti untuk "${res.lokasi}" berhasil disimpan.`);
         clearFoto();
         setKeterangan('');
-
-        const doneNow = new Set([...completedLokasi, doneKey]);
-        const nextPending = jadwalHariIni.find((j) => !doneNow.has(normLokasi(j.lokasi)));
-        if (nextPending) {
-          setLokasiNama(nextPending.lokasi);
-        }
         router.refresh();
       }
     } catch (err: unknown) {
@@ -335,10 +344,30 @@ export function FormUnggahBukti({
                           Foto tersimpan
                         </div>
                       )}
-                      <div className="p-2.5 text-[11px] text-gray-600 space-y-0.5">
+                      <div className="p-2.5 text-[11px] text-gray-600 space-y-1">
                         <p className="font-medium text-gray-800">
                           Diunggah: {formatWIBShort(b.createdAt)}
                         </p>
+                        {b.lat != null && b.lng != null ? (
+                          <p className="text-gray-700 flex flex-wrap items-center gap-1.5">
+                            <span>
+                              Lokasi Unggah:{' '}
+                              <span className="font-mono font-medium">
+                                {b.lat.toFixed(6)}, {b.lng.toFixed(6)}
+                              </span>
+                            </span>
+                            <a
+                              href={`https://www.google.com/maps?q=${b.lat},${b.lng}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary font-semibold hover:underline"
+                            >
+                              Lihat Peta ↗
+                            </a>
+                          </p>
+                        ) : (
+                          <p className="text-gray-400">Lokasi GPS tidak tersedia</p>
+                        )}
                         {cleanNote && <p className="text-gray-600">Catatan: {cleanNote}</p>}
                       </div>
                     </div>

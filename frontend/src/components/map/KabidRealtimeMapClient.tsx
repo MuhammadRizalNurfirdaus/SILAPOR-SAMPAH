@@ -1,13 +1,19 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { createClient } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { formatWIBShort } from '@/lib/format/date';
+
+interface TrailPoint {
+  lat: number;
+  lng: number;
+  direkam_at: string;
+}
 
 interface ArmadaRealtime {
   id: string;
@@ -16,7 +22,10 @@ interface ArmadaRealtime {
   lat: number;
   lng: number;
   direkam_at: string;
+  trail?: TrailPoint[];
 }
+
+const TRAIL_COLORS = ['#15803D', '#2563EB', '#D97706', '#7C3AED', '#DC2626'];
 
 const KUNINGAN_CENTER: [number, number] = [-6.9765, 108.4831];
 const emptySubscribe = () => () => {};
@@ -39,6 +48,35 @@ function MapResizeHandler() {
   return null;
 }
 
+function FollowArmadaHandler({
+  target,
+}: {
+  target: ArmadaRealtime | undefined;
+}) {
+  const map = useMap();
+  const prevIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!target) {
+      prevIdRef.current = null;
+      return;
+    }
+    const isNewTarget = prevIdRef.current !== target.id;
+    prevIdRef.current = target.id;
+
+    if (isNewTarget) {
+      map.flyTo([target.lat, target.lng], Math.max(map.getZoom(), 15), {
+        animate: true,
+        duration: 0.8,
+      });
+    } else {
+      map.panTo([target.lat, target.lng], { animate: true, duration: 0.8 });
+    }
+  }, [map, target, target?.lat, target?.lng]);
+
+  return null;
+}
+
 export default function KabidRealtimeMapClient() {
   const isMounted = useSyncExternalStore(
     emptySubscribe,
@@ -49,18 +87,24 @@ export default function KabidRealtimeMapClient() {
   const [armadaList, setArmadaList] = useState<ArmadaRealtime[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [realtimeActive, setRealtimeActive] = useState(false);
+  const [followedId, setFollowedId] = useState<string | null>(null);
+  const autoFollowInitialized = useRef(false);
 
   useEffect(() => {
     let active = true;
     const supabase = createClient();
 
-    // 1. Muat posisi awal armada beroperasi
+    // 1. Muat posisi awal armada beroperasi + riwayat rute
     async function fetchInitialPositions() {
       try {
-        const res = await fetch('/api/kabid/armada-posisi');
+        const res = await fetch('/api/kabid/armada-posisi', { cache: 'no-store' });
         if (res.ok && active) {
-          const data = await res.json();
+          const data: ArmadaRealtime[] = await res.json();
           setArmadaList(data);
+          if (!autoFollowInitialized.current && data.length > 0) {
+            autoFollowInitialized.current = true;
+            setFollowedId(data[0].id);
+          }
         }
       } catch (err) {
         console.error('Error fetching initial kabid map positions:', err);
@@ -83,10 +127,41 @@ export default function KabidRealtimeMapClient() {
           schema: 'public',
           table: 'lokasi_armada',
         },
-        () => {
-          // Armada baru (belum ada di daftar) tidak punya baris untuk diperbarui,
-          // jadi muat ulang posisi terbaru dari server.
-          fetchInitialPositions();
+        (payload) => {
+          const row = payload.new as {
+            armada_id?: string;
+            lat?: number;
+            lng?: number;
+            direkam_at?: string;
+          } | null;
+
+          if (!row?.armada_id || row.lat == null || row.lng == null) {
+            fetchInitialPositions();
+            return;
+          }
+
+          setArmadaList((prev) => {
+            const exists = prev.some((a) => a.id === row.armada_id);
+            if (!exists) {
+              fetchInitialPositions();
+              return prev;
+            }
+            const direkamAt = row.direkam_at || new Date().toISOString();
+            return prev.map((a) =>
+              a.id === row.armada_id
+                ? {
+                    ...a,
+                    lat: row.lat!,
+                    lng: row.lng!,
+                    direkam_at: direkamAt,
+                    trail: [
+                      ...(a.trail ?? [{ lat: a.lat, lng: a.lng, direkam_at: a.direkam_at }]),
+                      { lat: row.lat!, lng: row.lng!, direkam_at: direkamAt },
+                    ],
+                  }
+                : a
+            );
+          });
         }
       )
       .subscribe((status) => {
@@ -95,8 +170,12 @@ export default function KabidRealtimeMapClient() {
         }
       });
 
+    // 3. Fallback auto-refresh tiap 5 detik agar posisi & riwayat jalan selalu sinkron
+    const pollInterval = setInterval(fetchInitialPositions, 5000);
+
     return () => {
       active = false;
+      clearInterval(pollInterval);
       supabase.removeChannel(channel);
     };
   }, []);
@@ -123,6 +202,8 @@ export default function KabidRealtimeMapClient() {
     iconAnchor: [19, 19],
     popupAnchor: [0, -22],
   });
+
+  const followedArmada = armadaList.find((a) => a.id === followedId);
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 w-full">
@@ -160,25 +241,56 @@ export default function KabidRealtimeMapClient() {
           style={{ width: '100%', height: '100%', minHeight: '320px' }}
         >
           <MapResizeHandler />
+          <FollowArmadaHandler target={followedArmada} />
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          {armadaList.map((a) => (
-            <Marker key={a.id} position={[a.lat, a.lng]} icon={truckIcon}>
-              <Popup>
-                <div className="space-y-1 p-1">
-                  <div className="font-mono font-bold text-sm text-gray-900">
-                    {a.plat_nomor}
-                  </div>
-                  <div className="text-xs text-gray-600">{a.jenis}</div>
-                  <div className="text-[10px] text-gray-500 pt-1 border-t border-gray-100">
-                    Posisi terkini: {formatWIBShort(a.direkam_at)}
-                  </div>
-                </div>
-              </Popup>
-            </Marker>
-          ))}
+          {armadaList.map((a, idx) => {
+            const color = TRAIL_COLORS[idx % TRAIL_COLORS.length];
+            const trailPositions: [number, number][] = (a.trail ?? []).map((pt) => [pt.lat, pt.lng]);
+            return (
+              <div key={a.id}>
+                {trailPositions.length > 1 && (
+                  <Polyline
+                    positions={trailPositions}
+                    pathOptions={{ color, weight: 4, opacity: 0.75 }}
+                  />
+                )}
+                {trailPositions.length > 0 && (
+                  <CircleMarker
+                    center={trailPositions[0]}
+                    radius={5}
+                    pathOptions={{ color, fillColor: '#ffffff', fillOpacity: 1, weight: 2 }}
+                  >
+                    <Popup>
+                      <div className="text-xs">
+                        <span className="font-bold">{a.plat_nomor}</span> — Titik Mulai
+                      </div>
+                    </Popup>
+                  </CircleMarker>
+                )}
+                <Marker position={[a.lat, a.lng]} icon={truckIcon}>
+                  <Popup>
+                    <div className="space-y-1 p-1">
+                      <div className="font-mono font-bold text-sm text-gray-900">
+                        {a.plat_nomor}
+                      </div>
+                      <div className="text-xs text-gray-600">{a.jenis}</div>
+                      <div className="text-[10px] text-gray-500 pt-1 border-t border-gray-100">
+                        Posisi terkini: {formatWIBShort(a.direkam_at)}
+                      </div>
+                      {trailPositions.length > 1 && (
+                        <div className="text-[10px] text-emerald-700 font-medium">
+                          Riwayat rute: {trailPositions.length} titik GPS
+                        </div>
+                      )}
+                    </div>
+                  </Popup>
+                </Marker>
+              </div>
+            );
+          })}
         </MapContainer>
       </div>
 
@@ -201,27 +313,41 @@ export default function KabidRealtimeMapClient() {
           </div>
         ) : (
           <ul className="space-y-2.5">
-            {armadaList.map((a) => (
-              <li
-                key={a.id}
-                className="p-3 rounded-lg border border-gray-100 bg-gray-50/70 hover:bg-emerald-50/50 transition-colors flex flex-col gap-1.5"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-sm text-gray-900">
-                    {a.plat_nomor}
-                  </span>
-                  <Badge status="beroperasi" size="sm">
-                    Bergerak
-                  </Badge>
-                </div>
-                <div className="text-xs text-gray-600 capitalize">
-                  {a.jenis}
-                </div>
-                <div className="text-[10px] text-gray-400">
-                  Update sinyal: {formatWIBShort(a.direkam_at)}
-                </div>
-              </li>
-            ))}
+            {armadaList.map((a, idx) => {
+              const isFollowed = followedId === a.id;
+              const color = TRAIL_COLORS[idx % TRAIL_COLORS.length];
+              return (
+                <li
+                  key={a.id}
+                  onClick={() => setFollowedId(isFollowed ? null : a.id)}
+                  className={`p-3 rounded-lg border transition-colors flex flex-col gap-1.5 cursor-pointer ${
+                    isFollowed
+                      ? 'border-emerald-400 bg-emerald-50/70'
+                      : 'border-gray-100 bg-gray-50/70 hover:bg-emerald-50/50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-sm text-gray-900 flex items-center gap-1.5">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: color }}
+                      />
+                      {a.plat_nomor}
+                    </span>
+                    <Badge status="beroperasi" size="sm">
+                      {isFollowed ? 'Mengikuti' : 'Ikuti'}
+                    </Badge>
+                  </div>
+                  <div className="text-xs text-gray-600 capitalize">
+                    {a.jenis}
+                    {a.trail && a.trail.length > 1 ? ` · ${a.trail.length} titik rute` : ''}
+                  </div>
+                  <div className="text-[10px] text-gray-400">
+                    Update sinyal: {formatWIBShort(a.direkam_at)}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>
