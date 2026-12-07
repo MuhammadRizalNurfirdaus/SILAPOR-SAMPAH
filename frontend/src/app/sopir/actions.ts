@@ -21,14 +21,36 @@ const unggahBuktiSchema = z.object({
 });
 
 export async function mulaiPerjalananAction(formData: FormData) {
-  await requireRole(['sopir']);
+  const { profile } = await requireRole(['sopir']);
   const armadaId = String(formData.get('armada_id') ?? '').trim();
 
   if (!armadaId) {
-    return { error: 'Silakan pilih armada terlebih dahulu' };
+    return { error: 'Armada sesuai jadwal belum tersedia' };
   }
 
   const supabase = await createClient();
+  const today = getTodayJadwalColumnWib();
+  const tahun = Number(resolveTanggalFilter(undefined).slice(0, 4));
+
+  // Pastikan sopir punya jadwal hari ini untuk armada yang dipilih
+  const { data: jadwalHariIni, error: jadwalErr } = await supabase
+    .from('jadwal_pengangkutan')
+    .select('id, armada_id, plat_nomor')
+    .ilike('pengemudi', profile.nama_lengkap.trim())
+    .eq(today.key, true)
+    .eq('tahun', tahun)
+    .eq('armada_id', armadaId)
+    .limit(1);
+
+  if (jadwalErr) {
+    return { error: 'Gagal memeriksa jadwal pengangkutan hari ini.' };
+  }
+
+  if (!jadwalHariIni || jadwalHariIni.length === 0) {
+    return {
+      error: `Anda tidak memiliki jadwal pengangkutan untuk armada ini pada hari ${today.label}.`,
+    };
+  }
 
   const { data: perjalananId, error } = await supabase.rpc('mulai_perjalanan', {
     p_armada_id: armadaId,

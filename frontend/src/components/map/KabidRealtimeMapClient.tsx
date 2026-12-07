@@ -83,26 +83,10 @@ export default function KabidRealtimeMapClient() {
           schema: 'public',
           table: 'lokasi_armada',
         },
-        (payload) => {
-          const newLoc = payload.new as {
-            armada_id: string;
-            lat: number;
-            lng: number;
-            direkam_at: string;
-          };
-
-          setArmadaList((prev) =>
-            prev.map((item) =>
-              item.id === newLoc.armada_id
-                ? {
-                    ...item,
-                    lat: newLoc.lat,
-                    lng: newLoc.lng,
-                    direkam_at: newLoc.direkam_at,
-                  }
-                : item
-            )
-          );
+        () => {
+          // Armada baru (belum ada di daftar) tidak punya baris untuk diperbarui,
+          // jadi muat ulang posisi terbaru dari server.
+          fetchInitialPositions();
         }
       )
       .subscribe((status) => {

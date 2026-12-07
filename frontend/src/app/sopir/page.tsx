@@ -19,26 +19,15 @@ export default async function SopirDashboardPage() {
     .eq('status', 'berjalan')
     .maybeSingle();
 
-  // 2. Cek jadwal & armada tetap milik sopir ini dari jadwal_pengangkutan + bukti hari ini (WIB)
+  // 2. Cek jadwal & armada tetap milik sopir ini dari jadwal_pengangkutan (WIB)
   const todayDateWib = resolveTanggalFilter(undefined);
 
-  const [jadwalRes, armadaGarasiRes] = await Promise.all([
-    supabase
-      .from('jadwal_pengangkutan')
-      .select('id, lokasi, jml_per_minggu, senin, selasa, rabu, kamis, jumat, sabtu, minggu, keterangan, pengangkut, plat_nomor, jenis_armada, armada:armada_id(id, plat_nomor, jenis, wilayah, status)')
-      .ilike('pengemudi', profile.nama_lengkap.trim())
-      .eq('tahun', Number(todayDateWib.slice(0, 4)))
-      .order('lokasi'),
-    supabase
-      .from('armada')
-      .select('id, plat_nomor, jenis, wilayah')
-      .eq('status', 'garasi')
-      .eq('is_active', true)
-      .order('plat_nomor'),
-  ]);
-
-  const jadwalSaya = jadwalRes.data;
-  const armadaGarasi = armadaGarasiRes.data;
+  const { data: jadwalSaya } = await supabase
+    .from('jadwal_pengangkutan')
+    .select('id, lokasi, jml_per_minggu, senin, selasa, rabu, kamis, jumat, sabtu, minggu, keterangan, pengangkut, plat_nomor, jenis_armada, armada:armada_id(id, plat_nomor, jenis, wilayah, status)')
+    .ilike('pengemudi', profile.nama_lengkap.trim())
+    .eq('tahun', Number(todayDateWib.slice(0, 4)))
+    .order('lokasi');
 
   // Helper typing for joined armada
   interface JoinedArmada {
@@ -108,14 +97,11 @@ export default async function SopirDashboardPage() {
               Mulai Tugas Pengangkutan
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              {assignedArmada
-                ? 'Unit armada dan daftar lokasi tugas Anda sudah ditentukan sesuai jadwal DLH.'
-                : 'Pilih unit kendaraan dinas yang siap berangkat dari garasi DLH.'}
+              Unit armada dan daftar lokasi tugas Anda mengikuti jadwal resmi DLH.
             </p>
           </div>
 
           <FormMulaiPerjalanan
-            armadaList={armadaGarasi ?? []}
             assignedArmada={assignedArmada}
             jadwalList={jadwalSaya ?? []}
           />

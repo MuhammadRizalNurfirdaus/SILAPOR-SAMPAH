@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { mulaiPerjalananAction } from './actions';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
 import { Alert } from '@/components/ui/Alert';
+import { getTodayJadwalColumnWib } from '@/lib/format/date';
 
 interface ArmadaOption {
   id: string;
@@ -30,51 +30,63 @@ interface JadwalItem {
 }
 
 interface FormMulaiPerjalananProps {
-  armadaList: ArmadaOption[];
   assignedArmada?: ArmadaOption | null;
   jadwalList?: JadwalItem[];
 }
 
-function getTodayKeyWib(): { key: keyof JadwalItem; label: string } {
-  const day = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jakarta',
-    weekday: 'short',
-  }).format(new Date());
-  switch (day) {
-    case 'Mon':
-      return { key: 'senin', label: 'Senin' };
-    case 'Tue':
-      return { key: 'selasa', label: 'Selasa' };
-    case 'Wed':
-      return { key: 'rabu', label: 'Rabu' };
-    case 'Thu':
-      return { key: 'kamis', label: 'Kamis' };
-    case 'Fri':
-      return { key: 'jumat', label: 'Jumat' };
-    case 'Sat':
-      return { key: 'sabtu', label: 'Sabtu' };
-    default:
-      return { key: 'minggu', label: 'Minggu' };
-  }
-}
-
 export function FormMulaiPerjalanan({
-  armadaList,
   assignedArmada = null,
   jadwalList = [],
 }: FormMulaiPerjalananProps) {
-  const [selectedId, setSelectedId] = useState(
-    assignedArmada?.id ?? armadaList[0]?.id ?? ''
-  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
-  const today = getTodayKeyWib();
+  const [gpsStatus, setGpsStatus] = useState<'checking' | 'active' | 'off'>('checking');
+  const [gpsError, setGpsError] = useState<string | null>(null);
+  const today = getTodayJadwalColumnWib();
   const pengangkut = jadwalList.find((j) => j.pengangkut)?.pengangkut;
+  const jadwalHariIni = jadwalList.filter((j) => Boolean(j[today.key]));
+  const adaJadwalHariIni = Boolean(assignedArmada && jadwalHariIni.length > 0);
+
+  const cekGps = useCallback(() => {
+    if (typeof window === 'undefined' || !('geolocation' in navigator)) {
+      setGpsStatus('off');
+      setGpsError('Perangkat atau browser ini tidak mendukung GPS.');
+      return;
+    }
+    setGpsStatus('checking');
+    setGpsError(null);
+    navigator.geolocation.getCurrentPosition(
+      () => {
+        setGpsStatus('active');
+        setGpsError(null);
+      },
+      (err) => {
+        setGpsStatus('off');
+        setGpsError(
+          err.code === err.PERMISSION_DENIED
+            ? 'Izin lokasi GPS ditolak. Aktifkan GPS dan izinkan akses lokasi pada browser Anda.'
+            : 'GPS belum menyala atau sinyal lokasi tidak terdeteksi. Nyalakan GPS terlebih dahulu.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+    );
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      cekGps();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [cekGps]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedId) {
-      setErrorMsg('Silakan pilih salah satu armada terlebih dahulu');
+    if (!assignedArmada?.id || !adaJadwalHariIni) {
+      setErrorMsg(`Tidak ada jadwal pengangkutan untuk armada Anda pada hari ${today.label}.`);
+      return;
+    }
+    if (gpsStatus !== 'active') {
+      setErrorMsg('GPS belum menyala. Aktifkan GPS terlebih dahulu sebelum memulai perjalanan.');
       return;
     }
 
@@ -82,7 +94,7 @@ export function FormMulaiPerjalanan({
     setErrorMsg(null);
 
     const formData = new FormData();
-    formData.append('armada_id', selectedId);
+    formData.append('armada_id', assignedArmada.id);
 
     try {
       const res = await mulaiPerjalananAction(formData);
@@ -100,16 +112,28 @@ export function FormMulaiPerjalanan({
     }
   };
 
-  const options = armadaList.map((a) => ({
-    value: a.id,
-    label: `${a.plat_nomor} — ${a.jenis} (${a.wilayah || 'Kuningan'})`,
-  }));
-
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {errorMsg && (
         <Alert type="error" title="Gagal Memulai Perjalanan">
           {errorMsg}
+        </Alert>
+      )}
+
+      {gpsStatus === 'off' && (
+        <Alert type="warning" title="GPS Belum Menyala">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>{gpsError || 'Nyalakan GPS perangkat Anda untuk memulai perjalanan.'}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={cekGps}
+              className="shrink-0 bg-white"
+            >
+              Cek Ulang GPS
+            </Button>
+          </div>
         </Alert>
       )}
 
@@ -144,6 +168,13 @@ export function FormMulaiPerjalanan({
               </p>
             )}
           </div>
+
+          {!adaJadwalHariIni && (
+            <Alert type="warning" title={`Tidak Ada Jadwal Hari ${today.label}`}>
+              Tidak ada lokasi pengangkutan yang dijadwalkan untuk Anda pada hari {today.label}.
+              Anda tidak dapat memulai perjalanan hari ini.
+            </Alert>
+          )}
 
           {/* Daftar Lokasi Pengangkutan Sesuai Jadwal */}
           {jadwalList.length > 0 && (
@@ -198,50 +229,31 @@ export function FormMulaiPerjalanan({
               fullWidth
               size="lg"
               isLoading={isPending}
-              disabled={assignedArmada.status === 'perawatan' || isPending}
+              disabled={
+                assignedArmada.status === 'perawatan' ||
+                !adaJadwalHariIni ||
+                gpsStatus !== 'active' ||
+                isPending
+              }
               className="min-h-[56px] text-base font-bold shadow-md"
             >
-              {isPending ? 'Menyiapkan Perjalanan...' : 'Mulai Perjalanan Armada'}
+              {gpsStatus === 'checking'
+                ? 'Memeriksa Sinyal GPS...'
+                : gpsStatus === 'off'
+                ? 'Aktifkan GPS Terlebih Dahulu'
+                : !adaJadwalHariIni
+                ? `Tidak Ada Jadwal Hari ${today.label}`
+                : isPending
+                ? 'Menyiapkan Perjalanan...'
+                : 'Mulai Perjalanan Armada'}
             </Button>
           </div>
         </>
-      ) : armadaList.length === 0 ? (
-        <div className="p-6 bg-amber-50 rounded-xl border border-amber-200 text-center text-sm text-amber-800 space-y-1">
-          <p className="font-bold">Tidak ada unit armada di garasi saat ini.</p>
-          <p className="text-xs text-amber-700">
-            Semua armada sedang bertugas atau dalam perawatan berkala.
-          </p>
-        </div>
       ) : (
-        <>
-          <div>
-            <Select
-              label="Pilih Unit Armada (Status: Di Garasi)"
-              id="armada_id"
-              name="armada_id"
-              value={selectedId}
-              onChange={(e) => setSelectedId(e.target.value)}
-              options={options}
-              requiredIndicator
-              required
-              disabled={isPending}
-              helperText="Hanya armada yang siap jalan dan berada di garasi yang ditampilkan"
-            />
-          </div>
-
-          <div className="pt-2">
-            <Button
-              type="submit"
-              fullWidth
-              size="lg"
-              isLoading={isPending}
-              disabled={!selectedId || isPending}
-              className="min-h-[56px] text-base font-bold shadow-md"
-            >
-              {isPending ? 'Menyiapkan Perjalanan...' : 'Mulai Perjalanan Armada'}
-            </Button>
-          </div>
-        </>
+        <Alert type="warning" title="Belum Ada Armada & Jadwal Terdaftar">
+          Akun Anda belum memiliki unit armada dan jadwal pengangkutan yang ditentukan. Hubungi
+          Admin DLH untuk mengatur jadwal pengangkutan Anda.
+        </Alert>
       )}
     </form>
   );
