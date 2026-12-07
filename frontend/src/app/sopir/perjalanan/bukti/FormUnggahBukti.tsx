@@ -9,7 +9,6 @@ import { unggahBuktiAction } from '../../actions';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { Alert } from '@/components/ui/Alert';
-import { SearchableSelect, type SearchableOption } from '@/components/ui/SearchableSelect';
 import { formatWIBShort } from '@/lib/format/date';
 
 interface JadwalHariIniItem {
@@ -146,15 +145,6 @@ export function FormUnggahBukti({
     }
   };
 
-  const handleSelectLokasi = (value: string) => {
-    if (value === lokasiNama) return;
-    setLokasiNama(value);
-    clearFoto();
-    setKeterangan('');
-    setErrorMsg(null);
-    setSuccessMsg(null);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submittingRef.current) return;
@@ -239,10 +229,6 @@ export function FormUnggahBukti({
     }
   };
 
-  const lokasiOptions: SearchableOption[] = jadwalHariIni.map((j) => ({
-    value: j.lokasi,
-    label: isUploaded(j.lokasi) ? `${j.lokasi} — Selesai` : j.lokasi,
-  }));
   const selectedJadwal = jadwalHariIni.find((j) => j.lokasi === lokasiNama);
   const selectedUploaded = !!lokasiNama && isUploaded(lokasiNama);
   const allDone =
@@ -270,29 +256,16 @@ export function FormUnggahBukti({
         </Alert>
       ) : (
         <>
-          {/* Pilih Lokasi Jadwal Hari Ini */}
+          {/* Lokasi Jadwal Hari Ini */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-semibold text-gray-800 flex items-center gap-1">
-                Pilih Lokasi Jadwal Hari {todayLabel}
-                <span className="text-danger">*</span>
-              </label>
+              <span className="text-sm font-semibold text-gray-800">
+                Lokasi Jadwal Hari {todayLabel}
+              </span>
               <span className="text-xs text-gray-500">
                 {jadwalHariIni.filter((j) => isUploaded(j.lokasi)).length}/{jadwalHariIni.length} selesai
               </span>
             </div>
-
-            <SearchableSelect
-              id="lokasi_jadwal"
-              value={lokasiNama}
-              onChange={handleSelectLokasi}
-              options={lokasiOptions}
-              placeholder="Pilih lokasi jadwal..."
-              searchPlaceholder="Cari lokasi..."
-              emptyText="Lokasi tidak ditemukan"
-              disabled={isLoading || isCompressing}
-              allowCustom={false}
-            />
 
             {selectedJadwal && (
               <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3.5 space-y-1">
