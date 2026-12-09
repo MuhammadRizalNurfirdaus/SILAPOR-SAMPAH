@@ -13,7 +13,6 @@ import {
   ubahTpsAction,
   hapusTpsAction,
 } from '@/app/admin/actions';
-import { KECAMATAN_OPTIONS } from '@/lib/wilayah/kecamatan';
 
 export interface TpsItem {
   id: string;
@@ -39,14 +38,12 @@ export function KelolaTpsClient({ initialTps }: Props) {
   // Tambah
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [addNama, setAddNama] = useState('');
-  const [addKecamatan, setAddKecamatan] = useState('');
   const [addAlamat, setAddAlamat] = useState('');
   const [addLoading, setAddLoading] = useState(false);
 
   // Ubah
   const [editing, setEditing] = useState<TpsItem | null>(null);
   const [editNama, setEditNama] = useState('');
-  const [editKecamatan, setEditKecamatan] = useState('');
   const [editAlamat, setEditAlamat] = useState('');
   const [editAktif, setEditAktif] = useState(true);
   const [editLoading, setEditLoading] = useState(false);
@@ -60,7 +57,6 @@ export function KelolaTpsClient({ initialTps }: Props) {
         const q = search.trim().toLowerCase();
         return (
           t.nama.toLowerCase().includes(q) ||
-          t.kecamatan.toLowerCase().includes(q) ||
           (t.alamat || '').toLowerCase().includes(q)
         );
       })
@@ -69,7 +65,6 @@ export function KelolaTpsClient({ initialTps }: Props) {
   const openEditModal = (t: TpsItem) => {
     setEditing(t);
     setEditNama(t.nama);
-    setEditKecamatan(t.kecamatan);
     setEditAlamat(t.alamat || '');
     setEditAktif(t.is_active);
     setError(null);
@@ -83,7 +78,6 @@ export function KelolaTpsClient({ initialTps }: Props) {
       render: (_, index) => <span className="text-sm text-gray-600">{(index ?? 0) + 1}</span>,
     },
     { key: 'nama', header: 'Nama TPS' },
-    { key: 'kecamatan', header: 'Kecamatan' },
     {
       key: 'alamat',
       header: 'Alamat / Patokan',
@@ -136,7 +130,6 @@ export function KelolaTpsClient({ initialTps }: Props) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold text-gray-900">{t.nama}</p>
-          <p className="text-sm text-gray-600">{t.kecamatan}</p>
           {t.alamat && <p className="text-xs text-gray-500">{t.alamat}</p>}
         </div>
         <span
@@ -174,7 +167,6 @@ export function KelolaTpsClient({ initialTps }: Props) {
     setError(null);
     const res = await tambahTpsAction({
       nama: addNama,
-      kecamatan: addKecamatan,
       alamat: addAlamat || null,
       is_active: true,
     });
@@ -187,7 +179,6 @@ export function KelolaTpsClient({ initialTps }: Props) {
     setFlash(res.message || 'TPS berhasil ditambahkan.');
     setIsAddOpen(false);
     setAddNama('');
-    setAddKecamatan('');
     setAddAlamat('');
     window.location.reload();
   };
@@ -198,7 +189,6 @@ export function KelolaTpsClient({ initialTps }: Props) {
     setError(null);
     const res = await ubahTpsAction(editing.id, {
       nama: editNama,
-      kecamatan: editKecamatan,
       alamat: editAlamat || null,
       is_active: editAktif,
     });
@@ -242,7 +232,7 @@ export function KelolaTpsClient({ initialTps }: Props) {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama TPS / kecamatan..."
+            placeholder="Cari nama TPS atau alamat..."
             className="w-full sm:w-64 min-h-[40px] px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
           />
           <Button onClick={() => { setIsAddOpen(true); setError(null); }} className="shrink-0">
@@ -268,19 +258,6 @@ export function KelolaTpsClient({ initialTps }: Props) {
             onChange={(e) => setAddNama(e.target.value)}
             required
           />
-          <Select
-            label="Kecamatan"
-            value={addKecamatan}
-            onChange={(e) => setAddKecamatan(e.target.value)}
-            required
-          >
-            <option value="">Pilih kecamatan</option>
-            {KECAMATAN_OPTIONS.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </Select>
           <Input
             label="Alamat / Patokan"
             value={addAlamat}
@@ -306,19 +283,6 @@ export function KelolaTpsClient({ initialTps }: Props) {
             onChange={(e) => setEditNama(e.target.value)}
             required
           />
-          <Select
-            label="Kecamatan"
-            value={editKecamatan}
-            onChange={(e) => setEditKecamatan(e.target.value)}
-            required
-          >
-            <option value="">Pilih kecamatan</option>
-            {KECAMATAN_OPTIONS.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </Select>
           <Input
             label="Alamat / Patokan"
             value={editAlamat}

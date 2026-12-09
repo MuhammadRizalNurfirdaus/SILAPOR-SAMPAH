@@ -556,23 +556,17 @@ export function KelolaArmadaClient({ initialArmada }: KelolaArmadaClientProps) {
             </div>
           </div>
 
-          <div className="pt-1">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={editIsActive}
-                onChange={(e) => setEditIsActive(e.target.checked)}
-                disabled={editLoading}
-                className="rounded border-gray-300 text-primary focus:ring-primary w-4 h-4"
-              />
-              <span className="text-xs text-gray-700 font-semibold">
-                Status Armada Aktif dalam Sistem
-              </span>
-            </label>
-            <span className="text-[11px] text-gray-400 block ml-6">
-              Jika nonaktif, armada tidak akan tampil di daftar penugasan sopir.
-            </span>
-          </div>
+          <Select
+            id="status-armada-aktif"
+            label="Status Armada dalam Sistem"
+            value={editIsActive ? 'aktif' : 'nonaktif'}
+            onChange={(e) => setEditIsActive(e.target.value === 'aktif')}
+            disabled={editLoading}
+            helperText="Jika nonaktif, armada tidak akan tampil di daftar penugasan sopir."
+          >
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Nonaktif</option>
+          </Select>
 
           <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
             <Button

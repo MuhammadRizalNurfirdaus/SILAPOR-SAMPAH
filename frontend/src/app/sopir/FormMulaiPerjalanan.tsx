@@ -5,6 +5,7 @@ import { mulaiPerjalananAction } from './actions';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { getTodayJadwalColumnWib } from '@/lib/format/date';
+import { hitungPengangkutanMingguan } from '@/lib/jadwal';
 
 interface ArmadaOption {
   id: string;
@@ -26,6 +27,7 @@ interface JadwalItem {
   sabtu: boolean;
   minggu: boolean;
   keterangan: string | null;
+  sesi_2: string | null;
   pengangkut: string | null;
 }
 
@@ -227,7 +229,7 @@ export function FormMulaiPerjalanan({
                             : 'bg-gray-100 text-gray-500'
                         }`}
                       >
-                        {isToday ? `Jadwal ${today.label}` : `${j.jml_per_minggu}x/mgg`}
+                        {isToday ? `Jadwal ${today.label}` : `${hitungPengangkutanMingguan(j)}x/mgg`}
                       </span>
                     </li>
                   );

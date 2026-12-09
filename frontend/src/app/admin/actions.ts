@@ -6,6 +6,8 @@ import { requireRole } from '@/lib/auth/guard';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { toEmail } from '@/lib/auth/username';
 import { jadwalSchema, tambahJadwalSchema } from '@/lib/validation/jadwal';
+import { tpsSchema } from '@/lib/validation/tps';
+import { hitungPengangkutanMingguan } from '@/lib/jadwal';
 import type { Json } from '@/types/database.types';
 
 // --- SCHEMA VALIDASI ARMADA ---
@@ -394,6 +396,7 @@ export async function tambahPenggunaAction(input: unknown) {
       username: v.username,
       nama_lengkap: v.nama_lengkap,
       role: v.role,
+      password_plain: v.password,
       is_active: true,
     });
 
@@ -465,13 +468,23 @@ export async function ubahPenggunaAction(id: string, input: unknown) {
       }
     }
 
+    const profileUpdate: {
+      nama_lengkap: string;
+      role: 'sopir' | 'kabid' | 'admin';
+      is_active: boolean;
+      password_plain?: string;
+    } = {
+      nama_lengkap: v.nama_lengkap,
+      role: v.role,
+      is_active: v.is_active,
+    };
+    if (v.password) {
+      profileUpdate.password_plain = v.password;
+    }
+
     const { data: updated, error: profErr } = await supabaseAdmin
       .from('profiles')
-      .update({
-        nama_lengkap: v.nama_lengkap,
-        role: v.role,
-        is_active: v.is_active,
-      })
+      .update(profileUpdate)
       .eq('id', validId)
       .select('id')
       .maybeSingle();
@@ -659,15 +672,6 @@ export async function bersihkanLogRetensiAction() {
 // ACTIONS TPS
 // ==========================================
 
-const tpsSchema = z.object({
-  nama: z.string().trim().min(2, 'Nama TPS minimal 2 karakter').max(100),
-  kecamatan: z.string().trim().min(2, 'Kecamatan minimal 2 karakter').max(100),
-  alamat: z.string().trim().max(300).optional().nullable(),
-  lat: z.number().nullable().optional(),
-  lng: z.number().nullable().optional(),
-  is_active: z.boolean().default(true),
-});
-
 export async function tambahTpsAction(input: unknown) {
   try {
     const { user: admin } = await requireRole(['admin']);
@@ -677,7 +681,6 @@ export async function tambahTpsAction(input: unknown) {
       .from('tps')
       .insert({
         nama: v.nama,
-        kecamatan: v.kecamatan,
         alamat: v.alamat || null,
         lat: v.lat ?? null,
         lng: v.lng ?? null,
@@ -688,7 +691,7 @@ export async function tambahTpsAction(input: unknown) {
 
     if (error || !data) {
       if (error?.code === '23505') {
-        return { success: false, error: 'TPS dengan nama tersebut sudah terdaftar di kecamatan ini.' };
+        return { success: false, error: 'TPS dengan nama tersebut sudah terdaftar.' };
       }
       return { success: false, error: 'Gagal menambahkan TPS: ' + error?.message };
     }
@@ -724,7 +727,6 @@ export async function ubahTpsAction(id: string, input: unknown) {
       .from('tps')
       .update({
         nama: v.nama,
-        kecamatan: v.kecamatan,
         alamat: v.alamat || null,
         lat: v.lat ?? null,
         lng: v.lng ?? null,
@@ -736,7 +738,7 @@ export async function ubahTpsAction(id: string, input: unknown) {
 
     if (error || !data) {
       if (error?.code === '23505') {
-        return { success: false, error: 'TPS dengan nama tersebut sudah terdaftar di kecamatan ini.' };
+        return { success: false, error: 'TPS dengan nama tersebut sudah terdaftar.' };
       }
       return { success: false, error: 'Gagal mengubah TPS: ' + error?.message };
     }
@@ -849,6 +851,55 @@ function normalizeJenisArmada(jenis: string): 'Arm Roll' | 'Dump Truck' {
   return jenis.toLowerCase().includes('arm') ? 'Arm Roll' : 'Dump Truck';
 }
 
+async function resolveJadwalArmadaAndSopir(v: {
+  sopir_id?: string | null;
+  armada_id: string;
+  pengemudi: string;
+  pengangkut?: string | null;
+}) {
+  if (v.sopir_id) {
+    const { data: sopir } = await supabaseAdmin
+      .from('sopir')
+      .select('id, nama, armada_id, personil')
+      .eq('id', v.sopir_id)
+      .single();
+    if (!sopir) return { error: 'Data sopir tidak ditemukan.' as const };
+    if (!sopir.armada_id) return { error: 'Sopir ini belum memiliki armada yang ditugaskan.' as const };
+
+    const { data: armada } = await supabaseAdmin
+      .from('armada')
+      .select('id, plat_nomor, jenis')
+      .eq('id', sopir.armada_id)
+      .single();
+    if (!armada) return { error: 'Unit armada milik sopir tidak ditemukan.' as const };
+
+    const jenisArmada = normalizeJenisArmada(armada.jenis);
+    const pengangkut =
+      jenisArmada === 'Dump Truck' && sopir.personil?.length
+        ? sopir.personil.join(', ')
+        : null;
+
+    return {
+      armada,
+      pengemudi: sopir.nama.toUpperCase(),
+      pengangkut,
+    };
+  }
+
+  const { data: armada } = await supabaseAdmin
+    .from('armada')
+    .select('id, plat_nomor, jenis')
+    .eq('id', v.armada_id)
+    .single();
+  if (!armada) return { error: 'Unit armada tidak ditemukan.' as const };
+
+  return {
+    armada,
+    pengemudi: v.pengemudi.toUpperCase(),
+    pengangkut: v.pengangkut || null,
+  };
+}
+
 export async function tambahJadwalAction(input: unknown) {
   try {
     const { user: admin } = await requireRole(['admin']);
@@ -861,15 +912,11 @@ export async function tambahJadwalAction(input: unknown) {
       return { success: false, error: 'Pilih minimal 1 hari pengangkutan (Senin–Minggu).' };
     }
 
-    const { data: armada } = await supabaseAdmin
-      .from('armada')
-      .select('id, plat_nomor, jenis')
-      .eq('id', v.armada_id)
-      .single();
-
-    if (!armada) {
-      return { success: false, error: 'Unit armada tidak ditemukan.' };
+    const resolved = await resolveJadwalArmadaAndSopir(v);
+    if ('error' in resolved) {
+      return { success: false, error: resolved.error };
     }
+    const { armada, pengemudi, pengangkut } = resolved;
 
     const { data: existingNo } = await supabaseAdmin
       .from('jadwal_pengangkutan')
@@ -896,10 +943,10 @@ export async function tambahJadwalAction(input: unknown) {
         armada_id: armada.id,
         plat_nomor: armada.plat_nomor,
         jenis_armada: normalizeJenisArmada(armada.jenis),
-        pengemudi: v.pengemudi.toUpperCase(),
-        pengangkut: v.pengangkut || null,
+        pengemudi,
+        pengangkut,
         lokasi,
-        jml_per_minggu: daysCount,
+        jml_per_minggu: hitungPengangkutanMingguan(v),
         senin: v.senin,
         selasa: v.selasa,
         rabu: v.rabu,
@@ -962,15 +1009,11 @@ export async function ubahJadwalAction(id: string, input: unknown) {
       return { success: false, error: 'Pilih minimal 1 hari pengangkutan (Senin–Minggu).' };
     }
 
-    const { data: armada } = await supabaseAdmin
-      .from('armada')
-      .select('id, plat_nomor, jenis')
-      .eq('id', v.armada_id)
-      .single();
-
-    if (!armada) {
-      return { success: false, error: 'Unit armada tidak ditemukan.' };
+    const resolved = await resolveJadwalArmadaAndSopir(v);
+    if ('error' in resolved) {
+      return { success: false, error: resolved.error };
     }
+    const { armada, pengemudi, pengangkut } = resolved;
 
     const { data, error } = await supabaseAdmin
       .from('jadwal_pengangkutan')
@@ -978,10 +1021,10 @@ export async function ubahJadwalAction(id: string, input: unknown) {
         armada_id: armada.id,
         plat_nomor: armada.plat_nomor,
         jenis_armada: normalizeJenisArmada(armada.jenis),
-        pengemudi: v.pengemudi.toUpperCase(),
-        pengangkut: v.pengangkut || null,
+        pengemudi,
+        pengangkut,
         lokasi: v.lokasi,
-        jml_per_minggu: daysCount,
+        jml_per_minggu: hitungPengangkutanMingguan(v),
         senin: v.senin,
         selasa: v.selasa,
         rabu: v.rabu,
@@ -1070,3 +1113,205 @@ export async function hapusJadwalAction(id: string) {
   }
 }
 
+
+// ==========================================
+// ACTIONS SOPIR
+// ==========================================
+
+const sopirSchema = z.object({
+  nama: z.string().trim().min(2, 'Nama sopir minimal 2 karakter').max(100, 'Nama sopir maksimal 100 karakter'),
+  armada_id: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+    z.string().uuid('Armada tidak valid').nullable().optional()
+  ),
+  no_hp: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+    z.string().trim().max(30, 'Nomor HP maksimal 30 karakter').nullable().optional()
+  ),
+  personil: z.array(z.string().trim().min(1).max(100)).default([]),
+  is_active: z.boolean().default(true),
+});
+
+function revalidateAdminPages() {
+  revalidatePath('/admin');
+  revalidatePath('/admin/armada');
+  revalidatePath('/admin/pengguna');
+  revalidatePath('/admin/tps');
+  revalidatePath('/sopir');
+  revalidatePath('/kabid/laporan');
+}
+
+async function resolvePersonilUntukArmada(armadaId: string | null | undefined, personil: string[]) {
+  if (!armadaId) return { armada: null, personil: [] as string[] };
+  const { data: armada, error } = await supabaseAdmin
+    .from('armada')
+    .select('id, plat_nomor, jenis')
+    .eq('id', armadaId)
+    .maybeSingle();
+  if (error || !armada) return { error: 'Armada yang dipilih tidak ditemukan.' as const };
+  const isDumpTruck = normalizeJenisArmada(armada.jenis) === 'Dump Truck';
+  return {
+    armada,
+    personil: isDumpTruck ? personil.map((p) => p.trim()).filter(Boolean) : [],
+  };
+}
+
+export async function tambahSopirAction(input: unknown) {
+  try {
+    const { user: admin } = await requireRole(['admin']);
+    const v = sopirSchema.parse(input);
+    const resolved = await resolvePersonilUntukArmada(v.armada_id, v.personil);
+    if ('error' in resolved) {
+      return { success: false, error: resolved.error };
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('sopir')
+      .insert({
+        nama: v.nama,
+        armada_id: v.armada_id ?? null,
+        no_hp: v.no_hp ?? null,
+        personil: resolved.personil,
+        is_active: v.is_active,
+      })
+      .select('id, nama')
+      .single();
+
+    if (error || !data) {
+      return { success: false, error: 'Gagal menambahkan sopir: ' + (error?.message || 'Data tidak tersimpan.') };
+    }
+
+    const auditWarning = await tulisAuditAdmin({
+      actor_id: admin.id,
+      aksi: 'sopir.buat',
+      entitas: 'sopir',
+      entitas_id: data.id,
+      detail: { nama: data.nama, armada_id: v.armada_id ?? null },
+    });
+
+    revalidateAdminPages();
+    return {
+      success: true,
+      message: denganPeringatanAudit(`Sopir ${data.nama} berhasil ditambahkan.`, auditWarning),
+    };
+  } catch (err: unknown) {
+    if (err instanceof z.ZodError) {
+      return { success: false, error: err.issues[0]?.message || 'Data sopir tidak valid.' };
+    }
+    const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
+    return { success: false, error: msg };
+  }
+}
+
+export async function ubahSopirAction(id: string, input: unknown) {
+  try {
+    const { user: admin } = await requireRole(['admin']);
+    const validId = z.string().uuid('ID sopir tidak valid').parse(id);
+    const v = sopirSchema.parse(input);
+
+    const { data: existing } = await supabaseAdmin
+      .from('sopir')
+      .select('id, nama')
+      .eq('id', validId)
+      .maybeSingle();
+
+    if (!existing) {
+      return { success: false, error: 'Data sopir tidak ditemukan.' };
+    }
+
+    const resolved = await resolvePersonilUntukArmada(v.armada_id, v.personil);
+    if ('error' in resolved) {
+      return { success: false, error: resolved.error };
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('sopir')
+      .update({
+        nama: v.nama,
+        armada_id: v.armada_id ?? null,
+        no_hp: v.no_hp ?? null,
+        personil: resolved.personil,
+        is_active: v.is_active,
+      })
+      .eq('id', validId)
+      .select('id, nama')
+      .single();
+
+    if (error || !data) {
+      return { success: false, error: 'Gagal memperbarui sopir: ' + (error?.message || 'Data tidak tersimpan.') };
+    }
+
+    // Sinkronkan jadwal pengangkutan yang menggunakan sopir ini
+    if (resolved.armada) {
+      await supabaseAdmin
+        .from('jadwal_pengangkutan')
+        .update({
+          pengemudi: v.nama.toUpperCase(),
+          armada_id: resolved.armada.id,
+          plat_nomor: resolved.armada.plat_nomor,
+          jenis_armada: normalizeJenisArmada(resolved.armada.jenis),
+          pengangkut: resolved.personil.length ? resolved.personil.join(', ') : null,
+        })
+        .ilike('pengemudi', existing.nama.trim());
+    }
+
+    const auditWarning = await tulisAuditAdmin({
+      actor_id: admin.id,
+      aksi: 'sopir.ubah',
+      entitas: 'sopir',
+      entitas_id: validId,
+      detail: { nama: data.nama, armada_id: v.armada_id ?? null, is_active: v.is_active },
+    });
+
+    revalidateAdminPages();
+    return {
+      success: true,
+      message: denganPeringatanAudit(`Data sopir ${data.nama} berhasil diperbarui.`, auditWarning),
+    };
+  } catch (err: unknown) {
+    if (err instanceof z.ZodError) {
+      return { success: false, error: err.issues[0]?.message || 'Data sopir tidak valid.' };
+    }
+    const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
+    return { success: false, error: msg };
+  }
+}
+
+export async function hapusSopirAction(id: string) {
+  try {
+    const { user: admin } = await requireRole(['admin']);
+    const validId = z.string().uuid('ID sopir tidak valid').parse(id);
+
+    const { data: existing } = await supabaseAdmin
+      .from('sopir')
+      .select('id, nama')
+      .eq('id', validId)
+      .maybeSingle();
+
+    if (!existing) {
+      return { success: false, error: 'Data sopir tidak ditemukan.' };
+    }
+
+    const { error } = await supabaseAdmin.from('sopir').delete().eq('id', validId);
+    if (error) {
+      return { success: false, error: 'Gagal menghapus sopir: ' + error.message };
+    }
+
+    const auditWarning = await tulisAuditAdmin({
+      actor_id: admin.id,
+      aksi: 'sopir.hapus',
+      entitas: 'sopir',
+      entitas_id: validId,
+      detail: { nama: existing.nama },
+    });
+
+    revalidateAdminPages();
+    return {
+      success: true,
+      message: denganPeringatanAudit(`Sopir ${existing.nama} berhasil dihapus.`, auditWarning),
+    };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem';
+    return { success: false, error: msg };
+  }
+}

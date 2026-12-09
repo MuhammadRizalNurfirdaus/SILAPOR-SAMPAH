@@ -25,7 +25,7 @@ export default async function SopirDashboardPage() {
 
   const { data: jadwalSaya } = await supabase
     .from('jadwal_pengangkutan')
-    .select('id, lokasi, jml_per_minggu, senin, selasa, rabu, kamis, jumat, sabtu, minggu, keterangan, pengangkut, plat_nomor, jenis_armada, armada:armada_id(id, plat_nomor, jenis, wilayah, status)')
+    .select('id, lokasi, pengemudi, armada_id, jml_per_minggu, senin, selasa, rabu, kamis, jumat, sabtu, minggu, keterangan, sesi_2, pengangkut, plat_nomor, jenis_armada, armada:armada_id(id, plat_nomor, jenis, wilayah, status)')
     .ilike('pengemudi', profile.nama_lengkap.trim())
     .eq('tahun', Number(todayDateWib.slice(0, 4)))
     .order('lokasi');

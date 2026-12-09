@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { lokasiBukti } from '@/lib/sopir/bukti';
+import { hitungPengangkutanMingguan } from '@/lib/jadwal';
 import { FormLaporan } from './FormLaporan';
 import {
   BuktiSopirOption,
@@ -249,7 +250,7 @@ export default async function KabidLaporanPage() {
                       </span>
                     </td>
                     <td className="px-3 py-2 text-gray-800">{j.lokasi}</td>
-                    <td className="px-3 py-2 text-center font-bold text-gray-900">{j.jml_per_minggu}</td>
+                    <td className="px-3 py-2 text-center font-bold text-gray-900">{hitungPengangkutanMingguan(j)}</td>
                     <td className="px-2 py-2 text-center">{j.senin ? '✓' : '-'}</td>
                     <td className="px-2 py-2 text-center">{j.selasa ? '✓' : '-'}</td>
                     <td className="px-2 py-2 text-center">{j.rabu ? '✓' : '-'}</td>

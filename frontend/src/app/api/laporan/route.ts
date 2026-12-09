@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 import { createClient } from '@/lib/supabase/server';
 import { downloadObject, type StorageBucket } from '@/lib/storage/idrive';
 import { formatWIB } from '@/lib/format/date';
+import { hitungPengangkutanMingguan } from '@/lib/jadwal';
 
 export const dynamic = 'force-dynamic';
 
@@ -793,7 +794,7 @@ export async function GET(request: NextRequest) {
           plat_nomor: j.plat_nomor,
           jenis_armada: j.jenis_armada,
           lokasi: j.lokasi,
-          jml_per_minggu: j.jml_per_minggu,
+          jml_per_minggu: hitungPengangkutanMingguan(j),
           senin: j.senin ? '✓' : '-',
           selasa: j.selasa ? '✓' : '-',
           rabu: j.rabu ? '✓' : '-',
