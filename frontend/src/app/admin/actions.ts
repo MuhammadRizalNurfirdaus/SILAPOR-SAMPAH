@@ -7,6 +7,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { toEmail } from '@/lib/auth/username';
 import { jadwalSchema, tambahJadwalSchema } from '@/lib/validation/jadwal';
 import { tpsSchema } from '@/lib/validation/tps';
+import { sopirSchema } from '@/lib/validation/sopir';
 import { hitungPengangkutanMingguan } from '@/lib/jadwal';
 import type { Json } from '@/types/database.types';
 
@@ -1143,21 +1144,6 @@ export async function hapusJadwalAction(id: string) {
 // ==========================================
 // ACTIONS SOPIR
 // ==========================================
-
-const sopirSchema = z.object({
-  profile_id: z.string().uuid('Akun sopir tidak valid').nullable().optional(),
-  nama: z.string().trim().min(2, 'Nama sopir minimal 2 karakter').max(100, 'Nama sopir maksimal 100 karakter'),
-  armada_id: z.preprocess(
-    (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
-    z.string().uuid('Armada tidak valid').nullable().optional()
-  ),
-  no_hp: z.preprocess(
-    (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
-    z.string().trim().max(30, 'Nomor HP maksimal 30 karakter').nullable().optional()
-  ),
-  personil: z.array(z.string().trim().min(1).max(100)).default([]),
-  is_active: z.boolean().default(true),
-});
 
 async function validasiAkunSopir(profileId: string | null | undefined) {
   if (!profileId) return null;

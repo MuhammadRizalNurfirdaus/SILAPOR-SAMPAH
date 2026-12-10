@@ -74,7 +74,8 @@ function setup(options: { profileFails?: boolean; authFails?: boolean; rollbackF
     '@/lib/supabase/admin': { supabaseAdmin: client },
     '@/lib/auth/username': { toEmail },
     '@/lib/validation/jadwal': { jadwalSchema, tambahJadwalSchema },
-    '@/lib/validation/tps': { tpsSchema },
+  '@/lib/validation/tps': { tpsSchema },
+     '@/lib/validation/sopir': { sopirSchema },
     '@/lib/jadwal': { hitungPengangkutanMingguan },
   };
   const actionModule = { exports: {} as { ubahPenggunaAction: (id: string, input: unknown) => Promise<{ success: boolean; error?: string; message?: string }> } };
