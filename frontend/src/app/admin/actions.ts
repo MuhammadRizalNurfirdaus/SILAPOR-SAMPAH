@@ -1171,6 +1171,13 @@ async function validasiAkunSopir(profileId: string | null | undefined) {
   return error || !data ? 'Pilih akun pengguna dengan peran Sopir.' : null;
 }
 
+async function validasiArmadaSopir(armadaId: string, excludeSopirId?: string) {
+  let query = supabaseAdmin.from('sopir').select('id, nama').eq('armada_id', armadaId);
+  if (excludeSopirId) query = query.neq('id', excludeSopirId);
+  const { data } = await query.maybeSingle();
+  return data ? `Armada ini sudah dipakai oleh sopir ${data.nama}.` : null;
+}
+
 function revalidateAdminPages() {
   revalidatePath('/admin');
   revalidatePath('/admin/armada');
@@ -1201,6 +1208,8 @@ export async function tambahSopirAction(input: unknown) {
     const v = sopirSchema.parse(input);
     const akunError = await validasiAkunSopir(v.profile_id);
     if (akunError) return { success: false, error: akunError };
+    const armadaDipakaiError = await validasiArmadaSopir(v.armada_id);
+    if (armadaDipakaiError) return { success: false, error: armadaDipakaiError };
     const resolved = await resolvePersonilUntukArmada(v.armada_id, v.personil);
     if ('error' in resolved) {
       return { success: false, error: resolved.error };
@@ -1253,6 +1262,8 @@ export async function ubahSopirAction(id: string, input: unknown) {
     const v = sopirSchema.parse(input);
     const akunError = await validasiAkunSopir(v.profile_id);
     if (akunError) return { success: false, error: akunError };
+    const armadaDipakaiError = await validasiArmadaSopir(v.armada_id, validId);
+    if (armadaDipakaiError) return { success: false, error: armadaDipakaiError };
 
     const { data: existing } = await supabaseAdmin
       .from('sopir')

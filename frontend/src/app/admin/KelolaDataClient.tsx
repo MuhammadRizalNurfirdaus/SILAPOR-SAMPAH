@@ -239,6 +239,7 @@ export function KelolaDataClient({
   // STATE TPS
   // ==========================================
   const [tpsSearch, setTpsSearch] = useState('');
+  const [tpsFilter, setTpsFilter] = useState('');
   const [tpsSort, setTpsSort] = useState<'asc' | 'desc'>('asc');
   const [isAddTpsOpen, setIsAddTpsOpen] = useState(false);
   const [addTpsNama, setAddTpsNama] = useState('');
@@ -261,7 +262,7 @@ export function KelolaDataClient({
   // ==========================================
   const [sopirSearch, setSopirSearch] = useState('');
   const [sopirFilterArmada, setSopirFilterArmada] = useState('');
-  const [sopirSort, setSopirSort] = useState<UrutanPlat>('default');
+  const [sopirSort, setSopirSort] = useState<'asc' | 'desc'>('asc');
   const [isSopirModalOpen, setIsSopirModalOpen] = useState(false);
   const [editingSopir, setEditingSopir] = useState<SopirItem | null>(null);
   const [deletingSopir, setDeletingSopir] = useState<SopirItem | null>(null);
@@ -869,9 +870,20 @@ export function KelolaDataClient({
           if (armadaFilterJenis === 'aktif' && !item.is_active) return false;
           if (armadaFilterJenis === 'nonaktif' && item.is_active) return false;
           if (
+            (armadaFilterJenis === 'garasi' ||
+              armadaFilterJenis === 'beroperasi' ||
+              armadaFilterJenis === 'perawatan') &&
+            item.status !== armadaFilterJenis
+          ) {
+            return false;
+          }
+          if (
             armadaFilterJenis &&
             armadaFilterJenis !== 'aktif' &&
             armadaFilterJenis !== 'nonaktif' &&
+            armadaFilterJenis !== 'garasi' &&
+            armadaFilterJenis !== 'beroperasi' &&
+            armadaFilterJenis !== 'perawatan' &&
             item.jenis !== armadaFilterJenis
           ) {
             return false;
@@ -909,18 +921,12 @@ export function KelolaDataClient({
                   <option value="">Semua Armada ({initialArmada.length})</option>
                   <option value="Dump Truck">Dump Truck</option>
                   <option value="Arm Roll Truck">Arm Roll Truck</option>
-                  <option value="aktif">Aktif</option>
-                  <option value="nonaktif">Nonaktif</option>
+                  <option value="aktif">Aktivasi: Aktif</option>
+                  <option value="nonaktif">Aktivasi: Nonaktif</option>
+                  <option value="garasi">Status: Di Garasi</option>
+                  <option value="beroperasi">Status: Dalam Operasional</option>
+                  <option value="perawatan">Status: Dalam Perawatan</option>
                 </Select>
-              </div>
-              <div className="w-full sm:w-56 shrink-0">
-                <Select
-                  id="urutan-plat-armada"
-                  aria-label="Urutan nomor plat"
-                  value={armadaSort}
-                  onChange={(e) => setArmadaSort(e.target.value as UrutanPlat)}
-                  options={URUTAN_PLAT_OPTIONS}
-                />
               </div>
             </div>
 
@@ -992,6 +998,10 @@ export function KelolaDataClient({
       {/* ========================================================================= */}
       {activeTab === 'tps' && (() => {
         const filteredTps = initialTps.filter((t) => {
+          if (tpsFilter === 'container' && !t.is_container) return false;
+          if (tpsFilter === 'non_container' && t.is_container) return false;
+          if (tpsFilter === 'aktif' && !t.is_active) return false;
+          if (tpsFilter === 'nonaktif' && t.is_active) return false;
           if (!tpsSearch.trim()) return true;
           const q = tpsSearch.trim().toLowerCase();
           return (
@@ -1092,6 +1102,20 @@ export function KelolaDataClient({
                   placeholder="Cari nama TPS atau alamat..."
                   className="flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                 />
+                <div className="w-full sm:w-56 shrink-0">
+                  <Select
+                    value={tpsFilter}
+                    onChange={(e) => setTpsFilter(e.target.value)}
+                    aria-label="Filter TPS"
+                    className="text-sm"
+                  >
+                    <option value="">Semua TPS ({initialTps.length})</option>
+                    <option value="container">Jenis: Container</option>
+                    <option value="non_container">Jenis: Non-Container</option>
+                    <option value="aktif">Status: Aktif</option>
+                    <option value="nonaktif">Status: Nonaktif</option>
+                  </Select>
+                </div>
               </div>
 
               <button
@@ -2327,12 +2351,7 @@ export function KelolaDataClient({
         const armadaById = new Map(initialArmada.map((a) => [a.id, a]));
         const filteredSopir = initialSopir.filter((s) => {
           const arm = s.armada_id ? armadaById.get(s.armada_id) : undefined;
-          if (sopirFilterArmada === 'none' && arm) return false;
-          if (
-            sopirFilterArmada &&
-            sopirFilterArmada !== 'none' &&
-            arm?.jenis !== sopirFilterArmada
-          ) {
+          if (sopirFilterArmada && arm?.jenis !== sopirFilterArmada) {
             return false;
           }
           if (!sopirSearch.trim()) return true;
@@ -2343,11 +2362,10 @@ export function KelolaDataClient({
             (arm?.plat_nomor || '').toLowerCase().includes(q) ||
             s.personil.some((p) => p.toLowerCase().includes(q))
           );
-        }).sort((a, b) => bandingkanPlat(
-          armadaById.get(a.armada_id ?? '')?.plat_nomor,
-          armadaById.get(b.armada_id ?? '')?.plat_nomor,
-          sopirSort,
-        ));
+        }).sort((a, b) => {
+          const cmp = a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' });
+          return sopirSort === 'asc' ? cmp : -cmp;
+        });
 
         const openEditSopir = (s: SopirItem) => {
           setEditingSopir(s);
@@ -2371,7 +2389,24 @@ export function KelolaDataClient({
           },
           {
             key: 'nama',
-            header: 'Nama Sopir',
+            header: (
+              <button
+                type="button"
+                onClick={() => setSopirSort((current) => (current === 'asc' ? 'desc' : 'asc'))}
+                aria-label={`Urutkan nama sopir ${sopirSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
+                className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                Nama Sopir
+                <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+                  <path
+                    d={sopirSort === 'asc' ? 'm5 11 5-5 5 5M10 6v10' : 'm5 9 5 5 5-5M10 14V4'}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            ),
+            sortDirection: sopirSort === 'asc' ? 'ascending' : 'descending',
             render: (s) => (
               <div>
                 <span className="font-semibold text-sm text-gray-900">{s.nama}</span>
@@ -2384,7 +2419,6 @@ export function KelolaDataClient({
           {
             key: 'armada',
             header: 'Armada',
-            sortDirection: sopirSort === 'default' ? undefined : sopirSort === 'asc' ? 'ascending' : 'descending',
             render: (s) => {
               const arm = s.armada_id ? armadaById.get(s.armada_id) : undefined;
               if (!arm) return <span className="text-xs text-gray-400">Belum dipilih</span>;
@@ -2487,17 +2521,7 @@ export function KelolaDataClient({
                     <option value="">Semua Armada ({initialSopir.length})</option>
                     <option value="Dump Truck">Dump Truck</option>
                     <option value="Arm Roll Truck">Arm Roll Truck</option>
-                    <option value="none">Belum Ada Armada</option>
                   </Select>
-                </div>
-                <div className="w-full sm:w-56 shrink-0">
-                  <Select
-                    id="urutan-plat-sopir"
-                    aria-label="Urutan nomor plat"
-                    value={sopirSort}
-                    onChange={(e) => setSopirSort(e.target.value as UrutanPlat)}
-                    options={URUTAN_PLAT_OPTIONS}
-                  />
                 </div>
               </div>
 
@@ -2847,12 +2871,20 @@ export function KelolaDataClient({
               if (akun && !sopirNama.trim()) setSopirNama(akun.nama_lengkap);
             }}
             disabled={sopirLoading}
-            options={[{ value: '', label: 'Belum dihubungkan ke akun' }, ...initialUsers.filter((u) => u.role === 'sopir').map((u) => ({
-              value: u.id,
-              label: `${u.nama_lengkap} (@${u.username})${u.is_active ? '' : ' — Nonaktif'}`,
-              disabled: initialSopir.some((s) => s.profile_id === u.id && s.id !== editingSopir?.id),
-            }))]}
-            placeholder="Belum dihubungkan ke akun"
+            options={[
+              { value: '', label: '-- Pilih Akun Login Sopir --' },
+              ...initialUsers
+                .filter(
+                  (u) =>
+                    u.role === 'sopir' &&
+                    !initialSopir.some((s) => s.profile_id === u.id && s.id !== editingSopir?.id)
+                )
+                .map((u) => ({
+                  value: u.id,
+                  label: `${u.nama_lengkap} (@${u.username})${u.is_active ? '' : ' — Nonaktif'}`,
+                })),
+            ]}
+            placeholder="-- Pilih Akun Login Sopir --"
             searchPlaceholder="Cari nama atau username sopir..."
             emptyText="Akun sopir tidak ditemukan."
           />
@@ -2886,13 +2918,20 @@ export function KelolaDataClient({
                   setSopirPersonilInput('');
                 }
               }}
-              options={[{ value: '', label: '-- Belum Ada Armada --' }, ...initialArmada
-                .filter((a) => a.is_active || a.id === sopirArmadaId)
-                .map((a) => ({
-                  value: a.id,
-                  label: `${a.plat_nomor} — ${a.jenis}${a.is_active ? '' : ' (Nonaktif)'}`,
-                }))]}
-              placeholder="-- Belum Ada Armada --"
+              options={[
+                { value: '', label: '-- Pilih Armada --' },
+                ...initialArmada
+                  .filter(
+                    (a) =>
+                      (a.is_active || a.id === sopirArmadaId) &&
+                      !initialSopir.some((s) => s.armada_id === a.id && s.id !== editingSopir?.id)
+                  )
+                  .map((a) => ({
+                    value: a.id,
+                    label: `${a.plat_nomor} — ${a.jenis}${a.is_active ? '' : ' (Nonaktif)'}`,
+                  })),
+              ]}
+              placeholder="-- Pilih Armada --"
               searchPlaceholder="Cari plat nomor atau jenis armada..."
               emptyText="Armada tidak ditemukan."
               disabled={sopirLoading}
