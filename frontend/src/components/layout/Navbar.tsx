@@ -35,7 +35,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
     { href: "/", label: "Beranda" },
     { href: "/peta", label: "Peta Armada" },
     { href: "/aduan/baru", label: "Buat Aduan" },
-    { href: "/cek-status", label: "Cek Status" },
+    { href: "/cek-status", label: "Melihat Aduan" },
   ];
 
   const staffLinks =

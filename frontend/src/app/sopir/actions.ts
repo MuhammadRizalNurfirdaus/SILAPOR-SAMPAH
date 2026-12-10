@@ -10,6 +10,7 @@ import { detectImage } from '@/lib/image-check';
 import { deleteObject, uploadObject } from '@/lib/storage/idrive';
 import { getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
 import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/bukti';
+import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
 
 const MAX_FOTO_SIZE = 5 * 1024 * 1024; // 5 MB
 const unggahBuktiSchema = z.object({
@@ -21,7 +22,7 @@ const unggahBuktiSchema = z.object({
 });
 
 export async function mulaiPerjalananAction(formData: FormData) {
-  const { user, profile } = await requireRole(['sopir']);
+  const { user } = await requireRole(['sopir']);
   const armadaId = String(formData.get('armada_id') ?? '').trim();
 
   if (!armadaId) {
@@ -31,17 +32,12 @@ export async function mulaiPerjalananAction(formData: FormData) {
   const supabase = await createClient();
   const todayDateWib = resolveTanggalFilter(undefined);
   const today = getTodayJadwalColumnWib();
-  const tahun = Number(todayDateWib.slice(0, 4));
   const startOfDayWibIso = new Date(`${todayDateWib}T00:00:00+07:00`).toISOString();
 
   // Pastikan sopir punya jadwal hari ini untuk armada yang dipilih
   const [jadwalRes, todayTripsRes] = await Promise.all([
-    supabase
-      .from('jadwal_pengangkutan')
-      .select('id, lokasi, armada_id, plat_nomor')
-      .ilike('pengemudi', profile.nama_lengkap.trim())
+    ambilJadwalSopir(supabase, user.id)
       .eq(today.key, true)
-      .eq('tahun', tahun)
       .eq('armada_id', armadaId),
     supabase
       .from('perjalanan')
@@ -107,7 +103,7 @@ export async function akhiriPerjalananAction(formData: FormData) {
 }
 
 export async function unggahBuktiAction(formData: FormData) {
-  const { user, profile } = await requireRole(['sopir']);
+  const { user } = await requireRole(['sopir']);
   const stayOnPage = String(formData.get('stay_on_page') ?? '') === '1';
   const latStr = formData.get('lat');
   const lngStr = formData.get('lng');
@@ -152,13 +148,8 @@ export async function unggahBuktiAction(formData: FormData) {
 
   const now = new Date();
   const today = getTodayJadwalColumnWib(now);
-  const tahun = Number(resolveTanggalFilter(undefined, now).slice(0, 4));
   const [jadwalRes, buktiRes] = await Promise.all([
-    supabase.from('jadwal_pengangkutan')
-      .select('lokasi, pengemudi, armada_id, plat_nomor')
-      .ilike('pengemudi', profile.nama_lengkap.trim())
-      .eq(today.key, true)
-      .eq('tahun', tahun),
+    ambilJadwalSopir(supabase, user.id, now).eq(today.key, true),
     supabase.from('bukti_pengangkutan')
       .select('lokasi_nama, keterangan')
       .eq('perjalanan_id', perjalananId),
@@ -168,7 +159,7 @@ export async function unggahBuktiAction(formData: FormData) {
   }
   const armada = trip.armada as unknown as { plat_nomor: string } | null;
   const jadwal = jadwalUntukArmada(
-    jadwalRes.data ?? [], profile.nama_lengkap, trip.armada_id, armada?.plat_nomor ?? ''
+    jadwalRes.data ?? [], user.id, trip.armada_id, armada?.plat_nomor ?? ''
   ).find((item) => normalisasiLokasi(item.lokasi) === normalisasiLokasi(lokasiNama));
   if (!jadwal) return { error: 'TPS tidak termasuk jadwal sopir dan armada hari ini.' };
   const lokasiTerpilih = jadwal.lokasi.trim();

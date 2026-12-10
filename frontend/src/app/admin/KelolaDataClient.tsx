@@ -66,11 +66,13 @@ export interface TpsItem {
   lat: number | null;
   lng: number | null;
   is_active: boolean;
+  is_container: boolean;
   created_at: string;
 }
 
 export interface SopirItem {
   id: string;
+  profile_id: string | null;
   nama: string;
   armada_id: string | null;
   no_hp: string | null;
@@ -81,6 +83,7 @@ export interface SopirItem {
 
 export interface JadwalItem {
   id: string;
+  sopir_id: string | null;
   nomor_urut: number;
   pengemudi: string;
   pengangkut: string | null;
@@ -237,12 +240,14 @@ export function KelolaDataClient({
   const [isAddTpsOpen, setIsAddTpsOpen] = useState(false);
   const [addTpsNama, setAddTpsNama] = useState('');
   const [addTpsAlamat, setAddTpsAlamat] = useState('');
+  const [addTpsContainer, setAddTpsContainer] = useState(false);
   const [addTpsLoading, setAddTpsLoading] = useState(false);
   const [tpsError, setTpsError] = useState<string | null>(null);
   const [editingTps, setEditingTps] = useState<TpsItem | null>(null);
   const [editTpsNama, setEditTpsNama] = useState('');
   const [editTpsAlamat, setEditTpsAlamat] = useState('');
   const [editTpsAktif, setEditTpsAktif] = useState(true);
+  const [editTpsContainer, setEditTpsContainer] = useState(false);
   const [editTpsLoading, setEditTpsLoading] = useState(false);
   const [deletingTps, setDeletingTps] = useState<TpsItem | null>(null);
   const [deleteTpsLoading, setDeleteTpsLoading] = useState(false);
@@ -257,6 +262,7 @@ export function KelolaDataClient({
   const [editingSopir, setEditingSopir] = useState<SopirItem | null>(null);
   const [deletingSopir, setDeletingSopir] = useState<SopirItem | null>(null);
   const [sopirNama, setSopirNama] = useState('');
+  const [sopirProfileId, setSopirProfileId] = useState('');
   const [sopirArmadaId, setSopirArmadaId] = useState('');
   const [sopirNoHp, setSopirNoHp] = useState('');
   const [sopirPersonilList, setSopirPersonilList] = useState<string[]>([]);
@@ -728,6 +734,7 @@ export function KelolaDataClient({
             variant="primary"
             onClick={() => {
               setIsAddTpsOpen(true);
+              setAddTpsContainer(false);
               setTpsError(null);
             }}
             className="font-semibold shadow-xs min-h-[42px]"
@@ -753,6 +760,7 @@ export function KelolaDataClient({
             onClick={() => {
               setEditingSopir(null);
               setSopirNama('');
+              setSopirProfileId('');
               setSopirArmadaId('');
               setSopirNoHp('');
               setSopirPersonilList([]);
@@ -959,6 +967,11 @@ export function KelolaDataClient({
           },
           { key: 'nama', header: 'Nama TPS' },
           {
+            key: 'is_container',
+            header: 'Jenis TPS',
+            render: (t) => t.is_container ? 'Container' : '—',
+          },
+          {
             key: 'alamat',
             header: 'Alamat / Patokan',
             render: (t) => t.alamat || '-',
@@ -986,6 +999,7 @@ export function KelolaDataClient({
                     setEditTpsNama(t.nama);
                     setEditTpsAlamat(t.alamat || '');
                     setEditTpsAktif(t.is_active);
+                    setEditTpsContainer(t.is_container);
                     setTpsError(null);
                   }}
                   className="text-primary hover:underline cursor-pointer"
@@ -1036,6 +1050,7 @@ export function KelolaDataClient({
                       <div>
                         <p className="font-semibold text-gray-900">{t.nama}</p>
                         {t.alamat && <p className="text-xs text-gray-500">{t.alamat}</p>}
+                        <p className="text-xs text-gray-600">Jenis TPS: {t.is_container ? 'Container' : '—'}</p>
                       </div>
                       <Badge status={t.is_active ? 'success' : 'gray'} size="sm">
                         {t.is_active ? 'Aktif' : 'Nonaktif'}
@@ -1051,6 +1066,7 @@ export function KelolaDataClient({
                           setEditTpsNama(t.nama);
                           setEditTpsAlamat(t.alamat || '');
                           setEditTpsAktif(t.is_active);
+                          setEditTpsContainer(t.is_container);
                           setTpsError(null);
                         }}
                       >
@@ -1676,7 +1692,7 @@ export function KelolaDataClient({
         const openEditJadwal = (j: JadwalItem) => {
           setEditingJadwal(j);
           const matchedSopir = initialSopir.find(
-            (s) => s.nama.trim().toLowerCase() === j.pengemudi.trim().toLowerCase()
+            (s) => j.sopir_id ? s.id === j.sopir_id : s.nama.trim().toLowerCase() === j.pengemudi.trim().toLowerCase()
           );
           const matchedArmada = initialArmada.find((a) => a.plat_nomor === j.plat_nomor);
           setJadwalSopirId(matchedSopir?.id || '');
@@ -1984,7 +2000,7 @@ export function KelolaDataClient({
                   const arm = initialArmada.find((a) => a.id === s.armada_id);
                   return (
                     <option key={s.id} value={s.id}>
-                      {s.nama}{arm ? ` (${arm.plat_nomor} — ${arm.jenis})` : ' (Belum ada armada)'}
+                      {s.nama}{arm ? ` (${arm.plat_nomor} — ${arm.jenis})` : ' (Belum ada armada)'}{s.profile_id ? '' : ' — Belum terhubung ke akun login'}
                     </option>
                   );
                 })}
@@ -2263,6 +2279,7 @@ export function KelolaDataClient({
         const openEditSopir = (s: SopirItem) => {
           setEditingSopir(s);
           setSopirNama(s.nama);
+          setSopirProfileId(s.profile_id || '');
           setSopirArmadaId(s.armada_id || '');
           setSopirNoHp(s.no_hp || '');
           setSopirPersonilList(s.personil || []);
@@ -2282,7 +2299,14 @@ export function KelolaDataClient({
           {
             key: 'nama',
             header: 'Nama Sopir',
-            render: (s) => <span className="font-semibold text-sm text-gray-900">{s.nama}</span>,
+            render: (s) => (
+              <div>
+                <span className="font-semibold text-sm text-gray-900">{s.nama}</span>
+                <p className="text-xs text-gray-600">
+                  {initialUsers.find((u) => u.id === s.profile_id)?.username || 'Belum terhubung ke akun login'}
+                </p>
+              </div>
+            ),
           },
           {
             key: 'armada',
@@ -2480,6 +2504,7 @@ export function KelolaDataClient({
               nama: addTpsNama,
               alamat: addTpsAlamat,
               is_active: true,
+              is_container: addTpsContainer,
             });
             setAddTpsLoading(false);
             if (!res.success) {
@@ -2489,6 +2514,7 @@ export function KelolaDataClient({
               setIsAddTpsOpen(false);
               setAddTpsNama('');
               setAddTpsAlamat('');
+              setAddTpsContainer(false);
               router.refresh();
             }
           }}
@@ -2508,6 +2534,20 @@ export function KelolaDataClient({
             onChange={(e) => setAddTpsAlamat(e.target.value)}
             placeholder="Contoh: Jl. Siliwangi dekat terminal"
           />
+          <fieldset>
+            <legend className="text-sm font-semibold text-gray-800">Jenis TPS (opsional)</legend>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                name="is_container"
+                checked={addTpsContainer}
+                onChange={(e) => setAddTpsContainer(e.target.checked)}
+                disabled={addTpsLoading}
+                className="h-5 w-5 accent-primary focus-visible:outline-2 focus-visible:outline-primary"
+              />
+              Container
+            </label>
+          </fieldset>
           <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
             <Button type="button" variant="outline" onClick={() => setIsAddTpsOpen(false)}>
               Batal
@@ -2534,6 +2574,7 @@ export function KelolaDataClient({
               nama: editTpsNama,
               alamat: editTpsAlamat,
               is_active: editTpsAktif,
+              is_container: editTpsContainer,
             });
             setEditTpsLoading(false);
             if (!res.success) {
@@ -2558,6 +2599,20 @@ export function KelolaDataClient({
             value={editTpsAlamat}
             onChange={(e) => setEditTpsAlamat(e.target.value)}
           />
+          <fieldset>
+            <legend className="text-sm font-semibold text-gray-800">Jenis TPS (opsional)</legend>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                name="is_container"
+                checked={editTpsContainer}
+                onChange={(e) => setEditTpsContainer(e.target.checked)}
+                disabled={editTpsLoading}
+                className="h-5 w-5 accent-primary focus-visible:outline-2 focus-visible:outline-primary"
+              />
+              Container
+            </label>
+          </fieldset>
           <Select
             id="edit-tps-aktif"
             label="Status TPS"
@@ -2649,6 +2704,7 @@ export function KelolaDataClient({
             try {
               const payload = {
                 nama: sopirNama,
+                profile_id: sopirProfileId || null,
                 armada_id: sopirArmadaId || null,
                 no_hp: sopirNoHp || null,
                 personil: finalPersonil,
@@ -2671,6 +2727,27 @@ export function KelolaDataClient({
           className="p-5 sm:p-6 space-y-4"
         >
           {sopirError && <Alert type="error" title="Gagal">{sopirError}</Alert>}
+
+          <Select
+            id="sopir-akun-login"
+            label="Akun Login Sopir"
+            value={sopirProfileId}
+            onChange={(e) => {
+              setSopirProfileId(e.target.value);
+              const akun = initialUsers.find((u) => u.id === e.target.value);
+              if (akun && !sopirNama.trim()) setSopirNama(akun.nama_lengkap);
+            }}
+            disabled={sopirLoading}
+            helperText="Pilih akun agar sopir dapat melihat jadwalnya setelah login. Buat akun melalui tab Pengguna jika belum ada."
+          >
+            <option value="">Belum dihubungkan ke akun</option>
+            {initialUsers.filter((u) => u.role === 'sopir').map((u) => (
+              <option key={u.id} value={u.id}
+                disabled={initialSopir.some((s) => s.profile_id === u.id && s.id !== editingSopir?.id)}>
+                {u.nama_lengkap} (@{u.username}){u.is_active ? '' : ' — Nonaktif'}
+              </option>
+            ))}
+          </Select>
 
           <Input
             label="Nama Sopir"

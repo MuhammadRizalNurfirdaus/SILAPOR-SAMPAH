@@ -685,6 +685,7 @@ export async function tambahTpsAction(input: unknown) {
         lat: v.lat ?? null,
         lng: v.lng ?? null,
         is_active: v.is_active,
+        is_container: v.is_container,
       })
       .select()
       .single();
@@ -701,7 +702,7 @@ export async function tambahTpsAction(input: unknown) {
       aksi: 'tps.buat',
       entitas: 'tps',
       entitas_id: data.id,
-      detail: { nama: data.nama, kecamatan: data.kecamatan },
+      detail: { nama: data.nama, kecamatan: data.kecamatan, is_container: data.is_container },
     });
 
     revalidatePath('/admin/tps');
@@ -731,6 +732,7 @@ export async function ubahTpsAction(id: string, input: unknown) {
         lat: v.lat ?? null,
         lng: v.lng ?? null,
         is_active: v.is_active,
+        is_container: v.is_container,
       })
       .eq('id', id)
       .select()
@@ -748,7 +750,7 @@ export async function ubahTpsAction(id: string, input: unknown) {
       aksi: 'tps.ubah',
       entitas: 'tps',
       entitas_id: data.id,
-      detail: { nama: data.nama, kecamatan: data.kecamatan, is_active: data.is_active },
+      detail: { nama: data.nama, kecamatan: data.kecamatan, is_active: data.is_active, is_container: data.is_container },
     });
 
     revalidatePath('/admin/tps');
@@ -851,53 +853,31 @@ function normalizeJenisArmada(jenis: string): 'Arm Roll' | 'Dump Truck' {
   return jenis.toLowerCase().includes('arm') ? 'Arm Roll' : 'Dump Truck';
 }
 
-async function resolveJadwalArmadaAndSopir(v: {
-  sopir_id?: string | null;
-  armada_id: string;
-  pengemudi: string;
-  pengangkut?: string | null;
-}) {
-  if (v.sopir_id) {
-    const { data: sopir } = await supabaseAdmin
-      .from('sopir')
-      .select('id, nama, armada_id, personil')
-      .eq('id', v.sopir_id)
-      .single();
-    if (!sopir) return { error: 'Data sopir tidak ditemukan.' as const };
-    if (!sopir.armada_id) return { error: 'Sopir ini belum memiliki armada yang ditugaskan.' as const };
-
-    const { data: armada } = await supabaseAdmin
-      .from('armada')
-      .select('id, plat_nomor, jenis')
-      .eq('id', sopir.armada_id)
-      .single();
-    if (!armada) return { error: 'Unit armada milik sopir tidak ditemukan.' as const };
-
-    const jenisArmada = normalizeJenisArmada(armada.jenis);
-    const pengangkut =
-      jenisArmada === 'Dump Truck' && sopir.personil?.length
-        ? sopir.personil.join(', ')
-        : null;
-
-    return {
-      armada,
-      pengemudi: sopir.nama.toUpperCase(),
-      pengangkut,
-    };
+async function resolveJadwalArmadaAndSopir(v: { sopir_id: string }) {
+  const { data: sopir } = await supabaseAdmin
+    .from('sopir')
+    .select('id, nama, armada_id, personil, is_active, profile_id, akun:profile_id(role, is_active)')
+    .eq('id', v.sopir_id)
+    .single();
+  if (!sopir) return { error: 'Data sopir tidak ditemukan.' as const };
+  if (!sopir.is_active) return { error: 'Sopir yang dipilih sudah nonaktif.' as const };
+  if (!sopir.profile_id || sopir.akun?.role !== 'sopir' || !sopir.akun.is_active) {
+    return { error: 'Hubungkan sopir ke akun login Sopir yang aktif melalui tab Sopir terlebih dahulu.' as const };
   }
+  if (!sopir.armada_id) return { error: 'Sopir ini belum memiliki armada yang ditugaskan.' as const };
 
   const { data: armada } = await supabaseAdmin
     .from('armada')
     .select('id, plat_nomor, jenis')
-    .eq('id', v.armada_id)
+    .eq('id', sopir.armada_id)
     .single();
-  if (!armada) return { error: 'Unit armada tidak ditemukan.' as const };
+  if (!armada) return { error: 'Unit armada milik sopir tidak ditemukan.' as const };
 
-  return {
-    armada,
-    pengemudi: v.pengemudi.toUpperCase(),
-    pengangkut: v.pengangkut || null,
-  };
+  const jenisArmada = normalizeJenisArmada(armada.jenis);
+  const pengangkut = jenisArmada === 'Dump Truck' && sopir.personil?.length
+    ? sopir.personil.join(', ') : null;
+
+  return { sopir_id: sopir.id, armada, pengemudi: sopir.nama.toUpperCase(), pengangkut };
 }
 
 export async function tambahJadwalAction(input: unknown) {
@@ -940,6 +920,7 @@ export async function tambahJadwalAction(input: unknown) {
       .from('jadwal_pengangkutan')
       .insert(v.lokasi.map((lokasi) => ({
         nomor_urut: nomorUrut,
+        sopir_id: resolved.sopir_id,
         armada_id: armada.id,
         plat_nomor: armada.plat_nomor,
         jenis_armada: normalizeJenisArmada(armada.jenis),
@@ -1018,6 +999,7 @@ export async function ubahJadwalAction(id: string, input: unknown) {
     const { data, error } = await supabaseAdmin
       .from('jadwal_pengangkutan')
       .update({
+        sopir_id: resolved.sopir_id,
         armada_id: armada.id,
         plat_nomor: armada.plat_nomor,
         jenis_armada: normalizeJenisArmada(armada.jenis),
@@ -1119,6 +1101,7 @@ export async function hapusJadwalAction(id: string) {
 // ==========================================
 
 const sopirSchema = z.object({
+  profile_id: z.string().uuid('Akun sopir tidak valid').nullable().optional(),
   nama: z.string().trim().min(2, 'Nama sopir minimal 2 karakter').max(100, 'Nama sopir maksimal 100 karakter'),
   armada_id: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
@@ -1131,6 +1114,13 @@ const sopirSchema = z.object({
   personil: z.array(z.string().trim().min(1).max(100)).default([]),
   is_active: z.boolean().default(true),
 });
+
+async function validasiAkunSopir(profileId: string | null | undefined) {
+  if (!profileId) return null;
+  const { data, error } = await supabaseAdmin.from('profiles')
+    .select('id').eq('id', profileId).eq('role', 'sopir').maybeSingle();
+  return error || !data ? 'Pilih akun pengguna dengan peran Sopir.' : null;
+}
 
 function revalidateAdminPages() {
   revalidatePath('/admin');
@@ -1160,6 +1150,8 @@ export async function tambahSopirAction(input: unknown) {
   try {
     const { user: admin } = await requireRole(['admin']);
     const v = sopirSchema.parse(input);
+    const akunError = await validasiAkunSopir(v.profile_id);
+    if (akunError) return { success: false, error: akunError };
     const resolved = await resolvePersonilUntukArmada(v.armada_id, v.personil);
     if ('error' in resolved) {
       return { success: false, error: resolved.error };
@@ -1169,6 +1161,7 @@ export async function tambahSopirAction(input: unknown) {
       .from('sopir')
       .insert({
         nama: v.nama,
+        profile_id: v.profile_id ?? null,
         armada_id: v.armada_id ?? null,
         no_hp: v.no_hp ?? null,
         personil: resolved.personil,
@@ -1178,6 +1171,7 @@ export async function tambahSopirAction(input: unknown) {
       .single();
 
     if (error || !data) {
+      if (error?.code === '23505') return { success: false, error: 'Akun login ini sudah terhubung ke sopir lain.' };
       return { success: false, error: 'Gagal menambahkan sopir: ' + (error?.message || 'Data tidak tersimpan.') };
     }
 
@@ -1208,6 +1202,8 @@ export async function ubahSopirAction(id: string, input: unknown) {
     const { user: admin } = await requireRole(['admin']);
     const validId = z.string().uuid('ID sopir tidak valid').parse(id);
     const v = sopirSchema.parse(input);
+    const akunError = await validasiAkunSopir(v.profile_id);
+    if (akunError) return { success: false, error: akunError };
 
     const { data: existing } = await supabaseAdmin
       .from('sopir')
@@ -1228,6 +1224,7 @@ export async function ubahSopirAction(id: string, input: unknown) {
       .from('sopir')
       .update({
         nama: v.nama,
+        profile_id: v.profile_id,
         armada_id: v.armada_id ?? null,
         no_hp: v.no_hp ?? null,
         personil: resolved.personil,
@@ -1238,6 +1235,7 @@ export async function ubahSopirAction(id: string, input: unknown) {
       .single();
 
     if (error || !data) {
+      if (error?.code === '23505') return { success: false, error: 'Akun login ini sudah terhubung ke sopir lain.' };
       return { success: false, error: 'Gagal memperbarui sopir: ' + (error?.message || 'Data tidak tersimpan.') };
     }
 
@@ -1252,7 +1250,7 @@ export async function ubahSopirAction(id: string, input: unknown) {
           jenis_armada: normalizeJenisArmada(resolved.armada.jenis),
           pengangkut: resolved.personil.length ? resolved.personil.join(', ') : null,
         })
-        .ilike('pengemudi', existing.nama.trim());
+        .eq('sopir_id', validId);
     }
 
     const auditWarning = await tulisAuditAdmin({

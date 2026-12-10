@@ -5,11 +5,18 @@ const { jadwalSchema, tambahJadwalSchema } = await import(
 );
 
 const base = {
+  sopir_id: '38a76250-f1ea-4892-8315-29f7cd0ddc70',
   armada_id: '28a76250-f1ea-4892-8315-29f7cd0ddc70',
   pengemudi: 'Sopir Uji',
   senin: true,
   keterangan: 'Pagi',
 };
+
+test('jadwal: penugasan wajib memakai ID master sopir', () => {
+  for (const sopir_id of [undefined, null, '', 'Sopir Uji']) {
+    assert.equal(jadwalSchema.safeParse({ ...base, sopir_id, lokasi: 'TPS A' }).success, false);
+  }
+});
 
 for (const [name, schema, lokasi] of [
   ['tambah', tambahJadwalSchema, ['TPS A', 'TPS B']],

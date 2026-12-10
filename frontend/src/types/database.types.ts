@@ -259,6 +259,7 @@ export type Database = {
           selasa: boolean
           senin: boolean
           sesi_2: string | null
+          sopir_id: string | null
           tahun: number
           updated_at: string
         }
@@ -283,6 +284,7 @@ export type Database = {
           selasa?: boolean
           senin?: boolean
           sesi_2?: string | null
+          sopir_id?: string | null
           tahun?: number
           updated_at?: string
         }
@@ -306,6 +308,7 @@ export type Database = {
           selasa?: boolean
           senin?: boolean
           sesi_2?: string | null
+          sopir_id?: string | null
           tahun?: number
           updated_at?: string
         }
@@ -315,6 +318,13 @@ export type Database = {
             columns: ["armada_id"]
             isOneToOne: false
             referencedRelation: "armada"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jadwal_pengangkutan_sopir_id_fkey"
+            columns: ["sopir_id"]
+            isOneToOne: false
+            referencedRelation: "sopir"
             referencedColumns: ["id"]
           },
         ]
@@ -568,6 +578,7 @@ export type Database = {
           nama: string
           no_hp: string | null
           personil: string[]
+          profile_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -579,6 +590,7 @@ export type Database = {
           nama: string
           no_hp?: string | null
           personil?: string[]
+          profile_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -589,6 +601,7 @@ export type Database = {
           nama?: string
           no_hp?: string | null
           personil?: string[]
+          profile_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -599,6 +612,13 @@ export type Database = {
             referencedRelation: "armada"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "sopir_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       tps: {
@@ -607,6 +627,7 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_container: boolean
           kecamatan: string
           lat: number | null
           lng: number | null
@@ -619,6 +640,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_container?: boolean
           kecamatan?: string
           lat?: number | null
           lng?: number | null
@@ -630,6 +652,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_container?: boolean
           kecamatan?: string
           lat?: number | null
           lng?: number | null

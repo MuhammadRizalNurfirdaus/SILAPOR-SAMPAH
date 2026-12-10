@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/guard';
 import { Badge } from '@/components/ui/Badge';
-import { SopirBottomNav } from '@/components/layout/SopirNav';
+import { SopirNav } from '@/components/layout/SopirNav';
 
 export const metadata: Metadata = {
   title: 'Portal Sopir | SILAPOR SAMPAH DLH Kuningan',
@@ -49,6 +49,7 @@ export default async function SopirLayout({
             </Link>
           </div>
         </div>
+        <SopirNav desktop />
       </header>
 
       {/* Konten Utama */}
@@ -57,7 +58,7 @@ export default async function SopirLayout({
       </main>
 
       {/* Bottom Navigation Lekat di Bawah */}
-      <SopirBottomNav />
+      <SopirNav />
     </div>
   );
 }

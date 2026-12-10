@@ -6,4 +6,5 @@ export const tpsSchema = z.object({
   lat: z.number().nullable().optional(),
   lng: z.number().nullable().optional(),
   is_active: z.boolean().default(true),
+  is_container: z.boolean().default(false),
 });

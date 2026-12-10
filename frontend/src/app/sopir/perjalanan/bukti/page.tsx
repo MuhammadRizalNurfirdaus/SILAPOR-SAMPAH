@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/Card';
-import { getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
+import { getTodayJadwalColumnWib } from '@/lib/format/date';
 import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { jadwalUntukArmada } from '@/lib/sopir/bukti';
+import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
 import { FormUnggahBukti } from './FormUnggahBukti';
 
 export default async function UnggahBuktiPage({
@@ -13,7 +14,7 @@ export default async function UnggahBuktiPage({
 }: {
   searchParams: Promise<{ lokasi?: string }>;
 }) {
-  const { user, profile } = await requireRole(['sopir']);
+  const { user } = await requireRole(['sopir']);
   const supabase = await createClient();
   const resolvedParams = await searchParams;
 
@@ -36,16 +37,9 @@ export default async function UnggahBuktiPage({
   const armada = trip.armada as unknown as JoinedArmada | null;
   const now = new Date();
   const today = getTodayJadwalColumnWib(now);
-  const tahun = Number(resolveTanggalFilter(undefined, now).slice(0, 4));
 
   const [jadwalRes, buktiRes] = await Promise.all([
-    supabase
-      .from('jadwal_pengangkutan')
-      .select('id, lokasi, keterangan, sesi_2, pengemudi, armada_id, plat_nomor')
-      .ilike('pengemudi', profile.nama_lengkap.trim())
-      .eq(today.key, true)
-      .eq('tahun', tahun)
-      .order('lokasi', { ascending: true }),
+    ambilJadwalSopir(supabase, user.id, now).eq(today.key, true),
     supabase
       .from('bukti_pengangkutan')
       .select('id, lokasi_nama, keterangan, foto_path, created_at, lat, lng')
@@ -57,7 +51,7 @@ export default async function UnggahBuktiPage({
     throw new Error('Gagal memuat jadwal dan bukti pengangkutan. Silakan coba lagi.');
   }
   const jadwalHariIni = jadwalUntukArmada(
-    jadwalRes.data ?? [], profile.nama_lengkap, trip.armada_id, armada?.plat_nomor ?? ''
+    jadwalRes.data ?? [], user.id, trip.armada_id, armada?.plat_nomor ?? ''
   ).map(({ id, lokasi, keterangan, sesi_2 }) => ({ id, lokasi, keterangan, sesi_2 }));
 
   const uploadedBuktiList = await Promise.all(

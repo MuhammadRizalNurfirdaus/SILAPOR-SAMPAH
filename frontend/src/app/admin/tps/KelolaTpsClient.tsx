@@ -22,6 +22,7 @@ export interface TpsItem {
   lat: number | null;
   lng: number | null;
   is_active: boolean;
+  is_container: boolean;
   created_at: string;
 }
 
@@ -39,6 +40,7 @@ export function KelolaTpsClient({ initialTps }: Props) {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [addNama, setAddNama] = useState('');
   const [addAlamat, setAddAlamat] = useState('');
+  const [addContainer, setAddContainer] = useState(false);
   const [addLoading, setAddLoading] = useState(false);
 
   // Ubah
@@ -46,6 +48,7 @@ export function KelolaTpsClient({ initialTps }: Props) {
   const [editNama, setEditNama] = useState('');
   const [editAlamat, setEditAlamat] = useState('');
   const [editAktif, setEditAktif] = useState(true);
+  const [editContainer, setEditContainer] = useState(false);
   const [editLoading, setEditLoading] = useState(false);
 
   // Nonaktifkan
@@ -67,6 +70,7 @@ export function KelolaTpsClient({ initialTps }: Props) {
     setEditNama(t.nama);
     setEditAlamat(t.alamat || '');
     setEditAktif(t.is_active);
+    setEditContainer(t.is_container);
     setError(null);
   };
 
@@ -78,6 +82,7 @@ export function KelolaTpsClient({ initialTps }: Props) {
       render: (_, index) => <span className="text-sm text-gray-600">{(index ?? 0) + 1}</span>,
     },
     { key: 'nama', header: 'Nama TPS' },
+    { key: 'is_container', header: 'Jenis TPS', render: (t) => t.is_container ? 'Container' : '—' },
     {
       key: 'alamat',
       header: 'Alamat / Patokan',
@@ -131,6 +136,7 @@ export function KelolaTpsClient({ initialTps }: Props) {
         <div>
           <p className="font-semibold text-gray-900">{t.nama}</p>
           {t.alamat && <p className="text-xs text-gray-500">{t.alamat}</p>}
+          <p className="text-xs text-gray-600">Jenis TPS: {t.is_container ? 'Container' : '—'}</p>
         </div>
         <span
           className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -169,6 +175,7 @@ export function KelolaTpsClient({ initialTps }: Props) {
       nama: addNama,
       alamat: addAlamat || null,
       is_active: true,
+      is_container: addContainer,
     });
     setAddLoading(false);
     if (!res.success) {
@@ -180,6 +187,7 @@ export function KelolaTpsClient({ initialTps }: Props) {
     setIsAddOpen(false);
     setAddNama('');
     setAddAlamat('');
+    setAddContainer(false);
     window.location.reload();
   };
 
@@ -191,6 +199,7 @@ export function KelolaTpsClient({ initialTps }: Props) {
       nama: editNama,
       alamat: editAlamat || null,
       is_active: editAktif,
+      is_container: editContainer,
     });
     setEditLoading(false);
     if (!res.success) {
@@ -235,7 +244,7 @@ export function KelolaTpsClient({ initialTps }: Props) {
             placeholder="Cari nama TPS atau alamat..."
             className="w-full sm:w-64 min-h-[40px] px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
           />
-          <Button onClick={() => { setIsAddOpen(true); setError(null); }} className="shrink-0">
+          <Button onClick={() => { setIsAddOpen(true); setAddContainer(false); setError(null); }} className="shrink-0">
             + Tambah TPS
           </Button>
         </div>
@@ -263,6 +272,13 @@ export function KelolaTpsClient({ initialTps }: Props) {
             value={addAlamat}
             onChange={(e) => setAddAlamat(e.target.value)}
           />
+          <fieldset>
+            <legend className="text-sm font-semibold text-gray-800">Jenis TPS (opsional)</legend>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={addContainer} onChange={(e) => setAddContainer(e.target.checked)} disabled={addLoading} className="h-5 w-5 accent-primary focus-visible:outline-2 focus-visible:outline-primary" />
+              Container
+            </label>
+          </fieldset>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setIsAddOpen(false)}>
               Batal
@@ -288,6 +304,13 @@ export function KelolaTpsClient({ initialTps }: Props) {
             value={editAlamat}
             onChange={(e) => setEditAlamat(e.target.value)}
           />
+          <fieldset>
+            <legend className="text-sm font-semibold text-gray-800">Jenis TPS (opsional)</legend>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={editContainer} onChange={(e) => setEditContainer(e.target.checked)} disabled={editLoading} className="h-5 w-5 accent-primary focus-visible:outline-2 focus-visible:outline-primary" />
+              Container
+            </label>
+          </fieldset>
           <Select
             label="Status"
             value={editAktif ? 'aktif' : 'nonaktif'}

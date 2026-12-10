@@ -3,48 +3,111 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import HeaderDLH from '@/components/layout/HeaderDLH';
 import Navbar from '@/components/layout/Navbar';
-import { CekStatusForm } from './CekStatusForm';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+import { CekStatusForm, PublicAduanItem, PublicTpsOption } from './CekStatusForm';
 
 export const metadata: Metadata = {
-  title: 'Cek Status Aduan | SILAPOR SAMPAH DLH Kuningan',
+  title: 'Melihat Aduan | SILAPOR SAMPAH DLH Kuningan',
   description:
-    'Lacak status tindak lanjut penanganan laporan TPS Anda dengan memasukkan nomor laporan aduan.',
+    'Lihat daftar aduan masyarakat dan pantau status penanganan lokasi sampah berdasarkan TPS di Kabupaten Kuningan.',
 };
 
-export default function CekStatusPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function CekStatusPage() {
+  const [aduanRes, tpsRes] = await Promise.all([
+    supabaseAdmin
+      .from('aduan')
+      .select(
+        'id, kode_tiket, status, deskripsi_lokasi, tps_id, created_at, updated_at, tps(id, nama, kecamatan), respon_aduan(status_baru, catatan, created_at, tampil_ke_publik)'
+      )
+      .order('created_at', { ascending: false }),
+    supabaseAdmin
+      .from('tps')
+      .select('id, nama, kecamatan')
+      .eq('is_active', true)
+      .order('nama', { ascending: true }),
+  ]);
+
+  if (aduanRes.error) {
+    console.error('Gagal memuat daftar aduan publik:', aduanRes.error.message);
+  }
+  if (tpsRes.error) {
+    console.error('Gagal memuat daftar TPS:', tpsRes.error.message);
+  }
+
+  const aduanList: PublicAduanItem[] = (aduanRes.data || []).map((row) => {
+    const tpsObj = Array.isArray(row.tps) ? row.tps[0] ?? null : row.tps;
+    const responArr = Array.isArray(row.respon_aduan) ? row.respon_aduan : [];
+    const publicRespon = responArr
+      .filter((r) => r.tampil_ke_publik)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .map((r) => ({
+        status: r.status_baru,
+        catatan: r.catatan,
+        waktu: r.created_at,
+      }));
+
+    return {
+      id: row.id,
+      kode_tiket: row.kode_tiket,
+      status: row.status,
+      deskripsi_lokasi: row.deskripsi_lokasi,
+      tps_id: row.tps_id,
+      tps: tpsObj ? { id: tpsObj.id, nama: tpsObj.nama, kecamatan: tpsObj.kecamatan } : null,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      respon: publicRespon,
+    };
+  });
+
+  const tpsOptions = (tpsRes.data || []) as PublicTpsOption[];
+
   return (
     <div className="min-h-dvh bg-bg flex flex-col">
       <HeaderDLH />
       <Navbar />
 
       <main className="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex-1 w-full flex flex-col items-center">
-        <div className="w-full max-w-2xl">
+        <div className="w-full max-w-4xl">
           {/* Breadcrumb ringkas */}
           <div className="mb-4 text-xs sm:text-sm text-gray-500 flex items-center gap-2">
             <Link href="/" className="hover:text-primary transition-colors">
               Beranda
             </Link>
             <span>/</span>
-            <span className="text-gray-800 font-medium">Cek Status Aduan</span>
+            <span className="text-gray-800 font-medium">Melihat Aduan</span>
           </div>
 
-          <div className="mb-6 space-y-1">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
-              Cek Status Laporan TPS
-            </h1>
-            <p className="text-xs sm:text-sm text-gray-600">
-              Masukkan nomor laporan aduan Anda untuk melihat perkembangan proses pengangkutan oleh petugas DLH Kuningan.
-            </p>
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div className="space-y-1">
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+                Melihat Aduan &amp; Status Penanganan
+              </h1>
+              <p className="text-xs sm:text-sm text-gray-600">
+                Pantau seluruh aduan lokasi sampah masyarakat dan perkembangan penanganannya oleh petugas DLH Kuningan.
+              </p>
+            </div>
+            <Link
+              href="/aduan/baru"
+              className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-white text-xs sm:text-sm font-semibold hover:bg-primary-dark transition-colors shrink-0 min-h-[40px]"
+            >
+              + Buat Aduan Baru
+            </Link>
           </div>
 
           <Suspense
             fallback={
               <div className="p-8 text-center text-sm text-gray-500">
-                Memuat formulir pelacakan...
+                Memuat daftar aduan...
               </div>
             }
           >
-            <CekStatusForm />
+            <CekStatusForm
+              initialAduan={aduanList}
+              tpsOptions={tpsOptions}
+              loadError={aduanRes.error ? 'Gagal memuat daftar aduan. Silakan muat ulang halaman.' : null}
+            />
           </Suspense>
         </div>
       </main>

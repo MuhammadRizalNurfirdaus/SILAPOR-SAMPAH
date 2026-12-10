@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const jadwalFields = z.object({
-  sopir_id: z.string().uuid('Sopir tidak valid').optional().nullable(),
+  sopir_id: z.string().uuid('Pilih sopir yang menerima jadwal.'),
   armada_id: z.string().uuid('Armada tidak valid'),
   pengemudi: z.string().trim().min(2, 'Nama pengemudi minimal 2 karakter').max(100),
   pengangkut: z.string().trim().max(300).optional().nullable(),

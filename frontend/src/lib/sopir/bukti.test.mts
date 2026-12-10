@@ -6,12 +6,15 @@ const { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } = await import(
 
 const ARMADA_A = '28a76250-f1ea-4892-8315-29f7cd0ddc70';
 const ARMADA_B = '9b1f0a3c-1111-4222-8333-444455556666';
+const AKUN_A = 'c0000000-0000-4000-8000-000000000001';
+const AKUN_B = 'c0000000-0000-4000-8000-000000000002';
 
 type Item = {
   lokasi: string;
   pengemudi: string;
   armada_id: string | null;
   plat_nomor: string;
+  sopir: { profile_id: string | null };
 };
 
 function jadwal(overrides: Partial<Item> = {}): Item {
@@ -20,6 +23,7 @@ function jadwal(overrides: Partial<Item> = {}): Item {
     pengemudi: 'Sopir Uji',
     armada_id: ARMADA_A,
     plat_nomor: 'B 1234 XY',
+    sopir: { profile_id: AKUN_A },
     ...overrides,
   };
 }
@@ -56,15 +60,17 @@ test('lokasiBukti: null dan kosong aman', () => {
   assert.equal(lokasiBukti({ lokasi_nama: '', keterangan: '' }), '');
 });
 
-test('jadwalUntukArmada: nama sopir cocok tanpa memperhatikan huruf besar/kecil dan spasi', () => {
-  const data = [jadwal()];
-  assert.equal(jadwalUntukArmada(data, '  sopir uji ', ARMADA_A, 'B 1234 XY').length, 1);
-  assert.equal(jadwalUntukArmada(data, 'Sopir Lain', ARMADA_A, 'B 1234 XY').length, 0);
+test('jadwalUntukArmada: akun pemilik tetap mendapat jadwal meskipun namanya berubah', () => {
+  assert.equal(jadwalUntukArmada([jadwal({ pengemudi: 'Nama Lama' })], AKUN_A, ARMADA_A, 'B 1234 XY').length, 1);
+});
+
+test('jadwalUntukArmada: akun lain ditolak meskipun nama dan armadanya sama', () => {
+  assert.equal(jadwalUntukArmada([jadwal()], AKUN_B, ARMADA_A, 'B 1234 XY').length, 0);
 });
 
 test('jadwalUntukArmada: armada_id berbeda tidak cocok meski plat sama', () => {
   const data = [jadwal({ armada_id: ARMADA_B, plat_nomor: 'B 1234 XY' })];
-  assert.equal(jadwalUntukArmada(data, 'Sopir Uji', ARMADA_A, 'B 1234 XY').length, 0);
+  assert.equal(jadwalUntukArmada(data, AKUN_A, ARMADA_A, 'B 1234 XY').length, 0);
 });
 
 test('jadwalUntukArmada: fallback plat hanya saat armada_id null', () => {
@@ -73,7 +79,7 @@ test('jadwalUntukArmada: fallback plat hanya saat armada_id null', () => {
     jadwal({ armada_id: null, plat_nomor: 'B 9999 ZZ', lokasi: 'TPS B' }),
     jadwal({ armada_id: ARMADA_A, plat_nomor: 'B 9999 ZZ', lokasi: 'TPS C' }),
   ];
-  const hasil = jadwalUntukArmada(data, 'Sopir Uji', ARMADA_A, 'B 1234 XY');
+  const hasil = jadwalUntukArmada(data, AKUN_A, ARMADA_A, 'B 1234 XY');
   assert.deepEqual(hasil.map((i: Item) => i.lokasi), ['TPS A', 'TPS C']);
 });
 
@@ -83,7 +89,7 @@ test('jadwalUntukArmada: lokasi didedupe tanpa memperhatikan huruf besar/kecil d
     jadwal({ lokasi: '  tps a  ' }),
     jadwal({ lokasi: 'TPS B' }),
   ];
-  const hasil = jadwalUntukArmada(data, 'Sopir Uji', ARMADA_A, 'B 1234 XY');
+  const hasil = jadwalUntukArmada(data, AKUN_A, ARMADA_A, 'B 1234 XY');
   assert.deepEqual(hasil.map((i: Item) => i.lokasi), ['TPS A', 'TPS B']);
 });
 
@@ -93,5 +99,5 @@ test('jadwalUntukArmada: lokasi kosong atau spasi saja ditolak', () => {
     jadwal({ lokasi: '   ' }),
     jadwal({ lokasi: '\t' }),
   ];
-  assert.equal(jadwalUntukArmada(data, 'Sopir Uji', ARMADA_A, 'B 1234 XY').length, 0);
+  assert.equal(jadwalUntukArmada(data, AKUN_A, ARMADA_A, 'B 1234 XY').length, 0);
 });
