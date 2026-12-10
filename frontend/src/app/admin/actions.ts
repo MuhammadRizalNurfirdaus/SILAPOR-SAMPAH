@@ -7,7 +7,6 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { toEmail } from '@/lib/auth/username';
 import { jadwalSchema, tambahJadwalSchema } from '@/lib/validation/jadwal';
 import { tpsSchema } from '@/lib/validation/tps';
-import { sopirSchema } from '@/lib/validation/sopir';
 import { hitungPengangkutanMingguan } from '@/lib/jadwal';
 import type { Json } from '@/types/database.types';
 
@@ -1144,6 +1143,26 @@ export async function hapusJadwalAction(id: string) {
 // ==========================================
 // ACTIONS SOPIR
 // ==========================================
+
+const sopirSchema = z.object({
+  profile_id: z.string().uuid('Akun login sopir wajib dipilih'),
+  nama: z.string().trim().min(2, 'Nama sopir minimal 2 karakter').max(100, 'Nama sopir maksimal 100 karakter'),
+  armada_id: z.string().uuid('Armada yang dipakai wajib dipilih'),
+  no_hp: z.preprocess(
+    (v) => {
+      if (typeof v !== 'string') return null;
+      const cleaned = v.replace(/[\s-]+/g, '').trim();
+      return cleaned === '' ? null : cleaned;
+    },
+    z
+      .string()
+      .regex(/^08\d{8,12}$/, 'Nomor HP harus diawali 08 dan terdiri dari 10–14 digit angka Indonesia.')
+      .nullable()
+      .optional()
+  ),
+  personil: z.array(z.string().trim().min(1).max(100)).default([]),
+  is_active: z.boolean().default(true),
+});
 
 async function validasiAkunSopir(profileId: string | null | undefined) {
   if (!profileId) return null;

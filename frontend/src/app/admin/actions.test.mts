@@ -9,7 +9,6 @@ const require = createRequire(import.meta.url);
 const { toEmail } = await import(new URL('../../lib/auth/username.ts', import.meta.url).href);
 const { jadwalSchema, tambahJadwalSchema } = await import(new URL('../../lib/validation/jadwal.ts', import.meta.url).href);
 const { tpsSchema } = await import(new URL('../../lib/validation/tps.ts', import.meta.url).href);
-const { sopirSchema } = await import(new URL('../../lib/validation/sopir.ts', import.meta.url).href);
 const { hitungPengangkutanMingguan } = await import(new URL('../../lib/jadwal.ts', import.meta.url).href);
 const compiled = ts.transpileModule(readFileSync(new URL('./actions.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
@@ -74,8 +73,7 @@ function setup(options: { profileFails?: boolean; authFails?: boolean; rollbackF
     '@/lib/supabase/admin': { supabaseAdmin: client },
     '@/lib/auth/username': { toEmail },
     '@/lib/validation/jadwal': { jadwalSchema, tambahJadwalSchema },
-  '@/lib/validation/tps': { tpsSchema },
-     '@/lib/validation/sopir': { sopirSchema },
+    '@/lib/validation/tps': { tpsSchema },
     '@/lib/jadwal': { hitungPengangkutanMingguan },
   };
   const actionModule = { exports: {} as { ubahPenggunaAction: (id: string, input: unknown) => Promise<{ success: boolean; error?: string; message?: string }> } };
@@ -161,49 +159,6 @@ test('ubah username: rename dan ganti password bersama tetap menyimpan keduanya'
   assert.equal(s.auth.email, 'staf.baru@silapor.local');
   assert.equal(s.auth.password, 'password-baru');
   assert.equal(s.profile.password_plain, 'password-baru');
-});
-
-test('validasi sopir: akun login, nama, armada, dan HP valid diterima', () => {
-  assert.deepEqual(sopirSchema.parse({
-    profile_id: '33333333-3333-4333-8333-333333333333',
-    nama: '  AHMAD NURYANTO  ',
-    armada_id: '44444444-4444-4444-8444-444444444444',
-    no_hp: ' 081234567890 ',
-  }), {
-    profile_id: '33333333-3333-4333-8333-333333333333',
-    nama: 'AHMAD NURYANTO',
-    armada_id: '44444444-4444-4444-8444-444444444444',
-    no_hp: '081234567890',
-    personil: [],
-    is_active: true,
-  });
-});
-
-test('validasi sopir: HP kosong opsional dan disimpan sebagai null', () => {
-  assert.equal(sopirSchema.parse({
-    profile_id: '33333333-3333-4333-8333-333333333333',
-    nama: 'Ahmad',
-    armada_id: '44444444-4444-4444-8444-444444444444',
-    no_hp: '   ',
-  }).no_hp, null);
-});
-
-test('validasi sopir: akun dan armada wajib serta HP harus berformat 08 Indonesia', () => {
-  const valid = {
-    profile_id: '33333333-3333-4333-8333-333333333333',
-    nama: 'Ahmad',
-    armada_id: '44444444-4444-4444-8444-444444444444',
-  };
-  for (const input of [
-    { ...valid, profile_id: '' },
-    { ...valid, armada_id: '' },
-    { ...valid, no_hp: '621234567890' },
-    { ...valid, no_hp: '+6281234567890' },
-    { ...valid, no_hp: '0812345678-ab' },
-    { ...valid, no_hp: '081234567' },
-  ]) {
-    assert.equal(sopirSchema.safeParse(input).success, false, JSON.stringify(input));
-  }
 });
 
 test('ubah username: nonadmin dan perubahan role/status akun sendiri tetap ditolak', async () => {

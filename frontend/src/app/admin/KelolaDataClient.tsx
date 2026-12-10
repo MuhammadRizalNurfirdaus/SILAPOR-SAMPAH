@@ -2773,6 +2773,23 @@ export function KelolaDataClient({
           onSubmit={async (e) => {
             e.preventDefault();
             setSopirError(null);
+            if (!sopirProfileId) {
+              setSopirError('Akun Login Sopir wajib dipilih.');
+              return;
+            }
+            if (!sopirNama.trim() || sopirNama.trim().length < 2) {
+              setSopirError('Nama Sopir wajib diisi (minimal 2 karakter).');
+              return;
+            }
+            if (!sopirArmadaId) {
+              setSopirError('Armada yang Dipakai wajib dipilih.');
+              return;
+            }
+            const cleanedHp = sopirNoHp.replace(/[\s-]+/g, '').trim();
+            if (cleanedHp && !/^08\d{8,12}$/.test(cleanedHp)) {
+              setSopirError('Nomor HP harus diawali 08 dan terdiri dari 10–14 digit angka Indonesia (contoh: 081234567890).');
+              return;
+            }
             const selectedArm = initialArmada.find((a) => a.id === sopirArmadaId);
             const isDumpTruck = selectedArm
               ? !selectedArm.jenis.toLowerCase().includes('arm')
@@ -2792,9 +2809,9 @@ export function KelolaDataClient({
             try {
               const payload = {
                 nama: sopirNama,
-                profile_id: sopirProfileId || null,
-                armada_id: sopirArmadaId || null,
-                no_hp: sopirNoHp || null,
+                profile_id: sopirProfileId,
+                armada_id: sopirArmadaId,
+                no_hp: cleanedHp || null,
                 personil: finalPersonil,
                 is_active: sopirActive,
               };
@@ -2818,7 +2835,7 @@ export function KelolaDataClient({
 
           <div className="space-y-1.5">
           <label htmlFor="sopir-akun-login" className="block text-sm font-semibold text-gray-800">
-            Akun Login Sopir
+            Akun Login Sopir <span className="text-danger">*</span>
           </label>
           <SearchableSelect
             id="sopir-akun-login"
@@ -2846,6 +2863,7 @@ export function KelolaDataClient({
 
           <Input
             label="Nama Sopir"
+            requiredIndicator
             value={sopirNama}
             onChange={(e) => setSopirNama(e.target.value)}
             placeholder="Contoh: AHMAD NURYANTO"
@@ -2854,7 +2872,7 @@ export function KelolaDataClient({
 
           <div className="space-y-1.5">
             <label htmlFor="sopir-armada" className="block text-xs font-semibold text-gray-700">
-              Armada yang Dipakai
+              Armada yang Dipakai <span className="text-danger">*</span>
             </label>
             <SearchableSelect
               id="sopir-armada"
@@ -2882,11 +2900,13 @@ export function KelolaDataClient({
           </div>
 
           <Input
-            label="Nomor HP"
+            label="Nomor HP (opsional)"
             type="tel"
+            inputMode="numeric"
             value={sopirNoHp}
             onChange={(e) => setSopirNoHp(e.target.value)}
             placeholder="Contoh: 081234567890"
+            helperText="Kosongkan jika tidak ada; jika diisi wajib diawali 08 (10–14 digit)."
           />
 
           {(() => {

@@ -26,12 +26,9 @@ export default async function SopirDashboardPage() {
   // 2. Cek jadwal & armada tetap milik sopir ini dari jadwal_pengangkutan (WIB)
   const todayDateWib = resolveTanggalFilter(undefined);
 
-  const { data: jadwalSaya } = await supabase
-    .from('jadwal_pengangkutan')
-    .select('id, lokasi, jml_per_minggu, senin, selasa, rabu, kamis, jumat, sabtu, minggu, keterangan, pengangkut, pengemudi, armada_id, plat_nomor, jenis_armada, armada:armada_id(id, plat_nomor, jenis, wilayah, status)')
-    .ilike('pengemudi', profile.nama_lengkap.trim())
-    .eq('tahun', Number(todayDateWib.slice(0, 4)))
-    .order('lokasi');
+  const { data: jadwalSaya, error: jadwalError } = await ambilJadwalSopir(supabase, user.id);
+  if (jadwalError) console.error('Gagal memuat jadwal sopir:', jadwalError.message);
+  const jadwalLoadError = jadwalError ? 'Muat ulang halaman setelah koneksi pulih. Hubungi admin jika masalah berlanjut.' : null;
 
   // Helper typing for joined armada
   interface JoinedArmada {
