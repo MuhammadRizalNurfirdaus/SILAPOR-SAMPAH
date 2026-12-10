@@ -7,6 +7,9 @@ import { Badge } from '@/components/ui/Badge';
 import { FormMulaiPerjalanan } from './FormMulaiPerjalanan';
 import { formatWIB, getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
 import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/bukti';
+import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
+import { JadwalSopir } from './JadwalSopir';
+import { Alert } from '@/components/ui/Alert';
 
 export default async function SopirDashboardPage() {
   const { user, profile } = await requireRole(['sopir']);
@@ -53,7 +56,7 @@ export default async function SopirDashboardPage() {
 
     const jadwalHariIni = jadwalUntukArmada(
       jadwalSaya ?? [],
-      profile.nama_lengkap,
+      user.id,
       assignedArmada.id,
       assignedArmada.plat_nomor
     ).filter((j) => Boolean(j[today.key]));
@@ -81,6 +84,7 @@ export default async function SopirDashboardPage() {
         </p>
       </div>
 
+      <section id="mulai-perjalanan" className="scroll-mt-36" aria-label="Mulai Perjalanan">
       {activeTrip ? (
         /* Jika Ada Perjalanan Aktif yang Sedang Berjalan */
         <Card className="p-6 sm:p-8 border-emerald-300 bg-emerald-50/40 shadow-sm space-y-6">
@@ -130,13 +134,18 @@ export default async function SopirDashboardPage() {
             </p>
           </div>
 
-          <FormMulaiPerjalanan
+          {jadwalLoadError ? <Alert type="error" title="Jadwal Gagal Dimuat">{jadwalLoadError}</Alert> : <FormMulaiPerjalanan
             assignedArmada={assignedArmada}
             jadwalList={jadwalSaya ?? []}
             semuaTpsSelesaiHariIni={semuaTpsSelesaiHariIni}
-          />
+          />}
         </Card>
       )}
+      </section>
+
+      <section id="jadwal" className="scroll-mt-36" aria-label="Jadwal">
+        <JadwalSopir jadwal={jadwalSaya ?? []} error={jadwalLoadError} />
+      </section>
 
       {/* Panduan Singkat Operasional */}
       <div className="bg-surface rounded-xl p-4 sm:p-5 border border-gray-200 space-y-2 text-xs text-gray-600">

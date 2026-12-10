@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/Badge';
 import { TableCard, Column } from '@/components/ui/TableCard';
 import { AduanFilterBar } from './AduanFilterBar';
 import { formatWIBShort } from '@/lib/format/date';
-import { KabariWAButton } from '@/components/ui/KabariWAButton';
 
 export const metadata: Metadata = {
   title: 'Daftar Aduan Masyarakat | SILAPOR SAMPAH DLH Kuningan',
@@ -33,6 +32,7 @@ interface AduanListItem {
   deskripsi_lokasi: string;
   status: 'baru' | 'diproses' | 'selesai' | 'ditolak';
   created_at: string;
+  tps: { id: string; nama: string; kecamatan: string } | null;
 }
 
 export default async function KabidDaftarAduanPage({ searchParams }: PageProps) {
@@ -62,7 +62,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
   let query = supabase
     .from('aduan')
     .select(
-      'id, kode_tiket, nama_pelapor, no_telepon, deskripsi_lokasi, status, created_at',
+      'id, kode_tiket, nama_pelapor, no_telepon, deskripsi_lokasi, status, created_at, tps(id, nama, kecamatan)',
       { count: 'exact' }
     );
 
@@ -146,11 +146,18 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
     },
     {
       key: 'deskripsi_lokasi',
-      header: 'Lokasi Sampah',
+      header: 'TPS & Lokasi Sampah',
       render: (item) => (
-        <span className="text-xs text-gray-600 line-clamp-2 max-w-xs">
-          {item.deskripsi_lokasi}
-        </span>
+        <div className="space-y-0.5 max-w-xs">
+          {item.tps && (
+            <span className="inline-block text-[11px] font-semibold text-primary-dark bg-emerald-50 px-2 py-0.5 rounded-full">
+              {item.tps.nama} ({item.tps.kecamatan})
+            </span>
+          )}
+          <span className="text-xs text-gray-600 line-clamp-2 block">
+            {item.deskripsi_lokasi}
+          </span>
+        </div>
       ),
     },
     {
@@ -164,14 +171,6 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
       className: 'text-right',
       render: (item) => (
         <div className="flex items-center justify-end gap-1.5 flex-wrap">
-          <KabariWAButton
-            phone={item.no_telepon}
-            namaPelapor={item.nama_pelapor}
-            kodeTiket={item.kode_tiket}
-            status={item.status}
-            size="sm"
-            variant="soft"
-          />
           <Link
             href={`/kabid/aduan/${item.id}`}
             className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary-dark transition-colors min-h-[36px]"
@@ -239,25 +238,22 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
                 </span>
               </div>
               <div>
-                <span className="text-gray-400 block text-[11px]">Lokasi:</span>
+                <span className="text-gray-400 block text-[11px]">TPS &amp; Lokasi:</span>
+                {item.tps && (
+                  <span className="inline-block text-[11px] font-semibold text-primary-dark bg-emerald-50 px-2 py-0.5 rounded-full mb-1">
+                    {item.tps.nama} ({item.tps.kecamatan})
+                  </span>
+                )}
                 <p className="text-gray-800 line-clamp-2">{item.deskripsi_lokasi}</p>
               </div>
             </div>
 
             <div className="pt-2 border-t border-gray-100 flex items-center gap-2">
-              <KabariWAButton
-                phone={item.no_telepon}
-                namaPelapor={item.nama_pelapor}
-                kodeTiket={item.kode_tiket}
-                status={item.status}
-                size="md"
-                className="flex-1"
-              />
               <Link
                 href={`/kabid/aduan/${item.id}`}
                 className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-primary hover:bg-primary-dark text-white text-xs font-semibold min-h-[44px] transition-colors shadow-xs text-center"
               >
-                <span>Lihat Detail</span>
+                <span>Lihat &amp; Respon</span>
                 <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>

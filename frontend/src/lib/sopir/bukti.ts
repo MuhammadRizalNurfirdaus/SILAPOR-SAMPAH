@@ -26,14 +26,15 @@ export function jadwalUntukArmada<T extends {
   pengemudi: string;
   armada_id: string | null;
   plat_nomor: string;
-}>(jadwal: T[], namaSopir: string, armadaId: string, platNomor: string): T[] {
+  sopir: { profile_id: string | null } | null;
+}>(jadwal: T[], profileId: string, armadaId: string, platNomor: string): T[] {
   const lokasiTerpilih = new Set<string>();
   return jadwal.filter((item) => {
     const lokasi = normalisasiLokasi(item.lokasi);
     const sesuaiArmada = item.armada_id
       ? item.armada_id === armadaId
       : item.plat_nomor.trim().toUpperCase() === platNomor.trim().toUpperCase();
-    if (!sesuaiArmada || normalisasiLokasi(item.pengemudi) !== normalisasiLokasi(namaSopir) ||
+    if (!sesuaiArmada || item.sopir?.profile_id !== profileId ||
       !lokasi || lokasiTerpilih.has(lokasi)) return false;
     lokasiTerpilih.add(lokasi);
     return true;

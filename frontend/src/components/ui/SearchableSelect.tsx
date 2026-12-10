@@ -5,10 +5,12 @@ import { useState, useRef, useEffect } from 'react';
 export interface SearchableOption {
   value: string;
   label: string;
+  disabled?: boolean;
 }
 
 interface SearchableSelectProps {
   id?: string;
+  ariaLabel?: string;
   value: string;
   onChange: (value: string) => void;
   options: SearchableOption[];
@@ -22,6 +24,7 @@ interface SearchableSelectProps {
 
 export function SearchableSelect({
   id,
+  ariaLabel,
   value,
   onChange,
   options,
@@ -78,6 +81,7 @@ export function SearchableSelect({
       <button
         id={id}
         type="button"
+        aria-label={ariaLabel}
         aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen((prev) => !prev)}
@@ -116,7 +120,7 @@ export function SearchableSelect({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  if (filtered.length === 1) selectValue(filtered[0].value);
+                   if (filtered.length === 1 && !filtered[0].disabled) selectValue(filtered[0].value);
                 }
               }}
               placeholder={searchPlaceholder}
@@ -131,11 +135,14 @@ export function SearchableSelect({
               <li key={`${opt.value}-${opt.label}`}>
                 <button
                   type="button"
+                  disabled={opt.disabled}
                   onClick={() => selectValue(opt.value)}
-                  className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm hover:bg-emerald-50 hover:text-primary transition-colors flex items-center justify-between ${
-                    value === opt.value
-                      ? 'bg-emerald-50 text-primary font-semibold'
-                      : 'text-gray-700'
+                  className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm transition-colors flex items-center justify-between ${
+                    opt.disabled
+                      ? 'text-gray-400 cursor-not-allowed'
+                      : `hover:bg-emerald-50 hover:text-primary ${
+                          value === opt.value ? 'bg-emerald-50 text-primary font-semibold' : 'text-gray-700'
+                        }`
                   }`}
                 >
                   <span className="truncate">{opt.label}</span>

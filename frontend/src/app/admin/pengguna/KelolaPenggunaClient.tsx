@@ -49,6 +49,7 @@ export function KelolaPenggunaClient({
   // State Dialog Edit (Layar 22)
   const [editingUser, setEditingUser] = useState<ProfileItem | null>(null);
   const [editNama, setEditNama] = useState('');
+  const [editUsername, setEditUsername] = useState('');
   const [editRole, setEditRole] = useState<'sopir' | 'kabid' | 'admin'>('sopir');
   const [editIsActive, setEditIsActive] = useState(true);
   const [editPassword, setEditPassword] = useState('');
@@ -66,6 +67,7 @@ export function KelolaPenggunaClient({
   const openEdit = (user: ProfileItem) => {
     setEditingUser(user);
     setEditNama(user.nama_lengkap);
+    setEditUsername(user.username);
     setEditRole(user.role);
     setEditIsActive(user.is_active);
     setEditPassword('');
@@ -111,6 +113,7 @@ export function KelolaPenggunaClient({
     setEditLoading(true);
     try {
       const res = await ubahPenggunaAction(editingUser.id, {
+        username: editUsername.trim().toLowerCase(),
         nama_lengkap: editNama.trim(),
         role: editRole,
         is_active: editIsActive,
@@ -464,20 +467,19 @@ export function KelolaPenggunaClient({
             </Alert>
           )}
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Username
-            </label>
-            <Input
-              type="text"
-              value={editingUser?.username || ''}
-              disabled
-              className="text-sm font-mono bg-gray-100 text-gray-500 cursor-not-allowed"
-            />
-            <span className="text-[11px] text-gray-400 block mt-1">
-              Username akun tidak dapat diubah setelah dibuat.
-            </span>
-          </div>
+          <Input
+            id="edit-pengguna-username"
+            label="Username"
+            value={editUsername}
+            onChange={(e) => setEditUsername(e.target.value)}
+            disabled={editLoading}
+            maxLength={30}
+            autoCapitalize="none"
+            spellCheck={false}
+            className="text-sm font-mono"
+            helperText="3–30 karakter: huruf, angka, titik, underscore, atau minus. Gunakan username baru untuk login setelah disimpan."
+            required
+          />
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1.5">
@@ -534,29 +536,19 @@ export function KelolaPenggunaClient({
             </div>
           </div>
 
-          <div className="pt-1">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={editIsActive}
-                onChange={(e) => setEditIsActive(e.target.checked)}
-                disabled={editLoading || editingUser?.id === currentAdminId}
-                className="rounded border-gray-300 text-primary focus:ring-primary w-4 h-4"
-              />
-              <span className="text-xs text-gray-700 font-semibold">
-                Akun Berstatus Aktif
-              </span>
-            </label>
-            {editingUser?.id === currentAdminId ? (
-              <span className="text-[11px] text-amber-600 block ml-6">
-                Anda tidak dapat menonaktifkan akun Anda sendiri.
-              </span>
-            ) : (
-              <span className="text-[11px] text-gray-400 block ml-6">
-                Jika dinonaktifkan, akun tidak dapat login dan sesi aktif akan segera diputus.
-              </span>
-            )}
-          </div>
+          <Select
+            id="status-pengguna-aktif"
+            label="Status Akun"
+            value={editIsActive ? 'aktif' : 'nonaktif'}
+            onChange={(e) => setEditIsActive(e.target.value === 'aktif')}
+            disabled={editLoading || editingUser?.id === currentAdminId}
+            helperText={editingUser?.id === currentAdminId
+              ? 'Anda tidak dapat menonaktifkan akun Anda sendiri.'
+              : 'Jika dinonaktifkan, akun tidak dapat login dan sesi aktif akan segera diputus.'}
+          >
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Nonaktif</option>
+          </Select>
 
           <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
             <Button

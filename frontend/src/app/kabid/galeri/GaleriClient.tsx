@@ -30,11 +30,14 @@ interface GaleriClientProps {
   items: BuktiItem[];
   armadaList: { id: string; plat_nomor: string; jenis: string }[];
   sopirList: { id: string; nama_lengkap: string }[];
+  tpsList?: { id: string; nama: string; kecamatan: string }[];
   initialFilters: {
     tanggal?: string;
     armadaId?: string;
     sopirId?: string;
+    tps?: string;
     status?: string;
+    urutan?: 'terbaru' | 'terlama';
   };
 }
 
@@ -64,6 +67,7 @@ export function GaleriClient({
   items: initialItems,
   armadaList,
   sopirList,
+  tpsList = [],
   initialFilters,
 }: GaleriClientProps) {
   const router = useRouter();
@@ -73,7 +77,9 @@ export function GaleriClient({
   const [tanggal, setTanggal] = useState(initialFilters.tanggal || '');
   const [armadaId, setArmadaId] = useState(initialFilters.armadaId || '');
   const [sopirId, setSopirId] = useState(initialFilters.sopirId || '');
+  const [tpsFilter, setTpsFilter] = useState(initialFilters.tps || '');
   const [statusFilter, setStatusFilter] = useState(initialFilters.status || '');
+  const [urutan, setUrutan] = useState<'terbaru' | 'terlama'>(initialFilters.urutan || 'terbaru');
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   // Lightbox & validasi state
@@ -95,16 +101,28 @@ export function GaleriClient({
     tanggal: string;
     armadaId: string;
     sopirId: string;
+    tps: string;
     status: string;
+    urutan: 'terbaru' | 'terlama';
   }) => {
     const params = new URLSearchParams();
     params.set('tanggal', next.tanggal);
     if (next.armadaId) params.set('armadaId', next.armadaId);
     if (next.sopirId) params.set('sopirId', next.sopirId);
+    if (next.tps) params.set('tps', next.tps);
     if (next.status) params.set('status', next.status);
+    if (next.urutan && next.urutan !== 'terbaru') params.set('urutan', next.urutan);
     const qs = params.toString();
     router.push(qs ? `/kabid/galeri?${qs}` : '/kabid/galeri');
   };
+
+  const tpsOptions = [
+    { value: '', label: 'Semua TPS' },
+    ...tpsList.map((t) => ({
+      value: t.nama,
+      label: `${t.nama} (${t.kecamatan})`,
+    })),
+  ];
 
   const armadaOptions = [
     { value: '', label: 'Semua Armada' },
@@ -201,7 +219,7 @@ export function GaleriClient({
     <div className="space-y-6">
       {/* Filter Bar Otomatis */}
       <div className="bg-surface p-4 rounded-xl border border-gray-200 shadow-2xs space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
               Tanggal Pengambilan
@@ -212,9 +230,27 @@ export function GaleriClient({
               onChange={(e) => {
                 const val = e.target.value;
                 setTanggal(val);
-                navigateWithFilters({ tanggal: val, armadaId, sopirId, status: statusFilter });
+                navigateWithFilters({ tanggal: val, armadaId, sopirId, tps: tpsFilter, status: statusFilter, urutan });
               }}
               className="text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              TPS
+            </label>
+            <SearchableSelect
+              compact
+              value={tpsFilter}
+              onChange={(val) => {
+                setTpsFilter(val);
+                navigateWithFilters({ tanggal, armadaId, sopirId, tps: val, status: statusFilter, urutan });
+              }}
+              options={tpsOptions}
+              placeholder="Semua TPS"
+              searchPlaceholder="Cari nama TPS..."
+              emptyText="TPS tidak ditemukan."
             />
           </div>
 
@@ -227,7 +263,7 @@ export function GaleriClient({
               value={armadaId}
               onChange={(val) => {
                 setArmadaId(val);
-                navigateWithFilters({ tanggal, armadaId: val, sopirId, status: statusFilter });
+                navigateWithFilters({ tanggal, armadaId: val, sopirId, tps: tpsFilter, status: statusFilter, urutan });
               }}
               options={armadaOptions}
               placeholder="Semua Armada"
@@ -238,14 +274,14 @@ export function GaleriClient({
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
-              Sopir / Petugas
+              Sopir
             </label>
             <SearchableSelect
               compact
               value={sopirId}
               onChange={(val) => {
                 setSopirId(val);
-                navigateWithFilters({ tanggal, armadaId, sopirId: val, status: statusFilter });
+                navigateWithFilters({ tanggal, armadaId, sopirId: val, tps: tpsFilter, status: statusFilter, urutan });
               }}
               options={sopirOptions}
               placeholder="Semua Sopir"
@@ -263,7 +299,7 @@ export function GaleriClient({
               onChange={(e) => {
                 const val = e.target.value;
                 setStatusFilter(val);
-                navigateWithFilters({ tanggal, armadaId, sopirId, status: val });
+                navigateWithFilters({ tanggal, armadaId, sopirId, tps: tpsFilter, status: val, urutan });
               }}
               className="text-xs"
             >
@@ -271,6 +307,24 @@ export function GaleriClient({
               <option value="menunggu">Menunggu Validasi</option>
               <option value="valid">Valid</option>
               <option value="tidak_valid">Tidak Valid</option>
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Urutkan
+            </label>
+            <Select
+              value={urutan}
+              onChange={(e) => {
+                const val = e.target.value === 'terlama' ? 'terlama' : 'terbaru';
+                setUrutan(val);
+                navigateWithFilters({ tanggal, armadaId, sopirId, tps: tpsFilter, status: statusFilter, urutan: val });
+              }}
+              className="text-xs"
+            >
+              <option value="terbaru">Terbaru</option>
+              <option value="terlama">Terlama</option>
             </Select>
           </div>
         </div>

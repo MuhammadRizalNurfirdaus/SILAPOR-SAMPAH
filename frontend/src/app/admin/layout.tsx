@@ -6,8 +6,8 @@ import { AdminNav } from '@/components/layout/AdminNav';
 import { AdminUserMenu } from '@/components/layout/AdminUserMenu';
 
 export const metadata: Metadata = {
-  title: 'Data Armada dan Pengguna | SILAPOR SAMPAH DLH Kuningan',
-  description: 'Kelola data armada operasional dan akun pengguna sistem DLH Kabupaten Kuningan.',
+  title: 'Kelola Data Admin | SILAPOR SAMPAH DLH Kuningan',
+  description: 'Kelola data armada, TPS, pengguna, jadwal pengangkutan, dan sopir DLH Kabupaten Kuningan.',
 };
 
 export default async function AdminLayout({

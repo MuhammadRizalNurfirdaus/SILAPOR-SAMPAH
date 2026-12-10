@@ -7,8 +7,7 @@ import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { formatWIB } from '@/lib/format/date';
-import { KabariWAButton } from '@/components/ui/KabariWAButton';
-import { FormResponAduan } from './FormResponAduan';
+import { FormResponAduan, VerifiedBuktiPreview } from './FormResponAduan';
 
 export const metadata: Metadata = {
   title: 'Detail & Respon Aduan | SILAPOR SAMPAH DLH Kuningan',
@@ -39,6 +38,8 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
       foto_path,
       lat,
       lng,
+      tps_id,
+      tps:tps_id (id, nama, kecamatan),
       status,
       created_at,
       updated_at,
@@ -59,6 +60,7 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
       id,
       status_baru,
       catatan,
+      foto_path,
       tampil_ke_publik,
       created_at,
       petugas:petugas_id (nama_lengkap)
@@ -70,13 +72,61 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
     id: string;
     status_baru: 'baru' | 'diproses' | 'selesai' | 'ditolak';
     catatan: string;
+    foto_path: string | null;
+    signed_foto_url?: string | null;
     tampil_ke_publik: boolean;
     created_at: string;
     petugas: { nama_lengkap: string } | null;
   }
 
-  const responList = (responRows || []) as unknown as ResponItem[];
-  const latestRespon = responList.length > 0 ? responList[responList.length - 1] : null;
+  const rawResponList = (responRows || []) as unknown as ResponItem[];
+  const responList = await Promise.all(
+    rawResponList.map(async (r) => {
+      if (!r.foto_path) return r;
+      try {
+        const signed = await createSignedObjectUrl('bukti-pengangkutan', r.foto_path, 300);
+        return { ...r, signed_foto_url: signed };
+      } catch {
+        return r;
+      }
+    })
+  );
+
+  // 2b. Ambil bukti foto pengangkutan terverifikasi (valid) untuk TPS aduan ini
+  const tpsObj = Array.isArray(aduan.tps) ? aduan.tps[0] ?? null : aduan.tps;
+  let verifiedBukti: VerifiedBuktiPreview | null = null;
+  if (aduan.tps_id || tpsObj?.nama) {
+    let buktiQuery = supabase
+      .from('bukti_pengangkutan')
+      .select('id, foto_path, lokasi_nama, created_at')
+      .eq('status_validasi', 'valid')
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (aduan.tps_id && tpsObj?.nama) {
+      buktiQuery = buktiQuery.or(`tps_id.eq.${aduan.tps_id},lokasi_nama.ilike.${tpsObj.nama}`);
+    } else if (aduan.tps_id) {
+      buktiQuery = buktiQuery.eq('tps_id', aduan.tps_id);
+    } else if (tpsObj?.nama) {
+      buktiQuery = buktiQuery.ilike('lokasi_nama', tpsObj.nama);
+    }
+
+    const { data: buktiMatch } = await buktiQuery.maybeSingle();
+    if (buktiMatch) {
+      try {
+        const signedUrl = await createSignedObjectUrl('bukti-pengangkutan', buktiMatch.foto_path, 300);
+        verifiedBukti = {
+          id: buktiMatch.id,
+          foto_path: buktiMatch.foto_path,
+          signed_url: signedUrl,
+          lokasi_nama: buktiMatch.lokasi_nama,
+          created_at: buktiMatch.created_at,
+        };
+      } catch (err) {
+        console.error('Failed to sign verified bukti URL:', err);
+      }
+    }
+  }
 
   // 3. Generate signed URL untuk foto aduan (300 detik = 5 menit)
   let fotoUrl = '/placeholder-image.png';
@@ -106,20 +156,6 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
           <p className="text-xs text-gray-500 mt-1">
             Dilaporkan pada {formatWIB(aduan.created_at)}
           </p>
-        </div>
-
-        {/* Action Header: 1 Tombol Utama Elegan & Bersih */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <KabariWAButton
-            phone={aduan.no_telepon}
-            namaPelapor={aduan.nama_pelapor}
-            kodeTiket={aduan.kode_tiket}
-            status={aduan.status}
-            catatan={latestRespon?.catatan}
-            size="md"
-            variant="soft"
-            label="Kabari Warga via WA"
-          />
         </div>
       </div>
 
@@ -226,9 +262,7 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
             <FormResponAduan
               aduanId={aduan.id}
               currentStatus={aduan.status}
-              pelaporNama={aduan.nama_pelapor}
-              pelaporPhone={aduan.no_telepon}
-              kodeTiket={aduan.kode_tiket}
+              verifiedBukti={verifiedBukti}
             />
           </Card>
 
@@ -265,6 +299,29 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
                       <p className="text-xs text-gray-700 bg-gray-50 p-2.5 rounded-lg border border-gray-200 leading-relaxed whitespace-pre-wrap">
                         {res.catatan}
                       </p>
+
+                      {res.signed_foto_url && (
+                        <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-2 space-y-1.5">
+                          <span className="text-[11px] font-semibold text-emerald-800 block">
+                            Bukti Foto Pengangkutan Terverifikasi
+                          </span>
+                          <a
+                            href={res.signed_foto_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block relative aspect-video w-full max-w-xs rounded overflow-hidden border border-emerald-200"
+                          >
+                            <Image
+                              src={res.signed_foto_url}
+                              alt="Bukti pengangkutan selesai"
+                              fill
+                              unoptimized
+                              className="object-cover"
+                              sizes="320px"
+                            />
+                          </a>
+                        </div>
+                      )}
 
                       <div className="flex items-center gap-1.5 text-[11px] pt-0.5">
                         {res.tampil_ke_publik ? (

@@ -35,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className={`${inter.variable} antialiased`}>
+    <html lang="id" suppressHydrationWarning className={`${inter.variable} antialiased`}>
       <body className="font-sans min-h-dvh flex flex-col">{children}</body>
     </html>
   );

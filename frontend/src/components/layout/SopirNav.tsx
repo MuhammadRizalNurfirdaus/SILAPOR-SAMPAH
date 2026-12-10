@@ -3,18 +3,21 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-export function SopirBottomNav() {
+export function SopirNav({ desktop = false }: { desktop?: boolean }) {
   const pathname = usePathname();
 
   const isDashboard = pathname === '/sopir';
   const isPerjalanan = pathname.startsWith('/sopir/perjalanan');
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-gray-200 shadow-lg safe-bottom md:hidden">
-      <div className="grid grid-cols-2 max-w-md mx-auto h-16">
+    <nav aria-label="Navigasi Sopir" className={desktop
+      ? 'hidden md:block bg-surface border-t border-gray-100'
+      : 'fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-gray-200 shadow-lg safe-bottom md:hidden'}>
+      <div className={`grid grid-cols-4 max-w-screen-md mx-auto ${desktop ? 'gap-2 px-4 py-2' : 'h-16'}`}>
         <Link
           href="/sopir"
-          className={`flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors ${
+          aria-current={isDashboard ? 'page' : undefined}
+          className={`flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
             isDashboard
               ? 'text-primary font-bold bg-emerald-50/50'
               : 'text-gray-500 hover:text-gray-900'
@@ -27,8 +30,29 @@ export function SopirBottomNav() {
         </Link>
 
         <Link
+          href="/sopir#jadwal"
+          className="flex flex-col items-center justify-center gap-1 min-h-[48px] text-gray-600 hover:text-primary hover:bg-emerald-50/50 focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 012 2v14H3V6a2 2 0 012-2z" />
+          </svg>
+          <span className="text-xs">Jadwal</span>
+        </Link>
+
+        <Link
+          href="/sopir#mulai-perjalanan"
+          className="flex flex-col items-center justify-center gap-1 min-h-[48px] text-gray-600 hover:text-primary hover:bg-emerald-50/50 focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l10 7-10 7V5z" />
+          </svg>
+          <span className="text-xs text-center">Mulai Perjalanan</span>
+        </Link>
+
+        <Link
           href="/sopir/perjalanan"
-          className={`flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors ${
+          aria-current={isPerjalanan ? 'page' : undefined}
+          className={`flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
             isPerjalanan
               ? 'text-primary font-bold bg-emerald-50/50'
               : 'text-gray-500 hover:text-gray-900'

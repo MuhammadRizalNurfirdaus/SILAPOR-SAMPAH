@@ -38,9 +38,7 @@ function MapResizeHandler() {
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
 
-    const followedArmada = armadaList.find((a) => a.id === followedId);
-
-  return () => {
+    return () => {
       clearTimeout(timer);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
@@ -113,18 +111,14 @@ export default function ArmadaMapClient() {
     // Auto-refresh tiap 5 detik agar pergerakan armada tampil mulus
     const interval = setInterval(loadArmada, 5000);
 
-    const followedArmada = armadaList.find((a) => a.id === followedId);
-
-  return () => {
+    return () => {
       active = false;
       clearInterval(interval);
     };
   }, []);
 
   if (!isMounted) {
-    const followedArmada = armadaList.find((a) => a.id === followedId);
-
-  return (
+    return (
       <div className="w-full h-[60dvh] md:h-[65vh] rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-center text-sm text-gray-500 font-medium">
         Memuat peta pemantauan...
       </div>

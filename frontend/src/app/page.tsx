@@ -60,7 +60,7 @@ export default function Home() {
                 <div>
                   <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">Peta Armada</h2>
                   <p className="mt-1.5 text-sm text-gray-600 leading-relaxed">
-                    Pantau pergerakan posisi armada pengangkut sampah secara real-time di seluruh wilayah Kabupaten Kuningan.
+                    Pantau posisi armada pengangkut sampah dan status pengangkutan secara real-time di Kabupaten Kuningan.
                   </p>
                 </div>
               </div>
@@ -84,7 +84,7 @@ export default function Home() {
                 <div>
                   <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">Buat Aduan</h2>
                   <p className="mt-1.5 text-sm text-gray-600 leading-relaxed">
-                    Laporkan TPS yang belum diangkut dengan melampirkan foto kondisi terkini secara langsung.
+                    Sampaikan aduan lokasi sampah dengan melampirkan foto kondisi terkini secara langsung.
                   </p>
                 </div>
               </div>
@@ -106,16 +106,16 @@ export default function Home() {
                   </svg>
                 </div>
                 <div>
-                  <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">Cek Status Aduan</h2>
+                  <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">Melihat Aduan</h2>
                   <p className="mt-1.5 text-sm text-gray-600 leading-relaxed">
-                    Pantau perkembangan tindak lanjut aduan yang telah dikirimkan menggunakan nomor laporan aduan Anda.
+                    Lihat seluruh aduan masyarakat dan respon penanganan petugas DLH berdasarkan TPS.
                   </p>
                 </div>
               </div>
               <div className="pt-6">
                 <Link href="/cek-status" className="w-full block">
                   <Button variant="outline" fullWidth className="font-semibold">
-                    Cek Status
+                    Melihat Aduan
                   </Button>
                 </Link>
               </div>

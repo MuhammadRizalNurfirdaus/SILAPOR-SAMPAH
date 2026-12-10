@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { DurasiPerjalanan } from './DurasiPerjalanan';
 import { PelacakGPS } from './PelacakGPS';
-import { formatWIB, getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
+import { formatWIB, getTodayJadwalColumnWib } from '@/lib/format/date';
 import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/bukti';
+import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
 
 export default async function PerjalananAktifPage() {
-  const { user, profile } = await requireRole(['sopir']);
+  const { user } = await requireRole(['sopir']);
   const supabase = await createClient();
 
   // 1. Ambil data perjalanan yang sedang berjalan
@@ -44,13 +45,7 @@ export default async function PerjalananAktifPage() {
       .from('bukti_pengangkutan')
       .select('id, lokasi_nama, keterangan')
       .eq('perjalanan_id', trip.id),
-    supabase
-      .from('jadwal_pengangkutan')
-      .select('id, lokasi, keterangan, sesi_2, pengemudi, armada_id, plat_nomor')
-      .ilike('pengemudi', profile.nama_lengkap.trim())
-      .eq(today.key, true)
-      .eq('tahun', Number(resolveTanggalFilter(undefined, now).slice(0, 4)))
-      .order('lokasi', { ascending: true }),
+    ambilJadwalSopir(supabase, user.id, now).eq(today.key, true),
   ]);
 
   if (buktiRes.error || jadwalRes.error) {
@@ -60,7 +55,7 @@ export default async function PerjalananAktifPage() {
   const buktiLokasi = new Set(buktiList.map((b) => normalisasiLokasi(lokasiBukti(b))));
   const jumlahBukti = buktiList.length;
   const jadwalHariIni = jadwalUntukArmada(
-    jadwalRes.data ?? [], profile.nama_lengkap, trip.armada_id, armada?.plat_nomor ?? ''
+    jadwalRes.data ?? [], user.id, trip.armada_id, armada?.plat_nomor ?? ''
   );
 
   return (

@@ -1,32 +1,36 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { Select } from '@/components/ui/Select';
 import { Alert } from '@/components/ui/Alert';
-import { KabariWAButton } from '@/components/ui/KabariWAButton';
 import { kirimResponAduanAction } from '@/app/kabid/actions';
+import { formatWIB } from '@/lib/format/date';
+
+export interface VerifiedBuktiPreview {
+  id: string;
+  foto_path: string;
+  signed_url: string;
+  lokasi_nama: string | null;
+  created_at: string;
+}
 
 interface FormResponAduanProps {
   aduanId: string;
   currentStatus: 'baru' | 'diproses' | 'selesai' | 'ditolak';
-  pelaporNama?: string;
-  pelaporPhone?: string;
-  kodeTiket?: string;
+  verifiedBukti?: VerifiedBuktiPreview | null;
 }
 
 export function FormResponAduan({
   aduanId,
   currentStatus,
-  pelaporNama = 'Masyarakat',
-  pelaporPhone,
-  kodeTiket,
+  verifiedBukti = null,
 }: FormResponAduanProps) {
   const router = useRouter();
 
-  // Samakan default dropdown dengan status aduan saat ini (jika 'baru', arahkan ke 'diproses')
   const defaultNextStatus: 'diproses' | 'selesai' | 'ditolak' =
     currentStatus === 'baru' ? 'diproses' : currentStatus;
 
@@ -38,10 +42,6 @@ export function FormResponAduan({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [lastSubmitted, setLastSubmitted] = useState<{
-    statusBaru: 'diproses' | 'selesai' | 'ditolak';
-    catatan: string;
-  } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,15 +61,12 @@ export function FormResponAduan({
         status_baru: statusBaru,
         catatan: submittedCatatan,
         tampil_ke_publik: tampilKePublik,
+        bukti_id: statusBaru === 'selesai' && verifiedBukti ? verifiedBukti.id : null,
       });
 
       if (!res.success) {
         setError(res.error || 'Gagal mengirim respon aduan.');
       } else {
-        setLastSubmitted({
-          statusBaru,
-          catatan: submittedCatatan,
-        });
         setSuccess('Respon berhasil dicatat dan status aduan diperbarui.');
         setCatatan('');
         router.refresh();
@@ -112,6 +109,51 @@ export function FormResponAduan({
         </Select>
       </div>
 
+      {/* Otomatis tampilkan bukti foto terverifikasi saat memilih Selesai */}
+      {statusBaru === 'selesai' && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-emerald-900">
+              Bukti Foto TPS Terverifikasi
+            </span>
+            {verifiedBukti && (
+              <span className="text-[11px] font-medium text-emerald-700">
+                Otomatis ikut terkirim
+              </span>
+            )}
+          </div>
+          {verifiedBukti ? (
+            <div className="flex flex-col sm:flex-row gap-3 items-start">
+              <div className="relative w-full sm:w-44 aspect-video rounded-md overflow-hidden border border-emerald-200 bg-white shrink-0">
+                <Image
+                  src={verifiedBukti.signed_url}
+                  alt="Bukti foto TPS terverifikasi"
+                  fill
+                  unoptimized
+                  className="object-cover"
+                  sizes="176px"
+                />
+              </div>
+              <div className="text-xs text-emerald-900 space-y-1">
+                <p className="font-medium">
+                  {verifiedBukti.lokasi_nama || 'TPS Terkait'}
+                </p>
+                <p className="text-[11px] text-emerald-700">
+                  Diunggah pada {formatWIB(verifiedBukti.created_at)}
+                </p>
+                <p className="text-[11px] text-emerald-700">
+                  Foto ini sudah terverifikasi di Galeri Bukti dan akan ikut terkirim sebagai respon aduan.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2.5 py-2">
+              Belum ada foto bukti terverifikasi (Valid) untuk TPS ini di Galeri Bukti.
+            </p>
+          )}
+        </div>
+      )}
+
       <div>
         <label className="block text-xs font-semibold text-gray-700 mb-1.5">
           Catatan Tindak Lanjut Petugas <span className="text-danger">*</span>
@@ -144,10 +186,10 @@ export function FormResponAduan({
         />
         <label htmlFor="tampil_ke_publik" className="text-xs text-gray-700 select-none cursor-pointer">
           <strong className="block font-semibold text-gray-900">
-            Tampilkan ke Publik (Portal Cek Status)
+            Tampilkan ke Publik (Melihat Aduan)
           </strong>
           <span className="text-gray-500 text-[11px]">
-            Jika dicentang, warga dapat membaca catatan ini saat mengecek nomor laporan aduan mereka.
+            Jika dicentang, warga dapat membaca catatan dan melihat bukti foto respon ini di halaman Melihat Aduan.
           </span>
         </label>
       </div>

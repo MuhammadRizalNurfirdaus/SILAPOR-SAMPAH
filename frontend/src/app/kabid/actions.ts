@@ -17,6 +17,7 @@ const responAduanSchema = z.object({
     .min(3, 'Catatan minimal 3 karakter')
     .max(1000, 'Catatan maksimal 1000 karakter'),
   tampil_ke_publik: z.boolean().default(true),
+  bukti_id: z.string().uuid('ID bukti tidak valid').optional().nullable(),
 });
 
 export async function kirimResponAduanAction(input: unknown) {
@@ -26,6 +27,23 @@ export async function kirimResponAduanAction(input: unknown) {
 
     const supabase = await createClient();
 
+    let verifiedBuktiId: string | null = null;
+    let verifiedFotoPath: string | null = null;
+
+    if (validated.status_baru === 'selesai' && validated.bukti_id) {
+      const { data: bukti } = await supabase
+        .from('bukti_pengangkutan')
+        .select('id, foto_path, status_validasi')
+        .eq('id', validated.bukti_id)
+        .eq('status_validasi', 'valid')
+        .maybeSingle();
+
+      if (bukti) {
+        verifiedBuktiId = bukti.id;
+        verifiedFotoPath = bukti.foto_path;
+      }
+    }
+
     // Insert ke tabel respon_aduan
     // Trigger trg_respon_apply akan otomatis memperbarui status & ditangani_oleh di aduan
     const { error: insertError } = await supabase.from('respon_aduan').insert({
@@ -34,6 +52,8 @@ export async function kirimResponAduanAction(input: unknown) {
       status_baru: validated.status_baru,
       catatan: validated.catatan,
       tampil_ke_publik: validated.tampil_ke_publik,
+      bukti_id: verifiedBuktiId,
+      foto_path: verifiedFotoPath,
     });
 
     if (insertError) {
@@ -53,6 +73,7 @@ export async function kirimResponAduanAction(input: unknown) {
     revalidatePath('/kabid/aduan');
     revalidatePath(`/kabid/aduan/${validated.aduan_id}`);
     revalidatePath('/kabid');
+    revalidatePath('/cek-status');
 
     return {
       success: true,

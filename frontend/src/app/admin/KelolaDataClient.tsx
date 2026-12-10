@@ -21,7 +21,21 @@ import {
   tambahJadwalAction,
   ubahJadwalAction,
   hapusJadwalAction,
+  tambahTpsAction,
+  ubahTpsAction,
+  hapusTpsAction,
+  tambahSopirAction,
+  ubahSopirAction,
+  hapusSopirAction,
 } from '@/app/admin/actions';
+import { bandingkanPlat, type UrutanPlat } from '@/lib/plat-nomor';
+import { hitungPengangkutanMingguan } from '@/lib/jadwal';
+
+const URUTAN_PLAT_OPTIONS = [
+  { value: 'default', label: 'Urutan awal' },
+  { value: 'asc', label: 'Plat kecil → besar' },
+  { value: 'desc', label: 'Plat besar → kecil' },
+];
 
 export interface ArmadaItem {
   id: string;
@@ -39,12 +53,37 @@ export interface ProfileItem {
   username: string;
   nama_lengkap: string;
   role: 'sopir' | 'kabid' | 'admin';
+  password_plain?: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface TpsItem {
+  id: string;
+  nama: string;
+  kecamatan: string;
+  alamat: string | null;
+  lat: number | null;
+  lng: number | null;
+  is_active: boolean;
+  is_container: boolean;
+  created_at: string;
+}
+
+export interface SopirItem {
+  id: string;
+  profile_id: string | null;
+  nama: string;
+  armada_id: string | null;
+  no_hp: string | null;
+  personil: string[];
   is_active: boolean;
   created_at: string;
 }
 
 export interface JadwalItem {
   id: string;
+  sopir_id: string | null;
   nomor_urut: number;
   pengemudi: string;
   pengangkut: string | null;
@@ -73,30 +112,37 @@ interface KelolaDataClientProps {
   initialArmada: ArmadaItem[];
   initialUsers: ProfileItem[];
   initialJadwal?: JadwalItem[];
+  initialTps?: TpsItem[];
+  initialSopir?: SopirItem[];
   jadwalLoadError?: string | null;
   armadaLoadError?: string | null;
   usersLoadError?: string | null;
+  tpsLoadError?: string | null;
+  sopirLoadError?: string | null;
   tpsOptionsLoadError?: string | null;
   tpsOptions?: TpsSelectOption[];
   currentAdminId: string;
-  initialTab?: 'armada' | 'pengguna' | 'jadwal';
+  initialTab?: 'armada' | 'tps' | 'pengguna' | 'jadwal' | 'sopir';
 }
 
 export function KelolaDataClient({
   initialArmada,
   initialUsers,
   initialJadwal = [],
+  initialTps = [],
+  initialSopir = [],
   jadwalLoadError = null,
   armadaLoadError = null,
   usersLoadError = null,
+  tpsLoadError = null,
+  sopirLoadError = null,
   tpsOptionsLoadError = null,
   tpsOptions = [],
   currentAdminId,
   initialTab = 'armada',
 }: KelolaDataClientProps) {
   const router = useRouter();
-  // Tab Switcher state: 'armada' | 'pengguna' | 'jadwal'
-  const [activeTab, setActiveTab] = useState<'armada' | 'pengguna' | 'jadwal'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'armada' | 'tps' | 'pengguna' | 'jadwal' | 'sopir'>(initialTab);
 
   // Global flash notification
   const [flashMessage, setFlashMessage] = useState<string | null>(null);
@@ -104,11 +150,13 @@ export function KelolaDataClient({
   // ==========================================
   // STATE ARMADA
   // ==========================================
+  const [armadaSearch, setArmadaSearch] = useState('');
+  const [armadaFilterJenis, setArmadaFilterJenis] = useState('');
+  const [armadaSort, setArmadaSort] = useState<UrutanPlat>('desc');
   // Dialog Tambah Armada (Layar 17 / 17b)
   const [isAddArmadaOpen, setIsAddArmadaOpen] = useState(false);
   const [addPlat, setAddPlat] = useState('');
   const [addJenis, setAddJenis] = useState('Dump Truck');
-  const [addKapasitas, setAddKapasitas] = useState('');
   const [addArmadaLoading, setAddArmadaLoading] = useState(false);
   const [addArmadaError, setAddArmadaError] = useState<string | null>(null);
 
@@ -116,7 +164,6 @@ export function KelolaDataClient({
   const [editingArmada, setEditingArmada] = useState<ArmadaItem | null>(null);
   const [editPlat, setEditPlat] = useState('');
   const [editJenis, setEditJenis] = useState('');
-  const [editKapasitas, setEditKapasitas] = useState('');
   const [editStatus, setEditStatus] = useState<'garasi' | 'beroperasi' | 'perawatan'>('garasi');
   const [editArmadaActive, setEditArmadaActive] = useState(true);
   const [editArmadaLoading, setEditArmadaLoading] = useState(false);
@@ -130,6 +177,9 @@ export function KelolaDataClient({
   // ==========================================
   // STATE PENGGUNA
   // ==========================================
+  const [userSearch, setUserSearch] = useState('');
+  const [userFilterRole, setUserFilterRole] = useState('');
+  const [userSort, setUserSort] = useState<'asc' | 'desc'>('asc');
   // Dialog Tambah Pengguna (Layar 21 / 21b)
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [addNama, setAddNama] = useState('');
@@ -142,6 +192,7 @@ export function KelolaDataClient({
   // Dialog Ubah Pengguna (Layar 22)
   const [editingUser, setEditingUser] = useState<ProfileItem | null>(null);
   const [editNama, setEditNama] = useState('');
+  const [editUsername, setEditUsername] = useState('');
   const [editUserRole, setEditUserRole] = useState<'sopir' | 'kabid' | 'admin'>('sopir');
   const [editUserActive, setEditUserActive] = useState(true);
   const [editUserPassword, setEditUserPassword] = useState('');
@@ -158,9 +209,11 @@ export function KelolaDataClient({
   // ==========================================
   const [jadwalSearch, setJadwalSearch] = useState('');
   const [jadwalFilterPlat, setJadwalFilterPlat] = useState('');
+  const [jadwalSort, setJadwalSort] = useState<UrutanPlat>('default');
   const [isAddJadwalOpen, setIsAddJadwalOpen] = useState(false);
   const [editingJadwal, setEditingJadwal] = useState<JadwalItem | null>(null);
   const [deletingJadwal, setDeletingJadwal] = useState<JadwalItem | null>(null);
+  const [jadwalSopirId, setJadwalSopirId] = useState('');
   const [jadwalArmadaId, setJadwalArmadaId] = useState(
     initialArmada.find((armada) => armada.is_active)?.id || ''
   );
@@ -183,13 +236,52 @@ export function KelolaDataClient({
   const [jadwalError, setJadwalError] = useState<string | null>(null);
 
   // ==========================================
+  // STATE TPS
+  // ==========================================
+  const [tpsSearch, setTpsSearch] = useState('');
+  const [tpsSort, setTpsSort] = useState<'asc' | 'desc'>('asc');
+  const [isAddTpsOpen, setIsAddTpsOpen] = useState(false);
+  const [addTpsNama, setAddTpsNama] = useState('');
+  const [addTpsAlamat, setAddTpsAlamat] = useState('');
+  const [addTpsContainer, setAddTpsContainer] = useState(false);
+  const [addTpsActive, setAddTpsActive] = useState(true);
+  const [addTpsLoading, setAddTpsLoading] = useState(false);
+  const [tpsError, setTpsError] = useState<string | null>(null);
+  const [editingTps, setEditingTps] = useState<TpsItem | null>(null);
+  const [editTpsNama, setEditTpsNama] = useState('');
+  const [editTpsAlamat, setEditTpsAlamat] = useState('');
+  const [editTpsAktif, setEditTpsAktif] = useState(true);
+  const [editTpsContainer, setEditTpsContainer] = useState(false);
+  const [editTpsLoading, setEditTpsLoading] = useState(false);
+  const [deletingTps, setDeletingTps] = useState<TpsItem | null>(null);
+  const [deleteTpsLoading, setDeleteTpsLoading] = useState(false);
+
+  // ==========================================
+  // STATE SOPIR
+  // ==========================================
+  const [sopirSearch, setSopirSearch] = useState('');
+  const [sopirFilterArmada, setSopirFilterArmada] = useState('');
+  const [sopirSort, setSopirSort] = useState<UrutanPlat>('default');
+  const [isSopirModalOpen, setIsSopirModalOpen] = useState(false);
+  const [editingSopir, setEditingSopir] = useState<SopirItem | null>(null);
+  const [deletingSopir, setDeletingSopir] = useState<SopirItem | null>(null);
+  const [sopirNama, setSopirNama] = useState('');
+  const [sopirProfileId, setSopirProfileId] = useState('');
+  const [sopirArmadaId, setSopirArmadaId] = useState('');
+  const [sopirNoHp, setSopirNoHp] = useState('');
+  const [sopirPersonilList, setSopirPersonilList] = useState<string[]>([]);
+  const [sopirPersonilInput, setSopirPersonilInput] = useState('');
+  const [sopirActive, setSopirActive] = useState(true);
+  const [sopirLoading, setSopirLoading] = useState(false);
+  const [sopirError, setSopirError] = useState<string | null>(null);
+
+  // ==========================================
   // HANDLERS ARMADA
   // ==========================================
   const openEditArmada = (item: ArmadaItem) => {
     setEditingArmada(item);
     setEditPlat(item.plat_nomor);
     setEditJenis(item.jenis);
-    setEditKapasitas(item.kapasitas_m3 == null ? '' : String(item.kapasitas_m3));
     setEditStatus(item.status);
     setEditArmadaActive(item.is_active);
     setEditArmadaError(null);
@@ -205,14 +297,12 @@ export function KelolaDataClient({
       return;
     }
 
-    const parsedKapasitas = parseFloat(addKapasitas.replace(/[^\d.]/g, '')) || null;
-
     setAddArmadaLoading(true);
     try {
       const res = await tambahArmadaAction({
         plat_nomor: addPlat.trim().toUpperCase(),
         jenis: addJenis.trim(),
-        kapasitas_m3: parsedKapasitas,
+        kapasitas_m3: null,
         wilayah: null,
         status: 'garasi',
       });
@@ -223,7 +313,6 @@ export function KelolaDataClient({
         setFlashMessage(res.message || 'Armada berhasil ditambahkan.');
         setIsAddArmadaOpen(false);
         setAddPlat('');
-        setAddKapasitas('');
         router.refresh();
       }
     } catch {
@@ -243,14 +332,12 @@ export function KelolaDataClient({
       return;
     }
 
-    const parsedKapasitas = parseFloat(editKapasitas.replace(/[^\d.]/g, '')) || null;
-
     setEditArmadaLoading(true);
     try {
       const res = await ubahArmadaAction(editingArmada.id, {
         plat_nomor: editPlat.trim().toUpperCase(),
         jenis: editJenis.trim(),
-        kapasitas_m3: parsedKapasitas,
+        kapasitas_m3: null,
         wilayah: editingArmada.wilayah,
         status: editStatus,
         is_active: editArmadaActive,
@@ -297,6 +384,7 @@ export function KelolaDataClient({
   const openEditUser = (user: ProfileItem) => {
     setEditingUser(user);
     setEditNama(user.nama_lengkap);
+    setEditUsername(user.username);
     setEditUserRole(user.role);
     setEditUserActive(user.is_active);
     setEditUserPassword('');
@@ -343,7 +431,7 @@ export function KelolaDataClient({
     if (!editingUser) return;
     setEditUserError(null);
 
-    if (!editNama.trim()) {
+    if (!editNama.trim() || !editUsername.trim()) {
       setEditUserError('Data belum lengkap');
       return;
     }
@@ -351,6 +439,7 @@ export function KelolaDataClient({
     setEditUserLoading(true);
     try {
       const res = await ubahPenggunaAction(editingUser.id, {
+        username: editUsername.trim().toLowerCase(),
         nama_lengkap: editNama.trim(),
         role: editUserRole,
         is_active: editUserActive,
@@ -415,7 +504,26 @@ export function KelolaDataClient({
     },
     {
       key: 'plat_nomor',
-      header: 'No. Plat',
+      header: (
+        <button
+          type="button"
+          onClick={() => setArmadaSort((current) => current === 'desc' ? 'asc' : 'desc')}
+          aria-label={`Urutkan nomor plat ${armadaSort === 'desc' ? 'kecil ke besar' : 'besar ke kecil'}`}
+          className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          No. Plat
+          {armadaSort !== 'default' && (
+            <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+              <path
+                d={armadaSort === 'asc' ? 'm5 11 5-5 5 5M10 6v10' : 'm5 9 5 5 5-5M10 14V4'}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
+        </button>
+      ),
+      sortDirection: armadaSort === 'default' ? undefined : armadaSort === 'asc' ? 'ascending' : 'descending',
       render: (item) => (
         <span className="font-mono font-bold text-sm text-gray-900">
           {item.plat_nomor}
@@ -426,48 +534,6 @@ export function KelolaDataClient({
       key: 'jenis',
       header: 'Jenis Kendaraan',
       render: (item) => <span className="text-sm text-gray-900">{item.jenis}</span>,
-    },
-    {
-      key: 'kapasitas_m3',
-      header: 'Kapasitas (m³)',
-      render: (item) => (
-        <span className="text-sm text-gray-900">
-          {item.kapasitas_m3 == null ? '-' : `${item.kapasitas_m3} m³`}
-        </span>
-      ),
-    },
-    {
-      key: 'jadwal',
-      header: 'TPS & Jadwal',
-      render: (item) => {
-        const list = initialJadwal.filter((j) => j.plat_nomor === item.plat_nomor);
-        if (list.length === 0) return <span className="text-xs text-gray-400">Belum dijadwalkan</span>;
-        const activeDays = [
-          list.some((j) => j.senin) && 'Sen',
-          list.some((j) => j.selasa) && 'Sel',
-          list.some((j) => j.rabu) && 'Rab',
-          list.some((j) => j.kamis) && 'Kam',
-          list.some((j) => j.jumat) && 'Jum',
-          list.some((j) => j.sabtu) && 'Sab',
-          list.some((j) => j.minggu) && 'Min',
-        ].filter(Boolean) as string[];
-        return (
-          <button
-            type="button"
-            onClick={() => {
-              setJadwalFilterPlat(item.plat_nomor);
-              setActiveTab('jadwal');
-            }}
-            className="text-left group cursor-pointer"
-            title="Klik untuk lihat / kelola jadwal armada ini"
-          >
-            <span className="text-xs font-semibold text-primary group-hover:underline block">
-              {list.length} TPS ({list[0].pengemudi})
-            </span>
-            <span className="text-[11px] text-gray-500">{activeDays.join(', ')}</span>
-          </button>
-        );
-      },
     },
     {
       key: 'is_active',
@@ -529,11 +595,11 @@ export function KelolaDataClient({
   const formatRoleLabel = (role: 'sopir' | 'kabid' | 'admin') => {
     switch (role) {
       case 'sopir':
-        return 'Sopir/Kru';
+        return 'Sopir';
       case 'kabid':
-        return 'Kepala Bidang';
+        return 'Kepala Bidang Pengelolaan Sampah';
       case 'admin':
-        return 'Admin DLH';
+        return 'Admin';
     }
   };
 
@@ -546,7 +612,24 @@ export function KelolaDataClient({
     },
     {
       key: 'nama_lengkap',
-      header: 'Nama Lengkap',
+      header: (
+        <button
+          type="button"
+          onClick={() => setUserSort((current) => current === 'asc' ? 'desc' : 'asc')}
+          aria-label={`Urutkan nama lengkap ${userSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
+          className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          Nama Lengkap
+          <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+            <path
+              d={userSort === 'asc' ? 'm5 11 5-5 5 5M10 6v10' : 'm5 9 5 5 5-5M10 14V4'}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      ),
+      sortDirection: userSort === 'asc' ? 'ascending' : 'descending',
       render: (user) => (
         <span className="font-semibold text-sm text-gray-900">
           {user.nama_lengkap}
@@ -559,6 +642,15 @@ export function KelolaDataClient({
       render: (user) => (
         <span className="text-sm text-gray-800 font-mono">
           {user.username}
+        </span>
+      ),
+    },
+    {
+      key: 'password_plain',
+      header: 'Password',
+      render: (user) => (
+        <span className="text-xs text-gray-700 font-mono bg-gray-100 px-2 py-0.5 rounded">
+          {user.password_plain || '-'}
         </span>
       ),
     },
@@ -618,7 +710,7 @@ export function KelolaDataClient({
       {/* Judul Halaman */}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
-          Kelola Data Armada, Pengguna &amp; Jadwal
+          Kelola Data Armada, TPS, Pengguna, Sopir dan Jadwal
         </h1>
       </div>
 
@@ -637,47 +729,31 @@ export function KelolaDataClient({
         </Alert>
       )}
 
-      {/* Tab Switcher & Action Button (Sesuai Figma) */}
-      <div className="flex items-center justify-between gap-3 border-b border-gray-200/90 pb-3">
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Tab Armada */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('armada')}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer min-h-[40px] flex items-center ${
-              activeTab === 'armada'
-                ? 'bg-primary-light text-primary-dark font-bold'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-            }`}
-          >
-            Armada
-          </button>
-
-          {/* Tab Pengguna */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('pengguna')}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer min-h-[40px] flex items-center ${
-              activeTab === 'pengguna'
-                ? 'bg-primary-light text-primary-dark font-bold'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-            }`}
-          >
-            Pengguna
-          </button>
-
-          {/* Tab Jadwal Pengangkutan */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('jadwal')}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer min-h-[40px] flex items-center ${
-              activeTab === 'jadwal'
-                ? 'bg-primary-light text-primary-dark font-bold'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-            }`}
-          >
-            Jadwal Pengangkutan
-          </button>
+      {/* Tab Switcher & Action Button */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200/90 pb-3">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {(
+            [
+              ['armada', 'Armada'],
+              ['tps', 'TPS'],
+              ['pengguna', 'Pengguna'],
+              ['sopir', 'Sopir'],
+              ['jadwal', 'Jadwal'],
+            ] as const
+          ).map(([tabKey, tabLabel]) => (
+            <button
+              key={tabKey}
+              type="button"
+              onClick={() => setActiveTab(tabKey)}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer min-h-[40px] flex items-center ${
+                activeTab === tabKey
+                  ? 'bg-primary-light text-primary-dark font-bold'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+              }`}
+            >
+              {tabLabel}
+            </button>
+          ))}
         </div>
 
         {/* Tombol Tambah (Kanan) */}
@@ -693,6 +769,20 @@ export function KelolaDataClient({
           >
             + Tambah Armada
           </Button>
+        ) : activeTab === 'tps' ? (
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => {
+              setIsAddTpsOpen(true);
+              setAddTpsContainer(false);
+              setAddTpsActive(true);
+              setTpsError(null);
+            }}
+            className="font-semibold shadow-xs min-h-[42px]"
+          >
+            + Tambah TPS
+          </Button>
         ) : activeTab === 'pengguna' ? (
           <Button
             type="button"
@@ -705,15 +795,49 @@ export function KelolaDataClient({
           >
             + Tambah Pengguna
           </Button>
+        ) : activeTab === 'sopir' ? (
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => {
+              setEditingSopir(null);
+              setSopirNama('');
+              setSopirProfileId('');
+              setSopirArmadaId('');
+              setSopirNoHp('');
+              setSopirPersonilList([]);
+              setSopirPersonilInput('');
+              setSopirActive(true);
+              setSopirError(null);
+              setIsSopirModalOpen(true);
+            }}
+            className="font-semibold shadow-xs min-h-[42px]"
+          >
+            + Tambah Sopir
+          </Button>
         ) : (
           <Button
             type="button"
             variant="primary"
             onClick={() => {
               setEditingJadwal(null);
-              setJadwalArmadaId(initialArmada.find((armada) => armada.is_active)?.id || '');
-              setJadwalPengemudi('');
-              setJadwalPengangkut('');
+              const firstSopir = initialSopir.find((s) => s.is_active && s.armada_id) || initialSopir[0];
+              if (firstSopir) {
+                const arm = initialArmada.find((a) => a.id === firstSopir.armada_id);
+                setJadwalSopirId(firstSopir.id);
+                setJadwalArmadaId(firstSopir.armada_id || '');
+                setJadwalPengemudi(firstSopir.nama);
+                setJadwalPengangkut(
+                  arm && !arm.jenis.toLowerCase().includes('arm')
+                    ? firstSopir.personil.join(', ')
+                    : ''
+                );
+              } else {
+                setJadwalSopirId('');
+                setJadwalArmadaId(initialArmada.find((armada) => armada.is_active)?.id || '');
+                setJadwalPengemudi('');
+                setJadwalPengangkut('');
+              }
               setJadwalLokasi('');
               setJadwalLokasiList([]);
               setJadwalDays({
@@ -740,19 +864,71 @@ export function KelolaDataClient({
       {/* ========================================================================= */}
       {/* KONTEN TAB ARMADA */}
       {/* ========================================================================= */}
-      {activeTab === 'armada' && (
+      {activeTab === 'armada' && (() => {
+        const filteredArmada = initialArmada.filter((item) => {
+          if (armadaFilterJenis === 'aktif' && !item.is_active) return false;
+          if (armadaFilterJenis === 'nonaktif' && item.is_active) return false;
+          if (
+            armadaFilterJenis &&
+            armadaFilterJenis !== 'aktif' &&
+            armadaFilterJenis !== 'nonaktif' &&
+            item.jenis !== armadaFilterJenis
+          ) {
+            return false;
+          }
+          if (!armadaSearch.trim()) return true;
+          const q = armadaSearch.trim().toLowerCase();
+          return (
+            item.plat_nomor.toLowerCase().includes(q) ||
+            item.jenis.toLowerCase().includes(q)
+          );
+        }).sort((a, b) => bandingkanPlat(a.plat_nomor, b.plat_nomor, armadaSort));
+
+        return (
         <div className="space-y-4">
           {armadaLoadError && (
             <Alert type="error" title="Gagal memuat data armada">
               {armadaLoadError}
             </Alert>
           )}
-          <div className={armadaLoadError ? 'hidden' : ''}>
+          <div className={`space-y-4 ${armadaLoadError ? 'hidden' : ''}`}>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+              <input
+                type="search"
+                value={armadaSearch}
+                onChange={(e) => setArmadaSearch(e.target.value)}
+                placeholder="Cari no. plat atau jenis kendaraan..."
+                className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base sm:text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+              <div className="w-full sm:w-56 shrink-0">
+                <Select
+                  value={armadaFilterJenis}
+                  onChange={(e) => setArmadaFilterJenis(e.target.value)}
+                  className="text-sm"
+                >
+                  <option value="">Semua Armada ({initialArmada.length})</option>
+                  <option value="Dump Truck">Dump Truck</option>
+                  <option value="Arm Roll Truck">Arm Roll Truck</option>
+                  <option value="aktif">Aktif</option>
+                  <option value="nonaktif">Nonaktif</option>
+                </Select>
+              </div>
+              <div className="w-full sm:w-56 shrink-0">
+                <Select
+                  id="urutan-plat-armada"
+                  aria-label="Urutan nomor plat"
+                  value={armadaSort}
+                  onChange={(e) => setArmadaSort(e.target.value as UrutanPlat)}
+                  options={URUTAN_PLAT_OPTIONS}
+                />
+              </div>
+            </div>
+
             <TableCard
-            data={initialArmada}
+            data={filteredArmada}
             columns={armadaColumns}
             keyExtractor={(item) => item.id}
-            emptyMessage="Belum ada data armada yang terdaftar."
+            emptyMessage="Belum ada data armada yang sesuai."
             renderCard={(item) => (
               <Card className="p-4 space-y-3 border border-gray-200 shadow-2xs">
                 <div className="flex items-start justify-between gap-2">
@@ -763,7 +939,9 @@ export function KelolaDataClient({
                     <span className="text-xs text-gray-500">{item.jenis}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    {!item.is_active && <Badge status="gray" size="sm">Nonaktif</Badge>}
+                    <Badge status={item.is_active ? 'success' : 'gray'} size="sm">
+                      {item.is_active ? 'Aktif' : 'Nonaktif'}
+                    </Badge>
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
                         item.status === 'beroperasi'
@@ -776,13 +954,6 @@ export function KelolaDataClient({
                       {formatArmadaStatus(item.status).label}
                     </span>
                   </div>
-                </div>
-
-                <div className="text-xs text-gray-600 pt-1 border-t border-gray-100 flex items-center justify-between">
-                  <span>Kapasitas (m³):</span>
-                  <span className="font-medium text-gray-900">
-                    {item.kapasitas_m3 == null ? '-' : `${item.kapasitas_m3} m³`}
-                  </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
@@ -813,24 +984,234 @@ export function KelolaDataClient({
             />
           </div>
         </div>
-      )}
+        );
+      })()}
+
+      {/* ========================================================================= */}
+      {/* KONTEN TAB TPS */}
+      {/* ========================================================================= */}
+      {activeTab === 'tps' && (() => {
+        const filteredTps = initialTps.filter((t) => {
+          if (!tpsSearch.trim()) return true;
+          const q = tpsSearch.trim().toLowerCase();
+          return (
+            t.nama.toLowerCase().includes(q) ||
+            (t.alamat || '').toLowerCase().includes(q)
+          );
+        }).sort((a, b) => a.nama.trim().localeCompare(b.nama.trim(), 'id', { numeric: true, sensitivity: 'base' }) * (tpsSort === 'asc' ? 1 : -1));
+
+        const tpsColumns: Column<TpsItem>[] = [
+          {
+            key: 'no',
+            header: 'No',
+            className: 'w-14 text-center',
+            render: (_, index) => <span className="text-sm text-gray-600">{(index ?? 0) + 1}</span>,
+          },
+          {
+            key: 'nama',
+            header: (
+              <button
+                type="button"
+                onClick={() => setTpsSort((current) => current === 'asc' ? 'desc' : 'asc')}
+                aria-label={`Urutkan nama TPS ${tpsSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
+                className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                Nama TPS <span aria-hidden="true">{tpsSort === 'asc' ? '↑' : '↓'}</span>
+              </button>
+            ),
+            sortDirection: tpsSort === 'asc' ? 'ascending' : 'descending',
+          },
+          {
+            key: 'is_container',
+            header: 'Jenis TPS',
+            render: (t) => t.is_container ? 'Container' : '—',
+          },
+          {
+            key: 'alamat',
+            header: 'Alamat',
+            render: (t) => t.alamat || '-',
+            className: 'max-w-xs break-words',
+          },
+          {
+            key: 'is_active',
+            header: 'Status',
+            render: (t) => (
+              <Badge status={t.is_active ? 'success' : 'gray'} size="sm">
+                {t.is_active ? 'Aktif' : 'Nonaktif'}
+              </Badge>
+            ),
+          },
+          {
+            key: 'aksi',
+            header: 'Aksi',
+            className: 'text-right',
+            render: (t) => (
+              <div className="flex items-center justify-end gap-3 text-sm font-medium">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingTps(t);
+                    setEditTpsNama(t.nama);
+                    setEditTpsAlamat(t.alamat || '');
+                    setEditTpsAktif(t.is_active);
+                    setEditTpsContainer(t.is_container);
+                    setTpsError(null);
+                  }}
+                  className="text-primary hover:underline cursor-pointer"
+                >
+                  Ubah
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeletingTps(t);
+                    setTpsError(null);
+                  }}
+                  className="text-danger hover:underline cursor-pointer"
+                >
+                  Hapus
+                </button>
+              </div>
+            ),
+          },
+        ];
+
+        return (
+          <div className="space-y-4">
+            {tpsLoadError && (
+              <Alert type="error" title="Gagal memuat data TPS">
+                {tpsLoadError}
+              </Alert>
+            )}
+            <div className={`space-y-4 ${tpsLoadError ? 'hidden' : ''}`}>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <input
+                  type="search"
+                  value={tpsSearch}
+                  onChange={(e) => setTpsSearch(e.target.value)}
+                  placeholder="Cari nama TPS atau alamat..."
+                  className="flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setTpsSort((current) => current === 'asc' ? 'desc' : 'asc')}
+                aria-label={`Urutkan nama TPS ${tpsSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
+                className="min-h-[44px] text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary md:hidden"
+              >
+                Nama TPS: {tpsSort === 'asc' ? 'A–Z ↑' : 'Z–A ↓'}
+              </button>
+              <TableCard
+                data={filteredTps}
+                columns={tpsColumns}
+                keyExtractor={(t) => t.id}
+                emptyMessage="Belum ada data TPS yang sesuai."
+                renderCard={(t) => (
+                  <Card className="p-4 space-y-2 border border-gray-200">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-gray-900">{t.nama}</p>
+                        {t.alamat && <p className="text-xs text-gray-500">{t.alamat}</p>}
+                        <p className="text-xs text-gray-600">Jenis TPS: {t.is_container ? 'Container' : '—'}</p>
+                      </div>
+                      <Badge status={t.is_active ? 'success' : 'gray'} size="sm">
+                        {t.is_active ? 'Aktif' : 'Nonaktif'}
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setEditingTps(t);
+                          setEditTpsNama(t.nama);
+                          setEditTpsAlamat(t.alamat || '');
+                          setEditTpsAktif(t.is_active);
+                          setEditTpsContainer(t.is_container);
+                          setTpsError(null);
+                        }}
+                      >
+                        Ubah
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        onClick={() => {
+                          setDeletingTps(t);
+                          setTpsError(null);
+                        }}
+                      >
+                        Hapus
+                      </Button>
+                    </div>
+                  </Card>
+                )}
+              />
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ========================================================================= */}
       {/* KONTEN TAB PENGGUNA */}
       {/* ========================================================================= */}
-      {activeTab === 'pengguna' && (
+      {activeTab === 'pengguna' && (() => {
+        const filteredUsers = initialUsers.filter((u) => {
+          if (userFilterRole && u.role !== userFilterRole) return false;
+          if (!userSearch.trim()) return true;
+          const q = userSearch.trim().toLowerCase();
+          return (
+            u.nama_lengkap.toLowerCase().includes(q) ||
+            u.username.toLowerCase().includes(q)
+          );
+        }).sort((a, b) => a.nama_lengkap.trim().localeCompare(b.nama_lengkap.trim(), 'id', { numeric: true, sensitivity: 'base' }) * (userSort === 'asc' ? 1 : -1));
+
+        return (
         <div className="space-y-4">
           {usersLoadError && (
             <Alert type="error" title="Gagal memuat data pengguna">
               {usersLoadError}
             </Alert>
           )}
-          <div className={usersLoadError ? 'hidden' : ''}>
+          <div className={`space-y-4 ${usersLoadError ? 'hidden' : ''}`}>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <input
+                type="search"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Cari nama lengkap atau username..."
+                className="flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+              <div className="w-full sm:w-56 shrink-0">
+                <Select
+                  value={userFilterRole}
+                  onChange={(e) => setUserFilterRole(e.target.value)}
+                  className="text-sm"
+                >
+                  <option value="">Semua Role ({initialUsers.length})</option>
+                  <option value="sopir">Sopir</option>
+                  <option value="kabid">Kepala Bidang Pengelolaan Sampah</option>
+                  <option value="admin">Admin</option>
+                </Select>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setUserSort((current) => current === 'asc' ? 'desc' : 'asc')}
+              aria-label={`Urutkan nama lengkap ${userSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
+              className="min-h-[44px] text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary md:hidden"
+            >
+              Nama Lengkap: {userSort === 'asc' ? 'A–Z' : 'Z–A'}
+            </button>
             <TableCard
-            data={initialUsers}
+            data={filteredUsers}
             columns={penggunaColumns}
             keyExtractor={(user) => user.id}
-            emptyMessage="Belum ada data akun pengguna yang terdaftar."
+            emptyMessage="Belum ada data akun pengguna yang sesuai."
             renderCard={(user) => {
               const isSelf = user.id === currentAdminId;
               return (
@@ -852,6 +1233,13 @@ export function KelolaDataClient({
                         {formatRoleLabel(user.role)}
                       </Badge>
                     </div>
+                  </div>
+
+                  <div className="pt-1 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-gray-600">Password</span>
+                    <span className="font-mono text-gray-800 bg-gray-100 px-2 py-0.5 rounded">
+                      {user.password_plain || '-'}
+                    </span>
                   </div>
 
                   <div className="pt-1 border-t border-gray-100 flex items-center justify-between gap-2">
@@ -892,7 +1280,8 @@ export function KelolaDataClient({
             />
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ========================================================================= */}
       {/* MODAL 17: TAMBAH DATA ARMADA */}
@@ -937,22 +1326,6 @@ export function KelolaDataClient({
               <option value="Dump Truck">Dump Truck</option>
               <option value="Arm Roll Truck">Arm Roll Truck</option>
             </Select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Kapasitas (m³, opsional)
-            </label>
-            <Input
-              type="number"
-              min={0.01}
-              step={0.01}
-              placeholder="Contoh: 6"
-              value={addKapasitas}
-              onChange={(e) => setAddKapasitas(e.target.value)}
-              disabled={addArmadaLoading}
-              className="text-sm"
-            />
           </div>
 
           <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
@@ -1027,21 +1400,6 @@ export function KelolaDataClient({
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Kapasitas (m³, opsional)
-            </label>
-            <Input
-              type="number"
-              min={0.01}
-              step={0.01}
-              value={editKapasitas}
-              onChange={(e) => setEditKapasitas(e.target.value)}
-              disabled={editArmadaLoading}
-              className="text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
               Status Operasional
             </label>
             <Select
@@ -1056,20 +1414,16 @@ export function KelolaDataClient({
             </Select>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Status Akun Armada
-            </label>
-            <Select
-              value={editArmadaActive ? 'aktif' : 'nonaktif'}
-              onChange={(e) => setEditArmadaActive(e.target.value === 'aktif')}
-              disabled={editArmadaLoading}
-              className="text-sm"
-            >
-              <option value="aktif">Aktif</option>
-              <option value="nonaktif">Nonaktif</option>
-            </Select>
-          </div>
+          <Select
+            id="edit-armada-aktif"
+            label="Status Akun Armada"
+            value={editArmadaActive ? 'aktif' : 'nonaktif'}
+            onChange={(e) => setEditArmadaActive(e.target.value === 'aktif')}
+            disabled={editArmadaLoading}
+          >
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Nonaktif</option>
+          </Select>
 
           <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
             <Button
@@ -1210,9 +1564,9 @@ export function KelolaDataClient({
               disabled={addUserLoading}
               className="text-sm"
             >
-              <option value="sopir">Sopir/Kru</option>
-              <option value="kabid">Kepala Bidang</option>
-              <option value="admin">Admin DLH</option>
+              <option value="sopir">Sopir</option>
+              <option value="kabid">Kepala Bidang Pengelolaan Sampah</option>
+              <option value="admin">Admin</option>
             </Select>
           </div>
 
@@ -1268,17 +1622,19 @@ export function KelolaDataClient({
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Username
-            </label>
-            <Input
-              type="text"
-              value={editingUser?.username || ''}
-              disabled
-              className="text-sm font-mono bg-gray-100 text-gray-500 cursor-not-allowed"
-            />
-          </div>
+          <Input
+            id="edit-pengguna-username"
+            label="Username"
+            value={editUsername}
+            onChange={(e) => setEditUsername(e.target.value)}
+            disabled={editUserLoading}
+            maxLength={30}
+            autoCapitalize="none"
+            spellCheck={false}
+            className="text-sm font-mono"
+            helperText="3–30 karakter: huruf, angka, titik, underscore, atau minus. Gunakan username baru untuk login setelah disimpan."
+            required
+          />
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1.5">
@@ -1304,26 +1660,22 @@ export function KelolaDataClient({
               disabled={editUserLoading || editingUser?.id === currentAdminId}
               className="text-sm"
             >
-              <option value="sopir">Sopir/Kru</option>
-              <option value="kabid">Kepala Bidang</option>
-              <option value="admin">Admin DLH</option>
+              <option value="sopir">Sopir</option>
+              <option value="kabid">Kepala Bidang Pengelolaan Sampah</option>
+              <option value="admin">Admin</option>
             </Select>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Status Akun
-            </label>
-            <Select
-              value={editUserActive ? 'aktif' : 'nonaktif'}
-              onChange={(e) => setEditUserActive(e.target.value === 'aktif')}
-              disabled={editUserLoading || editingUser?.id === currentAdminId}
-              className="text-sm"
-            >
-              <option value="aktif">Aktif</option>
-              <option value="nonaktif">Nonaktif</option>
-            </Select>
-          </div>
+          <Select
+            id="edit-pengguna-aktif"
+            label="Status Akun"
+            value={editUserActive ? 'aktif' : 'nonaktif'}
+            onChange={(e) => setEditUserActive(e.target.value === 'aktif')}
+            disabled={editUserLoading || editingUser?.id === currentAdminId}
+          >
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Nonaktif</option>
+          </Select>
 
           <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
             <Button
@@ -1408,12 +1760,16 @@ export function KelolaDataClient({
             j.lokasi.toLowerCase().includes(q) ||
             (j.pengangkut || '').toLowerCase().includes(q)
           );
-        });
+        }).sort((a, b) => bandingkanPlat(a.plat_nomor, b.plat_nomor, jadwalSort));
 
         const openEditJadwal = (j: JadwalItem) => {
           setEditingJadwal(j);
+          const matchedSopir = initialSopir.find(
+            (s) => j.sopir_id ? s.id === j.sopir_id : s.nama.trim().toLowerCase() === j.pengemudi.trim().toLowerCase()
+          );
           const matchedArmada = initialArmada.find((a) => a.plat_nomor === j.plat_nomor);
-          setJadwalArmadaId(j.armada_id || matchedArmada?.id || initialArmada[0]?.id || '');
+          setJadwalSopirId(matchedSopir?.id || '');
+          setJadwalArmadaId(j.armada_id || matchedSopir?.armada_id || matchedArmada?.id || initialArmada[0]?.id || '');
           setJadwalPengemudi(j.pengemudi);
           setJadwalPengangkut(j.pengangkut || '');
           setJadwalLokasi(j.lokasi);
@@ -1453,6 +1809,7 @@ export function KelolaDataClient({
           {
             key: 'plat_nomor',
             header: 'Armada',
+            sortDirection: jadwalSort === 'default' ? undefined : jadwalSort === 'asc' ? 'ascending' : 'descending',
             render: (j) => (
               <div>
                 <span className="font-mono font-bold text-xs text-gray-900 block">{j.plat_nomor}</span>
@@ -1462,13 +1819,13 @@ export function KelolaDataClient({
           },
           {
             key: 'pengemudi',
-            header: 'Pengemudi & Kru',
+            header: 'Sopir',
             render: (j) => (
               <div>
                 <span className="font-semibold text-xs text-gray-900 block">{j.pengemudi}</span>
                 {j.pengangkut && (
                   <span className="text-[11px] text-gray-500 block max-w-[200px] truncate" title={j.pengangkut}>
-                    Kru: {j.pengangkut}
+                    Personil: {j.pengangkut}
                   </span>
                 )}
               </div>
@@ -1478,15 +1835,7 @@ export function KelolaDataClient({
             key: 'lokasi',
             header: 'TPS / Lokasi Diangkut',
             render: (j) => (
-              <div>
-                <span className="text-xs font-medium text-gray-900">{j.lokasi}</span>
-                {j.keterangan && (
-                  <span className="text-[11px] text-amber-700 block">Sesi 1: {j.keterangan}</span>
-                )}
-                {j.sesi_2 && (
-                  <span className="text-[11px] text-amber-700 block">Sesi 2: {j.sesi_2}</span>
-                )}
-              </div>
+              <span className="text-xs font-medium text-gray-900">{j.lokasi}</span>
             ),
           },
           {
@@ -1501,6 +1850,29 @@ export function KelolaDataClient({
                 ))}
               </div>
             ),
+          },
+          {
+            key: 'sesi',
+            header: 'Sesi',
+            render: (j) => {
+              if (!j.keterangan && !j.sesi_2) {
+                return <span className="text-xs text-gray-400">Belum diatur</span>;
+              }
+              return (
+                <div className="flex flex-wrap gap-1">
+                  {j.keterangan && (
+                    <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-semibold">
+                      Sesi 1: {j.keterangan}
+                    </span>
+                  )}
+                  {j.sesi_2 && (
+                    <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-semibold">
+                      Sesi 2: {j.sesi_2}
+                    </span>
+                  )}
+                </div>
+              );
+            },
           },
           {
             key: 'aksi',
@@ -1539,13 +1911,13 @@ export function KelolaDataClient({
               </Alert>
             )}
             <div className={`space-y-4 ${jadwalLoadError ? 'hidden' : ''}`}>
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
               <input
                 type="search"
                 value={jadwalSearch}
                 onChange={(e) => setJadwalSearch(e.target.value)}
-                placeholder="Cari pengemudi, plat nomor, atau lokasi TPS..."
-                className="flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                placeholder="Cari sopir, plat nomor, atau lokasi TPS..."
+                className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base sm:text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
               />
               <div className="w-full sm:w-64 shrink-0">
                 <Select
@@ -1560,6 +1932,15 @@ export function KelolaDataClient({
                     </option>
                   ))}
                 </Select>
+              </div>
+              <div className="w-full sm:w-56 shrink-0">
+                <Select
+                  id="urutan-plat-jadwal"
+                  aria-label="Urutan nomor plat"
+                  value={jadwalSort}
+                  onChange={(e) => setJadwalSort(e.target.value as UrutanPlat)}
+                  options={URUTAN_PLAT_OPTIONS}
+                />
               </div>
             </div>
 
@@ -1577,7 +1958,7 @@ export function KelolaDataClient({
                       <p className="text-xs font-semibold text-gray-800">{j.pengemudi}</p>
                     </div>
                     <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full">
-                      {j.jml_per_minggu}x/mgg
+                      {hitungPengangkutanMingguan(j)}x/mgg
                     </span>
                   </div>
                   <p className="text-xs text-gray-900 font-medium">{j.lokasi}</p>
@@ -1635,6 +2016,7 @@ export function KelolaDataClient({
             setJadwalLoading(true);
             try {
               const payload = {
+                sopir_id: jadwalSopirId || null,
                 armada_id: jadwalArmadaId,
                 pengemudi: jadwalPengemudi,
                 pengangkut: jadwalPengangkut || null,
@@ -1662,49 +2044,67 @@ export function KelolaDataClient({
           {jadwalError && <Alert type="error" title="Gagal">{jadwalError}</Alert>}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Armada Pengangkut</label>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Pilih Sopir <span className="text-danger">*</span>
+            </label>
             <Select
-              value={jadwalArmadaId}
+              value={jadwalSopirId}
               onChange={(e) => {
-                setJadwalArmadaId(e.target.value);
-                const plat = initialArmada.find((a) => a.id === e.target.value)?.plat_nomor;
-                const match = initialJadwal.find((j) => j.plat_nomor === plat);
-                if (match && !jadwalPengemudi) setJadwalPengemudi(match.pengemudi);
+                const sid = e.target.value;
+                setJadwalSopirId(sid);
+                const sopir = initialSopir.find((s) => s.id === sid);
+                if (sopir) {
+                  setJadwalPengemudi(sopir.nama);
+                  setJadwalArmadaId(sopir.armada_id || '');
+                  const arm = initialArmada.find((a) => a.id === sopir.armada_id);
+                  setJadwalPengangkut(
+                    arm && !arm.jenis.toLowerCase().includes('arm')
+                      ? sopir.personil.join(', ')
+                      : ''
+                  );
+                }
               }}
               required
             >
-              {initialArmada.filter((a) => a.is_active || a.id === jadwalArmadaId).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.plat_nomor} — {a.jenis}{a.is_active ? '' : ' (Nonaktif)'}
-                </option>
-              ))}
+              <option value="">-- Pilih Sopir --</option>
+              {initialSopir
+                .filter((s) => s.is_active || s.id === jadwalSopirId)
+                .map((s) => {
+                  const arm = initialArmada.find((a) => a.id === s.armada_id);
+                  return (
+                    <option key={s.id} value={s.id}>
+                      {s.nama}{arm ? ` (${arm.plat_nomor} — ${arm.jenis})` : ' (Belum ada armada)'}{s.profile_id ? '' : ' — Belum terhubung ke akun login'}
+                    </option>
+                  );
+                })}
             </Select>
           </div>
 
-          <div>
-            <Input
-              label="Nama Pengemudi"
-              value={jadwalPengemudi}
-              onChange={(e) => setJadwalPengemudi(e.target.value)}
-              placeholder="Contoh: IRMAN HADIWIJAYA"
-              list="sopir-list-options"
-              required
-            />
-            <datalist id="sopir-list-options">
-              {initialUsers
-                .filter((u) => u.role === 'sopir' && u.is_active)
-                .map((u) => (
-                  <option key={u.id} value={u.nama_lengkap} />
-                ))}
-            </datalist>
-          </div>
-
-          <Input
-            label="Kru Pengangkut (Opsional)"
-            value={jadwalPengangkut}
-            onChange={(e) => setJadwalPengangkut(e.target.value)}
-            placeholder="Contoh: NONO, YADI, PARMAN"
-          />
+          {(() => {
+            const selectedArmada = initialArmada.find((a) => a.id === jadwalArmadaId);
+            return (
+              <div className="rounded-lg border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-gray-500">Armada Otomatis:</span>
+                  {selectedArmada ? (
+                    <span className="font-mono font-bold text-gray-900">
+                      {selectedArmada.plat_nomor} — {selectedArmada.jenis}
+                    </span>
+                  ) : (
+                    <span className="text-amber-700 font-medium">
+                      Sopir belum memiliki armada (atur di tab Sopir)
+                    </span>
+                  )}
+                </div>
+                {jadwalPengangkut && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-gray-500">Personil:</span>
+                    <span className="text-gray-800 font-medium text-right">{jadwalPengangkut}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-gray-700">
@@ -1744,7 +2144,7 @@ export function KelolaDataClient({
                   .sort((a, b) => a.label.localeCompare(b.label, 'id'));
               })()}
               placeholder="Pilih TPS / lokasi..."
-              searchPlaceholder="Cari nama TPS atau kecamatan..."
+              searchPlaceholder="Cari nama TPS..."
               emptyText="Data TPS tidak ditemukan."
               allowCustom
               disabled={jadwalLoading}
@@ -1797,7 +2197,7 @@ export function KelolaDataClient({
               ).map(([key, label]) => (
                 <label
                   key={key}
-                  className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg border text-xs font-medium cursor-pointer select-none ${
+                  className={`flex min-h-[44px] items-center justify-center gap-1.5 px-2 py-2 rounded-lg border text-xs font-medium cursor-pointer select-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-1 ${
                     jadwalDays[key]
                       ? 'bg-emerald-50 border-primary text-primary-dark font-semibold'
                       : 'bg-white border-gray-200 text-gray-600'
@@ -1815,6 +2215,22 @@ export function KelolaDataClient({
                 </label>
               ))}
             </div>
+            {(() => {
+              const jumlahTps = editingJadwal ? Number(Boolean(jadwalLokasi.trim())) : jadwalLokasiList.length;
+              const jumlahHari = Object.values(jadwalDays).filter(Boolean).length;
+              const jumlahSesi = Number(Boolean(jadwalSesi)) + Number(Boolean(jadwalSesi2));
+              const perTps = hitungPengangkutanMingguan({
+                ...jadwalDays, keterangan: jadwalSesi, sesi_2: jadwalSesi2,
+              });
+              return (
+                <p role="status" aria-live="polite" aria-atomic="true" className="text-sm text-gray-700">
+                  Total pengangkutan: <span className="font-semibold">{jumlahTps * perTps} kali per minggu</span>
+                  <span className="block text-xs text-gray-600">
+                    {jumlahTps} TPS × {jumlahHari} hari × {jumlahSesi} sesi per hari
+                  </span>
+                </p>
+              );
+            })()}
           </div>
 
           <Select
@@ -1895,6 +2311,705 @@ export function KelolaDataClient({
                 } else {
                   setFlashMessage(res.message || 'Jadwal berhasil dihapus.');
                   setDeletingJadwal(null);
+                  router.refresh();
+                }
+              }}
+            >
+              Hapus
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+      {/* ========================================================================= */}
+      {/* KONTEN TAB SOPIR */}
+      {/* ========================================================================= */}
+      {activeTab === 'sopir' && (() => {
+        const armadaById = new Map(initialArmada.map((a) => [a.id, a]));
+        const filteredSopir = initialSopir.filter((s) => {
+          const arm = s.armada_id ? armadaById.get(s.armada_id) : undefined;
+          if (sopirFilterArmada === 'none' && arm) return false;
+          if (
+            sopirFilterArmada &&
+            sopirFilterArmada !== 'none' &&
+            arm?.jenis !== sopirFilterArmada
+          ) {
+            return false;
+          }
+          if (!sopirSearch.trim()) return true;
+          const q = sopirSearch.trim().toLowerCase();
+          return (
+            s.nama.toLowerCase().includes(q) ||
+            (s.no_hp || '').toLowerCase().includes(q) ||
+            (arm?.plat_nomor || '').toLowerCase().includes(q) ||
+            s.personil.some((p) => p.toLowerCase().includes(q))
+          );
+        }).sort((a, b) => bandingkanPlat(
+          armadaById.get(a.armada_id ?? '')?.plat_nomor,
+          armadaById.get(b.armada_id ?? '')?.plat_nomor,
+          sopirSort,
+        ));
+
+        const openEditSopir = (s: SopirItem) => {
+          setEditingSopir(s);
+          setSopirNama(s.nama);
+          setSopirProfileId(s.profile_id || '');
+          setSopirArmadaId(s.armada_id || '');
+          setSopirNoHp(s.no_hp || '');
+          setSopirPersonilList(s.personil || []);
+          setSopirPersonilInput('');
+          setSopirActive(s.is_active);
+          setSopirError(null);
+          setIsSopirModalOpen(true);
+        };
+
+        const sopirColumns: Column<SopirItem>[] = [
+          {
+            key: 'no',
+            header: 'No',
+            className: 'w-14 text-center',
+            render: (_, idx) => <span className="text-sm text-gray-600">{(idx ?? 0) + 1}</span>,
+          },
+          {
+            key: 'nama',
+            header: 'Nama Sopir',
+            render: (s) => (
+              <div>
+                <span className="font-semibold text-sm text-gray-900">{s.nama}</span>
+                <p className="text-xs text-gray-600">
+                  {initialUsers.find((u) => u.id === s.profile_id)?.username || 'Belum terhubung ke akun login'}
+                </p>
+              </div>
+            ),
+          },
+          {
+            key: 'armada',
+            header: 'Armada',
+            sortDirection: sopirSort === 'default' ? undefined : sopirSort === 'asc' ? 'ascending' : 'descending',
+            render: (s) => {
+              const arm = s.armada_id ? armadaById.get(s.armada_id) : undefined;
+              if (!arm) return <span className="text-xs text-gray-400">Belum dipilih</span>;
+              return (
+                <div>
+                  <span className="font-mono font-bold text-xs text-gray-900 block">{arm.plat_nomor}</span>
+                  <span className="text-[11px] text-gray-500">{arm.jenis}</span>
+                </div>
+              );
+            },
+          },
+          {
+            key: 'no_hp',
+            header: 'Nomor HP',
+            render: (s) => <span className="text-sm text-gray-800 font-mono">{s.no_hp || '-'}</span>,
+          },
+          {
+            key: 'personil',
+            header: 'Personil',
+            render: (s) => {
+              const arm = s.armada_id ? armadaById.get(s.armada_id) : undefined;
+              const isDumpTruck = arm ? !arm.jenis.toLowerCase().includes('arm') : false;
+              if (!isDumpTruck) return <span className="text-xs text-gray-400">-</span>;
+              if (!s.personil || s.personil.length === 0) {
+                return <span className="text-xs text-gray-400">Belum ada personil</span>;
+              }
+              return (
+                <div className="flex flex-wrap gap-1 max-w-[260px]">
+                  {s.personil.map((p, idx) => (
+                    <span
+                      key={`${p}-${idx}`}
+                      className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[11px] font-medium"
+                    >
+                      {p}
+                    </span>
+                  ))}
+                </div>
+              );
+            },
+          },
+          {
+            key: 'is_active',
+            header: 'Status',
+            render: (s) => (
+              <Badge status={s.is_active ? 'success' : 'gray'} size="sm">
+                {s.is_active ? 'Aktif' : 'Nonaktif'}
+              </Badge>
+            ),
+          },
+          {
+            key: 'aksi',
+            header: 'Aksi',
+            className: 'text-right',
+            render: (s) => (
+              <div className="flex items-center justify-end gap-3 text-sm font-medium">
+                <button
+                  type="button"
+                  onClick={() => openEditSopir(s)}
+                  className="text-primary hover:underline cursor-pointer"
+                >
+                  Ubah
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeletingSopir(s);
+                    setSopirError(null);
+                  }}
+                  className="text-danger hover:underline cursor-pointer"
+                >
+                  Hapus
+                </button>
+              </div>
+            ),
+          },
+        ];
+
+        return (
+          <div className="space-y-4">
+            {sopirLoadError && (
+              <Alert type="error" title="Gagal memuat data sopir">
+                {sopirLoadError}
+              </Alert>
+            )}
+            <div className={`space-y-4 ${sopirLoadError ? 'hidden' : ''}`}>
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+                <input
+                  type="search"
+                  value={sopirSearch}
+                  onChange={(e) => setSopirSearch(e.target.value)}
+                  placeholder="Cari nama sopir, nomor HP, plat armada, atau personil..."
+                  className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base sm:text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+                <div className="w-full sm:w-56 shrink-0">
+                  <Select
+                    value={sopirFilterArmada}
+                    onChange={(e) => setSopirFilterArmada(e.target.value)}
+                    className="text-sm"
+                  >
+                    <option value="">Semua Armada ({initialSopir.length})</option>
+                    <option value="Dump Truck">Dump Truck</option>
+                    <option value="Arm Roll Truck">Arm Roll Truck</option>
+                    <option value="none">Belum Ada Armada</option>
+                  </Select>
+                </div>
+                <div className="w-full sm:w-56 shrink-0">
+                  <Select
+                    id="urutan-plat-sopir"
+                    aria-label="Urutan nomor plat"
+                    value={sopirSort}
+                    onChange={(e) => setSopirSort(e.target.value as UrutanPlat)}
+                    options={URUTAN_PLAT_OPTIONS}
+                  />
+                </div>
+              </div>
+
+              <TableCard
+                data={filteredSopir}
+                columns={sopirColumns}
+                keyExtractor={(s) => s.id}
+                emptyMessage="Belum ada data sopir yang sesuai."
+                renderCard={(s) => {
+                  const arm = s.armada_id ? armadaById.get(s.armada_id) : undefined;
+                  const isDumpTruck = arm ? !arm.jenis.toLowerCase().includes('arm') : false;
+                  return (
+                    <Card className="p-4 space-y-2 border border-gray-200">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-gray-900">{s.nama}</p>
+                          <p className="text-xs text-gray-600 font-mono">{s.no_hp || 'No. HP belum diisi'}</p>
+                        </div>
+                        <Badge status={s.is_active ? 'success' : 'gray'} size="sm">
+                          {s.is_active ? 'Aktif' : 'Nonaktif'}
+                        </Badge>
+                      </div>
+                      <div className="text-xs text-gray-700 pt-1 border-t border-gray-100">
+                        <span className="text-gray-500">Armada: </span>
+                        {arm ? (
+                          <span className="font-mono font-semibold">{arm.plat_nomor} ({arm.jenis})</span>
+                        ) : (
+                          <span className="text-gray-400">Belum dipilih</span>
+                        )}
+                      </div>
+                      {isDumpTruck && s.personil.length > 0 && (
+                        <div className="text-xs text-gray-700">
+                          <span className="text-gray-500">Personil: </span>
+                          <span>{s.personil.join(', ')}</span>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                        <Button type="button" variant="outline" size="sm" onClick={() => openEditSopir(s)}>
+                          Ubah
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          onClick={() => {
+                            setDeletingSopir(s);
+                            setSopirError(null);
+                          }}
+                        >
+                          Hapus
+                        </Button>
+                      </div>
+                    </Card>
+                  );
+                }}
+              />
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ========================================================================= */}
+      {/* MODAL TPS: TAMBAH, UBAH, HAPUS */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isAddTpsOpen}
+        onClose={() => setIsAddTpsOpen(false)}
+        title="Tambah Data TPS"
+        description="Daftarkan lokasi TPS baru ke dalam sistem DLH Kabupaten Kuningan."
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setTpsError(null);
+            setAddTpsLoading(true);
+            const res = await tambahTpsAction({
+              nama: addTpsNama,
+              alamat: addTpsAlamat,
+              is_active: addTpsActive,
+              is_container: addTpsContainer,
+            });
+            setAddTpsLoading(false);
+            if (!res.success) {
+              setTpsError(res.error || 'Gagal menambahkan TPS.');
+            } else {
+              setFlashMessage(res.message || 'TPS berhasil ditambahkan.');
+              setIsAddTpsOpen(false);
+              setAddTpsNama('');
+              setAddTpsAlamat('');
+              setAddTpsContainer(false);
+              setAddTpsActive(true);
+              router.refresh();
+            }
+          }}
+          className="p-5 sm:p-6 space-y-4"
+        >
+          {tpsError && <Alert type="error" title="Gagal">{tpsError}</Alert>}
+          <Input
+            label="Nama TPS / Lokasi"
+            value={addTpsNama}
+            onChange={(e) => setAddTpsNama(e.target.value)}
+            placeholder="Contoh: Pasar Baru Kuningan"
+            maxLength={250}
+            required
+          />
+          <Input
+            label="Alamat"
+            value={addTpsAlamat}
+            onChange={(e) => setAddTpsAlamat(e.target.value)}
+            placeholder="Contoh: Jl. Siliwangi dekat terminal"
+          />
+          <fieldset>
+            <legend className="text-sm font-semibold text-gray-800">Jenis TPS (opsional)</legend>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                name="is_container"
+                checked={addTpsContainer}
+                onChange={(e) => setAddTpsContainer(e.target.checked)}
+                disabled={addTpsLoading}
+                className="h-5 w-5 accent-primary focus-visible:outline-2 focus-visible:outline-primary"
+              />
+              Container
+            </label>
+          </fieldset>
+          <Select
+            id="add-tps-aktif"
+            label="Status TPS"
+            value={addTpsActive ? 'aktif' : 'nonaktif'}
+            onChange={(e) => setAddTpsActive(e.target.value === 'aktif')}
+            disabled={addTpsLoading}
+          >
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Nonaktif</option>
+          </Select>
+          <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+            <Button type="button" variant="outline" onClick={() => setIsAddTpsOpen(false)}>
+              Batal
+            </Button>
+            <Button type="submit" variant="primary" isLoading={addTpsLoading}>
+              Simpan
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog
+        isOpen={Boolean(editingTps)}
+        onClose={() => setEditingTps(null)}
+        title="Ubah Data TPS"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!editingTps) return;
+            setTpsError(null);
+            setEditTpsLoading(true);
+            const res = await ubahTpsAction(editingTps.id, {
+              nama: editTpsNama,
+              alamat: editTpsAlamat,
+              is_active: editTpsAktif,
+              is_container: editTpsContainer,
+            });
+            setEditTpsLoading(false);
+            if (!res.success) {
+              setTpsError(res.error || 'Gagal mengubah TPS.');
+            } else {
+              setFlashMessage(res.message || 'TPS berhasil diubah.');
+              setEditingTps(null);
+              router.refresh();
+            }
+          }}
+          className="p-5 sm:p-6 space-y-4"
+        >
+          {tpsError && <Alert type="error" title="Gagal">{tpsError}</Alert>}
+          <Input
+            label="Nama TPS / Lokasi"
+            value={editTpsNama}
+            onChange={(e) => setEditTpsNama(e.target.value)}
+            placeholder="Contoh: Pasar Baru Kuningan"
+            maxLength={250}
+            required
+          />
+          <Input
+            label="Alamat"
+            value={editTpsAlamat}
+            onChange={(e) => setEditTpsAlamat(e.target.value)}
+            placeholder="Contoh: Jl. Siliwangi dekat terminal"
+          />
+          <fieldset>
+            <legend className="text-sm font-semibold text-gray-800">Jenis TPS (opsional)</legend>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                name="is_container"
+                checked={editTpsContainer}
+                onChange={(e) => setEditTpsContainer(e.target.checked)}
+                disabled={editTpsLoading}
+                className="h-5 w-5 accent-primary focus-visible:outline-2 focus-visible:outline-primary"
+              />
+              Container
+            </label>
+          </fieldset>
+          <Select
+            id="edit-tps-aktif"
+            label="Status TPS"
+            value={editTpsAktif ? 'aktif' : 'nonaktif'}
+            onChange={(e) => setEditTpsAktif(e.target.value === 'aktif')}
+            disabled={editTpsLoading}
+          >
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Nonaktif</option>
+          </Select>
+          <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+            <Button type="button" variant="outline" onClick={() => setEditingTps(null)}>
+              Batal
+            </Button>
+            <Button type="submit" variant="primary" isLoading={editTpsLoading}>
+              Simpan Perubahan
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog
+        isOpen={Boolean(deletingTps)}
+        onClose={() => setDeletingTps(null)}
+        title="Hapus Data TPS"
+      >
+        <div className="p-5 sm:p-6 space-y-4">
+          {tpsError && <Alert type="error" title="Gagal">{tpsError}</Alert>}
+          <p className="text-sm text-gray-700">
+            Hapus TPS <strong>{deletingTps?.nama}</strong>?
+            Jika TPS sudah terhubung dengan riwayat aduan, statusnya akan dinonaktifkan.
+          </p>
+          <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+            <Button type="button" variant="outline" onClick={() => setDeletingTps(null)}>
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              isLoading={deleteTpsLoading}
+              onClick={async () => {
+                if (!deletingTps) return;
+                setDeleteTpsLoading(true);
+                const res = await hapusTpsAction(deletingTps.id);
+                setDeleteTpsLoading(false);
+                if (!res.success) {
+                  setTpsError(res.error || 'Gagal menghapus TPS.');
+                } else {
+                  setFlashMessage(res.message || 'TPS berhasil dihapus.');
+                  setDeletingTps(null);
+                  router.refresh();
+                }
+              }}
+            >
+              Hapus
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* MODAL SOPIR: TAMBAH, UBAH, HAPUS */}
+      {/* ========================================================================= */}
+      <Dialog
+        isOpen={isSopirModalOpen}
+        onClose={() => setIsSopirModalOpen(false)}
+        title={editingSopir ? 'Ubah Data Sopir' : 'Tambah Data Sopir'}
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSopirError(null);
+            const selectedArm = initialArmada.find((a) => a.id === sopirArmadaId);
+            const isDumpTruck = selectedArm
+              ? !selectedArm.jenis.toLowerCase().includes('arm')
+              : false;
+            const pendingPersonil = sopirPersonilInput.trim();
+            const finalPersonil = isDumpTruck
+              ? [
+                  ...sopirPersonilList,
+                  ...(pendingPersonil &&
+                  !sopirPersonilList.some((p) => p.toLowerCase() === pendingPersonil.toLowerCase())
+                    ? [pendingPersonil]
+                    : []),
+                ]
+              : [];
+
+            setSopirLoading(true);
+            try {
+              const payload = {
+                nama: sopirNama,
+                profile_id: sopirProfileId || null,
+                armada_id: sopirArmadaId || null,
+                no_hp: sopirNoHp || null,
+                personil: finalPersonil,
+                is_active: sopirActive,
+              };
+              const res = editingSopir
+                ? await ubahSopirAction(editingSopir.id, payload)
+                : await tambahSopirAction(payload);
+              if (!res.success) {
+                setSopirError(res.error || 'Gagal menyimpan data sopir.');
+              } else {
+                setFlashMessage(res.message || 'Data sopir berhasil disimpan.');
+                setIsSopirModalOpen(false);
+                router.refresh();
+              }
+            } finally {
+              setSopirLoading(false);
+            }
+          }}
+          className="p-5 sm:p-6 space-y-4"
+        >
+          {sopirError && <Alert type="error" title="Gagal">{sopirError}</Alert>}
+
+          <div className="space-y-1.5">
+          <label htmlFor="sopir-akun-login" className="block text-sm font-semibold text-gray-800">
+            Akun Login Sopir
+          </label>
+          <SearchableSelect
+            id="sopir-akun-login"
+            ariaLabel="Akun Login Sopir"
+            value={sopirProfileId}
+            onChange={(profileId) => {
+              setSopirProfileId(profileId);
+              const akun = initialUsers.find((u) => u.id === profileId);
+              if (akun && !sopirNama.trim()) setSopirNama(akun.nama_lengkap);
+            }}
+            disabled={sopirLoading}
+            options={[{ value: '', label: 'Belum dihubungkan ke akun' }, ...initialUsers.filter((u) => u.role === 'sopir').map((u) => ({
+              value: u.id,
+              label: `${u.nama_lengkap} (@${u.username})${u.is_active ? '' : ' — Nonaktif'}`,
+              disabled: initialSopir.some((s) => s.profile_id === u.id && s.id !== editingSopir?.id),
+            }))]}
+            placeholder="Belum dihubungkan ke akun"
+            searchPlaceholder="Cari nama atau username sopir..."
+            emptyText="Akun sopir tidak ditemukan."
+          />
+          <p className="text-xs text-gray-500">
+            Pilih akun agar sopir dapat melihat jadwalnya setelah login. Buat akun melalui tab Pengguna jika belum ada.
+          </p>
+          </div>
+
+          <Input
+            label="Nama Sopir"
+            value={sopirNama}
+            onChange={(e) => setSopirNama(e.target.value)}
+            placeholder="Contoh: AHMAD NURYANTO"
+            required
+          />
+
+          <div className="space-y-1.5">
+            <label htmlFor="sopir-armada" className="block text-xs font-semibold text-gray-700">
+              Armada yang Dipakai
+            </label>
+            <SearchableSelect
+              id="sopir-armada"
+              ariaLabel="Armada yang Dipakai"
+              value={sopirArmadaId}
+              onChange={(nextId) => {
+                setSopirArmadaId(nextId);
+                const arm = initialArmada.find((a) => a.id === nextId);
+                if (!arm || arm.jenis.toLowerCase().includes('arm')) {
+                  setSopirPersonilList([]);
+                  setSopirPersonilInput('');
+                }
+              }}
+              options={[{ value: '', label: '-- Belum Ada Armada --' }, ...initialArmada
+                .filter((a) => a.is_active || a.id === sopirArmadaId)
+                .map((a) => ({
+                  value: a.id,
+                  label: `${a.plat_nomor} — ${a.jenis}${a.is_active ? '' : ' (Nonaktif)'}`,
+                }))]}
+              placeholder="-- Belum Ada Armada --"
+              searchPlaceholder="Cari plat nomor atau jenis armada..."
+              emptyText="Armada tidak ditemukan."
+              disabled={sopirLoading}
+            />
+          </div>
+
+          <Input
+            label="Nomor HP"
+            type="tel"
+            value={sopirNoHp}
+            onChange={(e) => setSopirNoHp(e.target.value)}
+            placeholder="Contoh: 081234567890"
+          />
+
+          {(() => {
+            const selectedArm = initialArmada.find((a) => a.id === sopirArmadaId);
+            const isDumpTruck = selectedArm
+              ? !selectedArm.jenis.toLowerCase().includes('arm')
+              : false;
+            if (!isDumpTruck) return null;
+
+            const addPersonil = () => {
+              const val = sopirPersonilInput.trim();
+              if (!val) return;
+              if (!sopirPersonilList.some((p) => p.toLowerCase() === val.toLowerCase())) {
+                setSopirPersonilList((prev) => [...prev, val]);
+              }
+              setSopirPersonilInput('');
+            };
+
+            return (
+              <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
+                <label className="block text-xs font-semibold text-gray-800">
+                  Personil / Kru (Khusus Dump Truck)
+                </label>
+                <div className="flex gap-2">
+                  <Input
+                    value={sopirPersonilInput}
+                    onChange={(e) => setSopirPersonilInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addPersonil();
+                      }
+                    }}
+                    placeholder="Masukkan nama personil..."
+                    className="text-sm"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={addPersonil}
+                    className="shrink-0"
+                  >
+                    + Tambah
+                  </Button>
+                </div>
+                {sopirPersonilList.length > 0 && (
+                  <ul className="flex flex-wrap gap-1.5 pt-1">
+                    {sopirPersonilList.map((p, idx) => (
+                      <li
+                        key={`${p}-${idx}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-xs font-medium text-gray-800"
+                      >
+                        <span>{p}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSopirPersonilList((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="text-gray-400 hover:text-danger cursor-pointer font-bold"
+                          aria-label={`Hapus personil ${p}`}
+                        >
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })()}
+
+          {editingSopir && (
+            <Select
+              id="edit-sopir-aktif"
+              label="Status Sopir"
+              value={sopirActive ? 'aktif' : 'nonaktif'}
+              onChange={(e) => setSopirActive(e.target.value === 'aktif')}
+              disabled={sopirLoading}
+            >
+              <option value="aktif">Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
+            </Select>
+          )}
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+            <Button type="button" variant="outline" onClick={() => setIsSopirModalOpen(false)}>
+              Batal
+            </Button>
+            <Button type="submit" variant="primary" isLoading={sopirLoading}>
+              Simpan
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog
+        isOpen={Boolean(deletingSopir)}
+        onClose={() => setDeletingSopir(null)}
+        title="Hapus Data Sopir"
+      >
+        <div className="p-5 sm:p-6 space-y-4">
+          {sopirError && <Alert type="error" title="Gagal">{sopirError}</Alert>}
+          <p className="text-sm text-gray-700">
+            Hapus data sopir <strong>{deletingSopir?.nama}</strong>?
+          </p>
+          <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+            <Button type="button" variant="outline" onClick={() => setDeletingSopir(null)}>
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              isLoading={sopirLoading}
+              onClick={async () => {
+                if (!deletingSopir) return;
+                setSopirLoading(true);
+                const res = await hapusSopirAction(deletingSopir.id);
+                setSopirLoading(false);
+                if (!res.success) {
+                  setSopirError(res.error || 'Gagal menghapus sopir.');
+                } else {
+                  setFlashMessage(res.message || 'Sopir berhasil dihapus.');
+                  setDeletingSopir(null);
                   router.refresh();
                 }
               }}

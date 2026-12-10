@@ -13,7 +13,6 @@ import {
   ubahTpsAction,
   hapusTpsAction,
 } from '@/app/admin/actions';
-import { KECAMATAN_OPTIONS } from '@/lib/wilayah/kecamatan';
 
 export interface TpsItem {
   id: string;
@@ -23,6 +22,7 @@ export interface TpsItem {
   lat: number | null;
   lng: number | null;
   is_active: boolean;
+  is_container: boolean;
   created_at: string;
 }
 
@@ -33,45 +33,44 @@ interface Props {
 export function KelolaTpsClient({ initialTps }: Props) {
   const [items] = useState<TpsItem[]>(initialTps);
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<'asc' | 'desc'>('asc');
   const [flash, setFlash] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Tambah
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [addNama, setAddNama] = useState('');
-  const [addKecamatan, setAddKecamatan] = useState('');
   const [addAlamat, setAddAlamat] = useState('');
+  const [addContainer, setAddContainer] = useState(false);
+  const [addAktif, setAddAktif] = useState(true);
   const [addLoading, setAddLoading] = useState(false);
 
   // Ubah
   const [editing, setEditing] = useState<TpsItem | null>(null);
   const [editNama, setEditNama] = useState('');
-  const [editKecamatan, setEditKecamatan] = useState('');
   const [editAlamat, setEditAlamat] = useState('');
   const [editAktif, setEditAktif] = useState(true);
+  const [editContainer, setEditContainer] = useState(false);
   const [editLoading, setEditLoading] = useState(false);
 
   // Nonaktifkan
   const [deleting, setDeleting] = useState<TpsItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const filteredItems = search.trim()
-    ? items.filter((t) => {
-        const q = search.trim().toLowerCase();
-        return (
-          t.nama.toLowerCase().includes(q) ||
-          t.kecamatan.toLowerCase().includes(q) ||
-          (t.alamat || '').toLowerCase().includes(q)
-        );
-      })
-    : items;
+  const filteredItems = items.filter((t) => {
+    const q = search.trim().toLowerCase();
+    return (
+      t.nama.toLowerCase().includes(q) ||
+      (t.alamat || '').toLowerCase().includes(q)
+    );
+  }).sort((a, b) => a.nama.trim().localeCompare(b.nama.trim(), 'id', { numeric: true, sensitivity: 'base' }) * (sort === 'asc' ? 1 : -1));
 
   const openEditModal = (t: TpsItem) => {
     setEditing(t);
     setEditNama(t.nama);
-    setEditKecamatan(t.kecamatan);
     setEditAlamat(t.alamat || '');
     setEditAktif(t.is_active);
+    setEditContainer(t.is_container);
     setError(null);
   };
 
@@ -82,13 +81,26 @@ export function KelolaTpsClient({ initialTps }: Props) {
       className: 'w-14 text-center',
       render: (_, index) => <span className="text-sm text-gray-600">{(index ?? 0) + 1}</span>,
     },
-    { key: 'nama', header: 'Nama TPS' },
-    { key: 'kecamatan', header: 'Kecamatan' },
+    {
+      key: 'nama',
+      header: (
+        <button
+          type="button"
+          onClick={() => setSort((current) => current === 'asc' ? 'desc' : 'asc')}
+          aria-label={`Urutkan nama TPS ${sort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
+          className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          Nama TPS <span aria-hidden="true">{sort === 'asc' ? '↑' : '↓'}</span>
+        </button>
+      ),
+      sortDirection: sort === 'asc' ? 'ascending' : 'descending',
+    },
+    { key: 'is_container', header: 'Jenis TPS', render: (t) => t.is_container ? 'Container' : '—' },
     {
       key: 'alamat',
-      header: 'Alamat / Patokan',
+      header: 'Alamat',
       render: (t) => t.alamat || '-',
-      isSecondary: true,
+      className: 'max-w-xs break-words',
     },
     {
       key: 'is_active',
@@ -136,8 +148,8 @@ export function KelolaTpsClient({ initialTps }: Props) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold text-gray-900">{t.nama}</p>
-          <p className="text-sm text-gray-600">{t.kecamatan}</p>
           {t.alamat && <p className="text-xs text-gray-500">{t.alamat}</p>}
+          <p className="text-xs text-gray-600">Jenis TPS: {t.is_container ? 'Container' : '—'}</p>
         </div>
         <span
           className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -174,9 +186,9 @@ export function KelolaTpsClient({ initialTps }: Props) {
     setError(null);
     const res = await tambahTpsAction({
       nama: addNama,
-      kecamatan: addKecamatan,
       alamat: addAlamat || null,
-      is_active: true,
+      is_active: addAktif,
+      is_container: addContainer,
     });
     setAddLoading(false);
     if (!res.success) {
@@ -187,8 +199,9 @@ export function KelolaTpsClient({ initialTps }: Props) {
     setFlash(res.message || 'TPS berhasil ditambahkan.');
     setIsAddOpen(false);
     setAddNama('');
-    setAddKecamatan('');
     setAddAlamat('');
+    setAddContainer(false);
+    setAddAktif(true);
     window.location.reload();
   };
 
@@ -198,9 +211,9 @@ export function KelolaTpsClient({ initialTps }: Props) {
     setError(null);
     const res = await ubahTpsAction(editing.id, {
       nama: editNama,
-      kecamatan: editKecamatan,
       alamat: editAlamat || null,
       is_active: editAktif,
+      is_container: editContainer,
     });
     setEditLoading(false);
     if (!res.success) {
@@ -242,15 +255,23 @@ export function KelolaTpsClient({ initialTps }: Props) {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama TPS / kecamatan..."
+            placeholder="Cari nama TPS atau alamat..."
             className="w-full sm:w-64 min-h-[40px] px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
           />
-          <Button onClick={() => { setIsAddOpen(true); setError(null); }} className="shrink-0">
+          <Button onClick={() => { setIsAddOpen(true); setAddContainer(false); setAddAktif(true); setError(null); }} className="shrink-0">
             + Tambah TPS
           </Button>
         </div>
       </div>
 
+      <button
+        type="button"
+        onClick={() => setSort((current) => current === 'asc' ? 'desc' : 'asc')}
+        aria-label={`Urutkan nama TPS ${sort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
+        className="min-h-[44px] text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary md:hidden"
+      >
+        Nama TPS: {sort === 'asc' ? 'A–Z ↑' : 'Z–A ↓'}
+      </button>
       <TableCard
         data={filteredItems}
         columns={columns}
@@ -266,26 +287,30 @@ export function KelolaTpsClient({ initialTps }: Props) {
             label="Nama TPS"
             value={addNama}
             onChange={(e) => setAddNama(e.target.value)}
+            maxLength={250}
             required
           />
-          <Select
-            label="Kecamatan"
-            value={addKecamatan}
-            onChange={(e) => setAddKecamatan(e.target.value)}
-            required
-          >
-            <option value="">Pilih kecamatan</option>
-            {KECAMATAN_OPTIONS.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </Select>
           <Input
-            label="Alamat / Patokan"
+            label="Alamat"
             value={addAlamat}
             onChange={(e) => setAddAlamat(e.target.value)}
           />
+          <fieldset>
+            <legend className="text-sm font-semibold text-gray-800">Jenis TPS (opsional)</legend>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={addContainer} onChange={(e) => setAddContainer(e.target.checked)} disabled={addLoading} className="h-5 w-5 accent-primary focus-visible:outline-2 focus-visible:outline-primary" />
+              Container
+            </label>
+          </fieldset>
+          <Select
+            label="Status TPS"
+            value={addAktif ? 'aktif' : 'nonaktif'}
+            onChange={(e) => setAddAktif(e.target.value === 'aktif')}
+            disabled={addLoading}
+          >
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Nonaktif</option>
+          </Select>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setIsAddOpen(false)}>
               Batal
@@ -304,28 +329,23 @@ export function KelolaTpsClient({ initialTps }: Props) {
             label="Nama TPS"
             value={editNama}
             onChange={(e) => setEditNama(e.target.value)}
+            maxLength={250}
             required
           />
-          <Select
-            label="Kecamatan"
-            value={editKecamatan}
-            onChange={(e) => setEditKecamatan(e.target.value)}
-            required
-          >
-            <option value="">Pilih kecamatan</option>
-            {KECAMATAN_OPTIONS.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </Select>
           <Input
-            label="Alamat / Patokan"
+            label="Alamat"
             value={editAlamat}
             onChange={(e) => setEditAlamat(e.target.value)}
           />
+          <fieldset>
+            <legend className="text-sm font-semibold text-gray-800">Jenis TPS (opsional)</legend>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={editContainer} onChange={(e) => setEditContainer(e.target.checked)} disabled={editLoading} className="h-5 w-5 accent-primary focus-visible:outline-2 focus-visible:outline-primary" />
+              Container
+            </label>
+          </fieldset>
           <Select
-            label="Status"
+            label="Status TPS"
             value={editAktif ? 'aktif' : 'nonaktif'}
             onChange={(e) => setEditAktif(e.target.value === 'aktif')}
           >

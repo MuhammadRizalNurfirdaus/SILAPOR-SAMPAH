@@ -2,10 +2,11 @@ import React from "react";
 
 export interface Column<T> {
   key: string;
-  header: string;
+  header: React.ReactNode;
   render?: (item: T, index?: number) => React.ReactNode;
   isSecondary?: boolean; // Disembunyikan pada tablet 768-1023px
   className?: string;
+  sortDirection?: 'ascending' | 'descending';
 }
 
 export interface TableCardProps<T> {
@@ -52,6 +53,7 @@ export function TableCard<T>({
                   <th
                     key={col.key}
                     scope="col"
+                    aria-sort={col.sortDirection}
                     className={`px-4 py-3.5 ${
                       col.isSecondary ? "hidden lg:table-cell" : ""
                     } ${col.className || ""}`}
