@@ -17,7 +17,9 @@ interface PageProps {
     tanggal?: string | string[];
     armadaId?: string;
     sopirId?: string;
+    tps?: string;
     status?: string;
+    urutan?: string;
   }>;
 }
 
@@ -26,12 +28,14 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
   const tanggal = resolveTanggalFilter(params.tanggal);
   const armadaId = params.armadaId || '';
   const sopirId = params.sopirId || '';
+  const tpsNama = params.tps || '';
   const status = params.status || '';
+  const urutan = params.urutan === 'terlama' ? 'terlama' : 'terbaru';
 
   const supabase = await createClient();
 
-  // 1. Fetch data armada & sopir untuk filter
-  const [armadaRes, sopirRes] = await Promise.all([
+  // 1. Fetch data armada, sopir & TPS untuk filter
+  const [armadaRes, sopirRes, tpsRes] = await Promise.all([
     supabase
       .from('armada')
       .select('id, plat_nomor, jenis')
@@ -43,10 +47,16 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
       .eq('role', 'sopir')
       .eq('is_active', true)
       .order('nama_lengkap'),
+    supabase
+      .from('tps')
+      .select('id, nama, kecamatan')
+      .eq('is_active', true)
+      .order('nama'),
   ]);
 
   const armadaList = armadaRes.data || [];
   const sopirList = sopirRes.data || [];
+  const tpsList = tpsRes.data || [];
 
   // 2. Query bukti pengangkutan
   let query = supabase
@@ -77,7 +87,7 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
         nama_lengkap
       )
     `)
-    .order('created_at', { ascending: false })
+    .order('created_at', { ascending: urutan === 'terlama' })
     .limit(60);
 
   if (armadaId) {
@@ -86,6 +96,10 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
 
   if (sopirId) {
     query = query.eq('sopir_id', sopirId);
+  }
+
+  if (tpsNama) {
+    query = query.ilike('lokasi_nama', tpsNama);
   }
 
   if (tanggal) {
@@ -177,7 +191,8 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
         items={items}
         armadaList={armadaList}
         sopirList={sopirList}
-        initialFilters={{ tanggal, armadaId, sopirId, status }}
+        tpsList={tpsList}
+        initialFilters={{ tanggal, armadaId, sopirId, tps: tpsNama, status, urutan }}
       />
     </div>
   );

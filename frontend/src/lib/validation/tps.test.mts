@@ -12,10 +12,19 @@ test('TPS: tambah dan ubah menerima nama dan alamat tanpa kecamatan', () => {
   });
 });
 
-test('TPS: nama kosong dan alamat terlalu panjang tetap ditolak', () => {
+test('TPS: nama hingga 250 karakter diterima setelah spasi luar dibuang', () => {
+  for (const panjang of [101, 250]) {
+    const nama = 'A'.repeat(panjang);
+    assert.equal(tpsSchema.parse({ nama: `  ${nama}  ` }).nama, nama);
+  }
+});
+
+test('TPS: nama kosong, nama di atas 250 karakter, dan alamat terlalu panjang ditolak', () => {
   assert.equal(tpsSchema.safeParse({ nama: ' ' }).success, false);
   assert.equal(tpsSchema.safeParse({ nama: 'A' }).success, false);
-  assert.equal(tpsSchema.safeParse({ nama: 'A'.repeat(101) }).success, false);
+  const panjangBerlebih = tpsSchema.safeParse({ nama: 'A'.repeat(251) });
+  assert.equal(panjangBerlebih.success, false);
+  assert.equal(panjangBerlebih.error?.issues[0]?.message, 'Nama TPS maksimal 250 karakter');
   assert.equal(tpsSchema.safeParse({ nama: 'TPS A', alamat: 'A'.repeat(301) }).success, false);
 });
 

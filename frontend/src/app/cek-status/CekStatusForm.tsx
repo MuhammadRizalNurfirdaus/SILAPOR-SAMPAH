@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -13,6 +14,7 @@ export interface ResponItem {
   status: string;
   catatan: string;
   waktu: string;
+  foto_url?: string | null;
 }
 
 export interface PublicTpsOption {
@@ -208,17 +210,36 @@ export function CekStatusForm({
                     {aduan.respon.map((item, idx) => (
                       <div
                         key={idx}
-                        className="rounded-lg border border-gray-200 bg-gray-50/70 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        className="rounded-lg border border-gray-200 bg-gray-50/70 px-3.5 py-2.5 space-y-2"
                       >
-                        <div className="space-y-0.5">
-                          <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-primary-dark">
-                            {item.status}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="space-y-0.5">
+                            <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-primary-dark">
+                              {item.status}
+                            </span>
+                            <p className="text-xs sm:text-sm text-gray-800">{item.catatan}</p>
+                          </div>
+                          <span className="text-[11px] text-gray-500 shrink-0">
+                            {formatWIB(item.waktu)}
                           </span>
-                          <p className="text-xs sm:text-sm text-gray-800">{item.catatan}</p>
                         </div>
-                        <span className="text-[11px] text-gray-500 shrink-0">
-                          {formatWIB(item.waktu)}
-                        </span>
+                        {item.foto_url && (
+                          <a
+                            href={item.foto_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block relative aspect-video w-full max-w-xs rounded-md overflow-hidden border border-emerald-200"
+                          >
+                            <Image
+                              src={item.foto_url}
+                              alt="Bukti foto penanganan aduan"
+                              fill
+                              unoptimized
+                              className="object-cover"
+                              sizes="320px"
+                            />
+                          </a>
+                        )}
                       </div>
                     ))}
                   </div>

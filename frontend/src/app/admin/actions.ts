@@ -62,6 +62,7 @@ const penggunaSchema = z.object({
 });
 
 const ubahPenggunaSchema = z.object({
+  username: penggunaSchema.shape.username.optional(),
   nama_lengkap: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter').max(100),
   role: z.enum(['sopir', 'kabid', 'admin']),
   is_active: z.boolean(),
@@ -440,7 +441,7 @@ export async function ubahPenggunaAction(id: string, input: unknown) {
 
     const { data: target, error: targetError } = await supabaseAdmin
       .from('profiles')
-      .select('id, is_active')
+      .select('id, username, is_active')
       .eq('id', validId)
       .maybeSingle();
 
@@ -459,21 +460,50 @@ export async function ubahPenggunaAction(id: string, input: unknown) {
       }
     }
 
-    if (v.password) {
-      const { error: passErr } = await supabaseAdmin.auth.admin.updateUserById(validId, {
-        password: v.password,
+    const username = v.username ?? target.username;
+    const usernameChanged = username !== target.username;
+    if (usernameChanged) {
+      const { data: duplicate, error: lookupError } = await supabaseAdmin
+        .from('profiles')
+        .select('id')
+        .eq('username', username)
+        .neq('id', validId)
+        .maybeSingle();
+      if (lookupError) {
+        return { success: false, error: `Gagal memeriksa username: ${lookupError.message}` };
+      }
+      if (duplicate) {
+        return { success: false, error: `Username "${username}" sudah digunakan oleh akun lain.` };
+      }
+    }
+
+    if (usernameChanged || v.password) {
+      const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(validId, {
+        ...(usernameChanged ? {
+          email: toEmail(username),
+          email_confirm: true,
+          user_metadata: { username },
+        } : {}),
+        ...(v.password ? { password: v.password } : {}),
       });
-      if (passErr) {
-        return { success: false, error: 'Gagal mengganti password: ' + passErr.message };
+      if (authError) {
+        return {
+          success: false,
+          error: authError.code === 'email_exists' || authError.code === 'user_already_exists'
+            ? `Username "${username}" sudah digunakan oleh akun lain.`
+            : 'Gagal memperbarui akun login: ' + authError.message,
+        };
       }
     }
 
     const profileUpdate: {
+      username: string;
       nama_lengkap: string;
       role: 'sopir' | 'kabid' | 'admin';
       is_active: boolean;
       password_plain?: string;
     } = {
+      username,
       nama_lengkap: v.nama_lengkap,
       role: v.role,
       is_active: v.is_active,
@@ -490,10 +520,23 @@ export async function ubahPenggunaAction(id: string, input: unknown) {
       .maybeSingle();
 
     if (profErr || !updated) {
-      const detail = profErr?.message || 'Pengguna tidak ditemukan.';
+      let recoveryMessage = '';
+      if (usernameChanged) {
+        const { error: rollbackError } = await supabaseAdmin.auth.admin.updateUserById(validId, {
+          email: toEmail(target.username),
+          email_confirm: true,
+          user_metadata: { username: target.username },
+        });
+        recoveryMessage = rollbackError
+          ? ` Pemulihan username login gagal; login saat ini memakai @${username}. Hubungi administrator.`
+          : ` Username login tetap @${target.username}.`;
+      }
+      const detail = profErr?.code === '23505'
+        ? `Username "${username}" sudah digunakan oleh akun lain.`
+        : profErr?.message || 'Pengguna tidak ditemukan.';
       return {
         success: false,
-        error: `Gagal memperbarui profil: ${detail}${v.password ? ' Password Auth sudah berhasil diganti.' : ''}`,
+        error: `Gagal memperbarui profil: ${detail}${recoveryMessage}${v.password ? ' Password Auth sudah berhasil diganti.' : ''}`,
       };
     }
 
@@ -512,10 +555,11 @@ export async function ubahPenggunaAction(id: string, input: unknown) {
       aksi: 'pengguna.ubah',
       entitas: 'profiles',
       entitas_id: validId,
-      detail: { role: v.role, is_active: v.is_active },
+      detail: { username_lama: target.username, username, role: v.role, is_active: v.is_active },
     });
 
     revalidatePath('/admin');
+    revalidatePath('/admin/armada');
     revalidatePath('/admin/pengguna');
     return {
       success: true,

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import HeaderDLH from '@/components/layout/HeaderDLH';
 import Navbar from '@/components/layout/Navbar';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { CekStatusForm, PublicAduanItem, PublicTpsOption } from './CekStatusForm';
 
 export const metadata: Metadata = {
@@ -19,7 +20,7 @@ export default async function CekStatusPage() {
     supabaseAdmin
       .from('aduan')
       .select(
-        'id, kode_tiket, status, deskripsi_lokasi, tps_id, created_at, updated_at, tps(id, nama, kecamatan), respon_aduan(status_baru, catatan, created_at, tampil_ke_publik)'
+        'id, kode_tiket, status, deskripsi_lokasi, tps_id, created_at, updated_at, tps(id, nama, kecamatan), respon_aduan(status_baru, catatan, foto_path, created_at, tampil_ke_publik)'
       )
       .order('created_at', { ascending: false }),
     supabaseAdmin
@@ -36,30 +37,45 @@ export default async function CekStatusPage() {
     console.error('Gagal memuat daftar TPS:', tpsRes.error.message);
   }
 
-  const aduanList: PublicAduanItem[] = (aduanRes.data || []).map((row) => {
-    const tpsObj = Array.isArray(row.tps) ? row.tps[0] ?? null : row.tps;
-    const responArr = Array.isArray(row.respon_aduan) ? row.respon_aduan : [];
-    const publicRespon = responArr
-      .filter((r) => r.tampil_ke_publik)
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-      .map((r) => ({
-        status: r.status_baru,
-        catatan: r.catatan,
-        waktu: r.created_at,
-      }));
+  const aduanList: PublicAduanItem[] = await Promise.all(
+    (aduanRes.data || []).map(async (row) => {
+      const tpsObj = Array.isArray(row.tps) ? row.tps[0] ?? null : row.tps;
+      const responArr = Array.isArray(row.respon_aduan) ? row.respon_aduan : [];
+      const publicRespon = await Promise.all(
+        responArr
+          .filter((r) => r.tampil_ke_publik)
+          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+          .map(async (r) => {
+            let fotoUrl: string | null = null;
+            if (r.foto_path) {
+              try {
+                fotoUrl = await createSignedObjectUrl('bukti-pengangkutan', r.foto_path, 300);
+              } catch {
+                fotoUrl = null;
+              }
+            }
+            return {
+              status: r.status_baru,
+              catatan: r.catatan,
+              waktu: r.created_at,
+              foto_url: fotoUrl,
+            };
+          })
+      );
 
-    return {
-      id: row.id,
-      kode_tiket: row.kode_tiket,
-      status: row.status,
-      deskripsi_lokasi: row.deskripsi_lokasi,
-      tps_id: row.tps_id,
-      tps: tpsObj ? { id: tpsObj.id, nama: tpsObj.nama, kecamatan: tpsObj.kecamatan } : null,
-      created_at: row.created_at,
-      updated_at: row.updated_at,
-      respon: publicRespon,
-    };
-  });
+      return {
+        id: row.id,
+        kode_tiket: row.kode_tiket,
+        status: row.status,
+        deskripsi_lokasi: row.deskripsi_lokasi,
+        tps_id: row.tps_id,
+        tps: tpsObj ? { id: tpsObj.id, nama: tpsObj.nama, kecamatan: tpsObj.kecamatan } : null,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        respon: publicRespon,
+      };
+    })
+  );
 
   const tpsOptions = (tpsRes.data || []) as PublicTpsOption[];
 

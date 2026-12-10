@@ -152,7 +152,7 @@ export function KelolaDataClient({
   // ==========================================
   const [armadaSearch, setArmadaSearch] = useState('');
   const [armadaFilterJenis, setArmadaFilterJenis] = useState('');
-  const [armadaSort, setArmadaSort] = useState<UrutanPlat>('default');
+  const [armadaSort, setArmadaSort] = useState<UrutanPlat>('desc');
   // Dialog Tambah Armada (Layar 17 / 17b)
   const [isAddArmadaOpen, setIsAddArmadaOpen] = useState(false);
   const [addPlat, setAddPlat] = useState('');
@@ -179,6 +179,7 @@ export function KelolaDataClient({
   // ==========================================
   const [userSearch, setUserSearch] = useState('');
   const [userFilterRole, setUserFilterRole] = useState('');
+  const [userSort, setUserSort] = useState<'asc' | 'desc'>('asc');
   // Dialog Tambah Pengguna (Layar 21 / 21b)
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [addNama, setAddNama] = useState('');
@@ -191,6 +192,7 @@ export function KelolaDataClient({
   // Dialog Ubah Pengguna (Layar 22)
   const [editingUser, setEditingUser] = useState<ProfileItem | null>(null);
   const [editNama, setEditNama] = useState('');
+  const [editUsername, setEditUsername] = useState('');
   const [editUserRole, setEditUserRole] = useState<'sopir' | 'kabid' | 'admin'>('sopir');
   const [editUserActive, setEditUserActive] = useState(true);
   const [editUserPassword, setEditUserPassword] = useState('');
@@ -237,10 +239,12 @@ export function KelolaDataClient({
   // STATE TPS
   // ==========================================
   const [tpsSearch, setTpsSearch] = useState('');
+  const [tpsSort, setTpsSort] = useState<'asc' | 'desc'>('asc');
   const [isAddTpsOpen, setIsAddTpsOpen] = useState(false);
   const [addTpsNama, setAddTpsNama] = useState('');
   const [addTpsAlamat, setAddTpsAlamat] = useState('');
   const [addTpsContainer, setAddTpsContainer] = useState(false);
+  const [addTpsActive, setAddTpsActive] = useState(true);
   const [addTpsLoading, setAddTpsLoading] = useState(false);
   const [tpsError, setTpsError] = useState<string | null>(null);
   const [editingTps, setEditingTps] = useState<TpsItem | null>(null);
@@ -380,6 +384,7 @@ export function KelolaDataClient({
   const openEditUser = (user: ProfileItem) => {
     setEditingUser(user);
     setEditNama(user.nama_lengkap);
+    setEditUsername(user.username);
     setEditUserRole(user.role);
     setEditUserActive(user.is_active);
     setEditUserPassword('');
@@ -426,7 +431,7 @@ export function KelolaDataClient({
     if (!editingUser) return;
     setEditUserError(null);
 
-    if (!editNama.trim()) {
+    if (!editNama.trim() || !editUsername.trim()) {
       setEditUserError('Data belum lengkap');
       return;
     }
@@ -434,6 +439,7 @@ export function KelolaDataClient({
     setEditUserLoading(true);
     try {
       const res = await ubahPenggunaAction(editingUser.id, {
+        username: editUsername.trim().toLowerCase(),
         nama_lengkap: editNama.trim(),
         role: editUserRole,
         is_active: editUserActive,
@@ -498,7 +504,25 @@ export function KelolaDataClient({
     },
     {
       key: 'plat_nomor',
-      header: 'No. Plat',
+      header: (
+        <button
+          type="button"
+          onClick={() => setArmadaSort((current) => current === 'desc' ? 'asc' : 'desc')}
+          aria-label={`Urutkan nomor plat ${armadaSort === 'desc' ? 'kecil ke besar' : 'besar ke kecil'}`}
+          className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          No. Plat
+          {armadaSort !== 'default' && (
+            <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+              <path
+                d={armadaSort === 'asc' ? 'm5 11 5-5 5 5M10 6v10' : 'm5 9 5 5 5-5M10 14V4'}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
+        </button>
+      ),
       sortDirection: armadaSort === 'default' ? undefined : armadaSort === 'asc' ? 'ascending' : 'descending',
       render: (item) => (
         <span className="font-mono font-bold text-sm text-gray-900">
@@ -588,7 +612,24 @@ export function KelolaDataClient({
     },
     {
       key: 'nama_lengkap',
-      header: 'Nama Lengkap',
+      header: (
+        <button
+          type="button"
+          onClick={() => setUserSort((current) => current === 'asc' ? 'desc' : 'asc')}
+          aria-label={`Urutkan nama lengkap ${userSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
+          className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          Nama Lengkap
+          <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+            <path
+              d={userSort === 'asc' ? 'm5 11 5-5 5 5M10 6v10' : 'm5 9 5 5 5-5M10 14V4'}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      ),
+      sortDirection: userSort === 'asc' ? 'ascending' : 'descending',
       render: (user) => (
         <span className="font-semibold text-sm text-gray-900">
           {user.nama_lengkap}
@@ -735,6 +776,7 @@ export function KelolaDataClient({
             onClick={() => {
               setIsAddTpsOpen(true);
               setAddTpsContainer(false);
+              setAddTpsActive(true);
               setTpsError(null);
             }}
             className="font-semibold shadow-xs min-h-[42px]"
@@ -956,7 +998,7 @@ export function KelolaDataClient({
             t.nama.toLowerCase().includes(q) ||
             (t.alamat || '').toLowerCase().includes(q)
           );
-        });
+        }).sort((a, b) => a.nama.trim().localeCompare(b.nama.trim(), 'id', { numeric: true, sensitivity: 'base' }) * (tpsSort === 'asc' ? 1 : -1));
 
         const tpsColumns: Column<TpsItem>[] = [
           {
@@ -965,7 +1007,20 @@ export function KelolaDataClient({
             className: 'w-14 text-center',
             render: (_, index) => <span className="text-sm text-gray-600">{(index ?? 0) + 1}</span>,
           },
-          { key: 'nama', header: 'Nama TPS' },
+          {
+            key: 'nama',
+            header: (
+              <button
+                type="button"
+                onClick={() => setTpsSort((current) => current === 'asc' ? 'desc' : 'asc')}
+                aria-label={`Urutkan nama TPS ${tpsSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
+                className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                Nama TPS <span aria-hidden="true">{tpsSort === 'asc' ? '↑' : '↓'}</span>
+              </button>
+            ),
+            sortDirection: tpsSort === 'asc' ? 'ascending' : 'descending',
+          },
           {
             key: 'is_container',
             header: 'Jenis TPS',
@@ -973,9 +1028,9 @@ export function KelolaDataClient({
           },
           {
             key: 'alamat',
-            header: 'Alamat / Patokan',
+            header: 'Alamat',
             render: (t) => t.alamat || '-',
-            isSecondary: true,
+            className: 'max-w-xs break-words',
           },
           {
             key: 'is_active',
@@ -1039,6 +1094,14 @@ export function KelolaDataClient({
                 />
               </div>
 
+              <button
+                type="button"
+                onClick={() => setTpsSort((current) => current === 'asc' ? 'desc' : 'asc')}
+                aria-label={`Urutkan nama TPS ${tpsSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
+                className="min-h-[44px] text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary md:hidden"
+              >
+                Nama TPS: {tpsSort === 'asc' ? 'A–Z ↑' : 'Z–A ↓'}
+              </button>
               <TableCard
                 data={filteredTps}
                 columns={tpsColumns}
@@ -1104,7 +1167,7 @@ export function KelolaDataClient({
             u.nama_lengkap.toLowerCase().includes(q) ||
             u.username.toLowerCase().includes(q)
           );
-        });
+        }).sort((a, b) => a.nama_lengkap.trim().localeCompare(b.nama_lengkap.trim(), 'id', { numeric: true, sensitivity: 'base' }) * (userSort === 'asc' ? 1 : -1));
 
         return (
         <div className="space-y-4">
@@ -1136,6 +1199,14 @@ export function KelolaDataClient({
               </div>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setUserSort((current) => current === 'asc' ? 'desc' : 'asc')}
+              aria-label={`Urutkan nama lengkap ${userSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
+              className="min-h-[44px] text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary md:hidden"
+            >
+              Nama Lengkap: {userSort === 'asc' ? 'A–Z' : 'Z–A'}
+            </button>
             <TableCard
             data={filteredUsers}
             columns={penggunaColumns}
@@ -1551,17 +1622,19 @@ export function KelolaDataClient({
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Username
-            </label>
-            <Input
-              type="text"
-              value={editingUser?.username || ''}
-              disabled
-              className="text-sm font-mono bg-gray-100 text-gray-500 cursor-not-allowed"
-            />
-          </div>
+          <Input
+            id="edit-pengguna-username"
+            label="Username"
+            value={editUsername}
+            onChange={(e) => setEditUsername(e.target.value)}
+            disabled={editUserLoading}
+            maxLength={30}
+            autoCapitalize="none"
+            spellCheck={false}
+            className="text-sm font-mono"
+            helperText="3–30 karakter: huruf, angka, titik, underscore, atau minus. Gunakan username baru untuk login setelah disimpan."
+            required
+          />
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1.5">
@@ -2503,7 +2576,7 @@ export function KelolaDataClient({
             const res = await tambahTpsAction({
               nama: addTpsNama,
               alamat: addTpsAlamat,
-              is_active: true,
+              is_active: addTpsActive,
               is_container: addTpsContainer,
             });
             setAddTpsLoading(false);
@@ -2515,6 +2588,7 @@ export function KelolaDataClient({
               setAddTpsNama('');
               setAddTpsAlamat('');
               setAddTpsContainer(false);
+              setAddTpsActive(true);
               router.refresh();
             }
           }}
@@ -2526,10 +2600,11 @@ export function KelolaDataClient({
             value={addTpsNama}
             onChange={(e) => setAddTpsNama(e.target.value)}
             placeholder="Contoh: Pasar Baru Kuningan"
+            maxLength={250}
             required
           />
           <Input
-            label="Alamat / Patokan (Opsional)"
+            label="Alamat"
             value={addTpsAlamat}
             onChange={(e) => setAddTpsAlamat(e.target.value)}
             placeholder="Contoh: Jl. Siliwangi dekat terminal"
@@ -2548,6 +2623,16 @@ export function KelolaDataClient({
               Container
             </label>
           </fieldset>
+          <Select
+            id="add-tps-aktif"
+            label="Status TPS"
+            value={addTpsActive ? 'aktif' : 'nonaktif'}
+            onChange={(e) => setAddTpsActive(e.target.value === 'aktif')}
+            disabled={addTpsLoading}
+          >
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Nonaktif</option>
+          </Select>
           <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
             <Button type="button" variant="outline" onClick={() => setIsAddTpsOpen(false)}>
               Batal
@@ -2592,12 +2677,15 @@ export function KelolaDataClient({
             label="Nama TPS / Lokasi"
             value={editTpsNama}
             onChange={(e) => setEditTpsNama(e.target.value)}
+            placeholder="Contoh: Pasar Baru Kuningan"
+            maxLength={250}
             required
           />
           <Input
-            label="Alamat / Patokan (Opsional)"
+            label="Alamat"
             value={editTpsAlamat}
             onChange={(e) => setEditTpsAlamat(e.target.value)}
+            placeholder="Contoh: Jl. Siliwangi dekat terminal"
           />
           <fieldset>
             <legend className="text-sm font-semibold text-gray-800">Jenis TPS (opsional)</legend>
@@ -2728,26 +2816,33 @@ export function KelolaDataClient({
         >
           {sopirError && <Alert type="error" title="Gagal">{sopirError}</Alert>}
 
-          <Select
+          <div className="space-y-1.5">
+          <label htmlFor="sopir-akun-login" className="block text-sm font-semibold text-gray-800">
+            Akun Login Sopir
+          </label>
+          <SearchableSelect
             id="sopir-akun-login"
-            label="Akun Login Sopir"
+            ariaLabel="Akun Login Sopir"
             value={sopirProfileId}
-            onChange={(e) => {
-              setSopirProfileId(e.target.value);
-              const akun = initialUsers.find((u) => u.id === e.target.value);
+            onChange={(profileId) => {
+              setSopirProfileId(profileId);
+              const akun = initialUsers.find((u) => u.id === profileId);
               if (akun && !sopirNama.trim()) setSopirNama(akun.nama_lengkap);
             }}
             disabled={sopirLoading}
-            helperText="Pilih akun agar sopir dapat melihat jadwalnya setelah login. Buat akun melalui tab Pengguna jika belum ada."
-          >
-            <option value="">Belum dihubungkan ke akun</option>
-            {initialUsers.filter((u) => u.role === 'sopir').map((u) => (
-              <option key={u.id} value={u.id}
-                disabled={initialSopir.some((s) => s.profile_id === u.id && s.id !== editingSopir?.id)}>
-                {u.nama_lengkap} (@{u.username}){u.is_active ? '' : ' — Nonaktif'}
-              </option>
-            ))}
-          </Select>
+            options={[{ value: '', label: 'Belum dihubungkan ke akun' }, ...initialUsers.filter((u) => u.role === 'sopir').map((u) => ({
+              value: u.id,
+              label: `${u.nama_lengkap} (@${u.username})${u.is_active ? '' : ' — Nonaktif'}`,
+              disabled: initialSopir.some((s) => s.profile_id === u.id && s.id !== editingSopir?.id),
+            }))]}
+            placeholder="Belum dihubungkan ke akun"
+            searchPlaceholder="Cari nama atau username sopir..."
+            emptyText="Akun sopir tidak ditemukan."
+          />
+          <p className="text-xs text-gray-500">
+            Pilih akun agar sopir dapat melihat jadwalnya setelah login. Buat akun melalui tab Pengguna jika belum ada.
+          </p>
+          </div>
 
           <Input
             label="Nama Sopir"
@@ -2757,14 +2852,15 @@ export function KelolaDataClient({
             required
           />
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+          <div className="space-y-1.5">
+            <label htmlFor="sopir-armada" className="block text-xs font-semibold text-gray-700">
               Armada yang Dipakai
             </label>
-            <Select
+            <SearchableSelect
+              id="sopir-armada"
+              ariaLabel="Armada yang Dipakai"
               value={sopirArmadaId}
-              onChange={(e) => {
-                const nextId = e.target.value;
+              onChange={(nextId) => {
                 setSopirArmadaId(nextId);
                 const arm = initialArmada.find((a) => a.id === nextId);
                 if (!arm || arm.jenis.toLowerCase().includes('arm')) {
@@ -2772,16 +2868,17 @@ export function KelolaDataClient({
                   setSopirPersonilInput('');
                 }
               }}
-            >
-              <option value="">-- Belum Ada Armada --</option>
-              {initialArmada
+              options={[{ value: '', label: '-- Belum Ada Armada --' }, ...initialArmada
                 .filter((a) => a.is_active || a.id === sopirArmadaId)
-                .map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.plat_nomor} — {a.jenis}{a.is_active ? '' : ' (Nonaktif)'}
-                  </option>
-                ))}
-            </Select>
+                .map((a) => ({
+                  value: a.id,
+                  label: `${a.plat_nomor} — ${a.jenis}${a.is_active ? '' : ' (Nonaktif)'}`,
+                }))]}
+              placeholder="-- Belum Ada Armada --"
+              searchPlaceholder="Cari plat nomor atau jenis armada..."
+              emptyText="Armada tidak ditemukan."
+              disabled={sopirLoading}
+            />
           </div>
 
           <Input

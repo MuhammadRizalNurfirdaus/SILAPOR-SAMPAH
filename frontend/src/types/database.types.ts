@@ -526,8 +526,10 @@ export type Database = {
       respon_aduan: {
         Row: {
           aduan_id: string
+          bukti_id: string | null
           catatan: string
           created_at: string
+          foto_path: string | null
           id: string
           petugas_id: string
           status_baru: Database["public"]["Enums"]["aduan_status"]
@@ -536,8 +538,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           aduan_id: string
+          bukti_id?: string | null
           catatan: string
           created_at?: string
+          foto_path?: string | null
           id?: string
           petugas_id: string
           status_baru: Database["public"]["Enums"]["aduan_status"]
@@ -545,8 +549,10 @@ export type Database = {
         }
         Update: {
           aduan_id?: string
+          bukti_id?: string | null
           catatan?: string
           created_at?: string
+          foto_path?: string | null
           id?: string
           petugas_id?: string
           status_baru?: Database["public"]["Enums"]["aduan_status"]

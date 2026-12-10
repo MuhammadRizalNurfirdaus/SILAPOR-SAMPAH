@@ -88,6 +88,7 @@ export default function KabidRealtimeMapClient() {
   const [isLoading, setIsLoading] = useState(true);
   const [realtimeActive, setRealtimeActive] = useState(false);
   const [followedId, setFollowedId] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState('');
   const autoFollowInitialized = useRef(false);
 
   useEffect(() => {
@@ -97,13 +98,18 @@ export default function KabidRealtimeMapClient() {
     // 1. Muat posisi awal armada beroperasi + riwayat rute
     async function fetchInitialPositions() {
       try {
-        const res = await fetch('/api/kabid/armada-posisi', { cache: 'no-store' });
+        const endpoint = selectedDate
+          ? `/api/kabid/armada-posisi?tanggal=${encodeURIComponent(selectedDate)}`
+          : '/api/kabid/armada-posisi';
+        const res = await fetch(endpoint, { cache: 'no-store' });
         if (res.ok && active) {
           const data: ArmadaRealtime[] = await res.json();
           setArmadaList(data);
-          if (!autoFollowInitialized.current && data.length > 0) {
+          if (data.length > 0 && (!autoFollowInitialized.current || selectedDate)) {
             autoFollowInitialized.current = true;
             setFollowedId(data[0].id);
+          } else if (data.length === 0) {
+            setFollowedId(null);
           }
         }
       } catch (err) {
@@ -116,6 +122,12 @@ export default function KabidRealtimeMapClient() {
     }
 
     fetchInitialPositions();
+
+    if (selectedDate) {
+      return () => {
+        active = false;
+      };
+    }
 
     // 2. Berlangganan Supabase Realtime (INSERT ke tabel lokasi_armada)
     const channel = supabase
@@ -178,7 +190,7 @@ export default function KabidRealtimeMapClient() {
       clearInterval(pollInterval);
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [selectedDate]);
 
   if (!isMounted) {
     return (
@@ -249,7 +261,7 @@ export default function KabidRealtimeMapClient() {
           {armadaList.map((a, idx) => {
             const color = TRAIL_COLORS[idx % TRAIL_COLORS.length];
             const trailPositions: [number, number][] = (a.trail ?? []).map((pt) => [pt.lat, pt.lng]);
-            const showTrail = followedId === a.id;
+            const showTrail = followedId === null || followedId === a.id;
             return (
               <div key={a.id}>
                 {showTrail && trailPositions.length > 1 && (
@@ -303,14 +315,42 @@ export default function KabidRealtimeMapClient() {
 
       {/* Panel Daftar Armada Aktif (Samping pada desktop, Bawah pada mobile) */}
       <Card className="w-full lg:w-80 p-5 shrink-0 flex flex-col gap-4 max-h-[65vh] overflow-y-auto">
-        <div className="border-b border-gray-100 pb-3 flex items-center justify-between">
+        <div className="border-b border-gray-100 pb-3 space-y-2.5">
           <div>
             <h2 className="text-base font-bold text-gray-900">
-              Armada Bertugas ({armadaList.length})
+              {selectedDate ? `Riwayat Rute (${armadaList.length})` : `Armada Bertugas (${armadaList.length})`}
             </h2>
             <p className="text-xs text-gray-500">
-              Diperbarui seketika (Supabase Realtime)
+              {selectedDate
+                ? 'Menampilkan lintasan GPS (LineString) pada tanggal terpilih'
+                : 'Diperbarui seketika (Supabase Realtime)'}
             </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => {
+                setIsLoading(true);
+                setRealtimeActive(false);
+                setSelectedDate(e.target.value);
+              }}
+              aria-label="Filter riwayat rute berdasarkan tanggal"
+              className="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            {selectedDate && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLoading(true);
+                  setRealtimeActive(false);
+                  setSelectedDate('');
+                }}
+                className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-primary-dark hover:bg-emerald-100 cursor-pointer shrink-0"
+              >
+                Live
+              </button>
+            )}
           </div>
         </div>
 

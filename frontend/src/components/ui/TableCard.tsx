@@ -2,7 +2,7 @@ import React from "react";
 
 export interface Column<T> {
   key: string;
-  header: string;
+  header: React.ReactNode;
   render?: (item: T, index?: number) => React.ReactNode;
   isSecondary?: boolean; // Disembunyikan pada tablet 768-1023px
   className?: string;
