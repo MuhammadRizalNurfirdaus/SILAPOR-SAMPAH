@@ -29,7 +29,7 @@ import {
   hapusSopirAction,
 } from '@/app/admin/actions';
 import { bandingkanPlat, type UrutanPlat } from '@/lib/plat-nomor';
-import { hitungPengangkutanMingguan } from '@/lib/jadwal';
+import { formatSesiLabel, hitungPengangkutanMingguan } from '@/lib/jadwal';
 
 const URUTAN_PLAT_OPTIONS = [
   { value: 'default', label: 'Urutan awal' },
@@ -209,7 +209,7 @@ export function KelolaDataClient({
   // ==========================================
   const [jadwalSearch, setJadwalSearch] = useState('');
   const [jadwalFilterPlat, setJadwalFilterPlat] = useState('');
-  const [jadwalSort, setJadwalSort] = useState<UrutanPlat>('default');
+  const [jadwalSort, setJadwalSort] = useState<'asc' | 'desc'>('asc');
   const [isAddJadwalOpen, setIsAddJadwalOpen] = useState(false);
   const [editingJadwal, setEditingJadwal] = useState<JadwalItem | null>(null);
   const [deletingJadwal, setDeletingJadwal] = useState<JadwalItem | null>(null);
@@ -220,7 +220,20 @@ export function KelolaDataClient({
   const [jadwalPengemudi, setJadwalPengemudi] = useState('');
   const [jadwalPengangkut, setJadwalPengangkut] = useState('');
   const [jadwalLokasi, setJadwalLokasi] = useState('');
-  const [jadwalLokasiList, setJadwalLokasiList] = useState<string[]>([]);
+  const [jadwalTpsItems, setJadwalTpsItems] = useState<
+    Array<{
+      lokasi: string;
+      senin: boolean;
+      selasa: boolean;
+      rabu: boolean;
+      kamis: boolean;
+      jumat: boolean;
+      sabtu: boolean;
+      minggu: boolean;
+      keterangan: string;
+      sesi_2: string;
+    }>
+  >([]);
   const [jadwalDays, setJadwalDays] = useState({
     senin: false,
     selasa: false,
@@ -840,7 +853,7 @@ export function KelolaDataClient({
                 setJadwalPengangkut('');
               }
               setJadwalLokasi('');
-              setJadwalLokasiList([]);
+              setJadwalTpsItems([]);
               setJadwalDays({
                 senin: false,
                 selasa: false,
@@ -1775,7 +1788,26 @@ export function KelolaDataClient({
       {/* ========================================================================= */}
       {activeTab === 'jadwal' && (() => {
         const filteredJadwal = initialJadwal.filter((j) => {
-          if (jadwalFilterPlat && j.plat_nomor !== jadwalFilterPlat) return false;
+          if (jadwalFilterPlat.startsWith('sesi:')) {
+            const targetSesi = jadwalFilterPlat.slice(5);
+            if (j.keterangan !== targetSesi && j.sesi_2 !== targetSesi) return false;
+          } else if (jadwalFilterPlat.startsWith('hari:')) {
+            const targetHari = jadwalFilterPlat.slice(5) as
+              | 'senin'
+              | 'selasa'
+              | 'rabu'
+              | 'kamis'
+              | 'jumat'
+              | 'sabtu'
+              | 'minggu';
+            if (!j[targetHari]) return false;
+          } else if (jadwalFilterPlat === 'jenis:Arm Roll') {
+            if (!j.jenis_armada.toLowerCase().includes('arm')) return false;
+          } else if (jadwalFilterPlat === 'jenis:Dump Truck') {
+            if (j.jenis_armada.toLowerCase().includes('arm')) return false;
+          } else if (jadwalFilterPlat && j.plat_nomor !== jadwalFilterPlat) {
+            return false;
+          }
           if (!jadwalSearch.trim()) return true;
           const q = jadwalSearch.trim().toLowerCase();
           return (
@@ -1796,18 +1828,20 @@ export function KelolaDataClient({
           setJadwalArmadaId(j.armada_id || matchedSopir?.armada_id || matchedArmada?.id || initialArmada[0]?.id || '');
           setJadwalPengemudi(j.pengemudi);
           setJadwalPengangkut(j.pengangkut || '');
-          setJadwalLokasi(j.lokasi);
-          setJadwalDays({
-            senin: j.senin,
-            selasa: j.selasa,
-            rabu: j.rabu,
-            kamis: j.kamis,
-            jumat: j.jumat,
-            sabtu: j.sabtu,
-            minggu: j.minggu,
-          });
-          setJadwalSesi(j.keterangan === 'Pagi' || j.keterangan === 'Siang' ? j.keterangan : '');
-          setJadwalSesi2(j.sesi_2 === 'Pagi' || j.sesi_2 === 'Siang' ? j.sesi_2 : '');
+          setJadwalTpsItems([
+            {
+              lokasi: j.lokasi,
+              senin: j.senin,
+              selasa: j.selasa,
+              rabu: j.rabu,
+              kamis: j.kamis,
+              jumat: j.jumat,
+              sabtu: j.sabtu,
+              minggu: j.minggu,
+              keterangan: j.keterangan === 'Pagi' || j.keterangan === 'Siang' ? j.keterangan : '',
+              sesi_2: j.sesi_2 === 'Pagi' || j.sesi_2 === 'Siang' ? j.sesi_2 : '',
+            },
+          ]);
           setJadwalError(null);
           setIsAddJadwalOpen(true);
         };
@@ -1832,8 +1866,24 @@ export function KelolaDataClient({
           },
           {
             key: 'plat_nomor',
-            header: 'Armada',
-            sortDirection: jadwalSort === 'default' ? undefined : jadwalSort === 'asc' ? 'ascending' : 'descending',
+            header: (
+              <button
+                type="button"
+                onClick={() => setJadwalSort((current) => (current === 'asc' ? 'desc' : 'asc'))}
+                aria-label={`Urutkan armada ${jadwalSort === 'asc' ? 'besar ke kecil' : 'kecil ke besar'}`}
+                className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                Armada
+                <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+                  <path
+                    d={jadwalSort === 'asc' ? 'm5 11 5-5 5 5M10 6v10' : 'm5 9 5 5 5-5M10 14V4'}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            ),
+            sortDirection: jadwalSort === 'asc' ? 'ascending' : 'descending',
             render: (j) => (
               <div>
                 <span className="font-mono font-bold text-xs text-gray-900 block">{j.plat_nomor}</span>
@@ -1886,12 +1936,12 @@ export function KelolaDataClient({
                 <div className="flex flex-wrap gap-1">
                   {j.keterangan && (
                     <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-semibold">
-                      Sesi 1: {j.keterangan}
+                      Sesi 1: {formatSesiLabel(j.keterangan)}
                     </span>
                   )}
                   {j.sesi_2 && (
                     <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-semibold">
-                      Sesi 2: {j.sesi_2}
+                      Sesi 2: {formatSesiLabel(j.sesi_2)}
                     </span>
                   )}
                 </div>
@@ -1947,24 +1997,28 @@ export function KelolaDataClient({
                 <Select
                   value={jadwalFilterPlat}
                   onChange={(e) => setJadwalFilterPlat(e.target.value)}
+                  aria-label="Filter jadwal pengangkutan"
                   className="text-sm"
                 >
-                  <option value="">Semua Armada ({initialJadwal.length})</option>
-                  {initialArmada.map((a) => (
-                    <option key={a.id} value={a.plat_nomor}>
-                      {a.plat_nomor} — {a.jenis}
-                    </option>
-                  ))}
+                  <option value="">Semua Jadwal ({initialJadwal.length})</option>
+                  <optgroup label="Sesi">
+                    <option value="sesi:Pagi">Sesi: Pagi (06.00–11.00 WIB)</option>
+                    <option value="sesi:Siang">Sesi: Siang (11.00–16.00 WIB)</option>
+                  </optgroup>
+                  <optgroup label="Hari Pengangkutan">
+                    <option value="hari:senin">Hari: Senin</option>
+                    <option value="hari:selasa">Hari: Selasa</option>
+                    <option value="hari:rabu">Hari: Rabu</option>
+                    <option value="hari:kamis">Hari: Kamis</option>
+                    <option value="hari:jumat">Hari: Jumat</option>
+                    <option value="hari:sabtu">Hari: Sabtu</option>
+                    <option value="hari:minggu">Hari: Minggu</option>
+                  </optgroup>
+                  <optgroup label="Armada">
+                    <option value="jenis:Arm Roll">Arm Roll Truck</option>
+                    <option value="jenis:Dump Truck">Dump Truck</option>
+                  </optgroup>
                 </Select>
-              </div>
-              <div className="w-full sm:w-56 shrink-0">
-                <Select
-                  id="urutan-plat-jadwal"
-                  aria-label="Urutan nomor plat"
-                  value={jadwalSort}
-                  onChange={(e) => setJadwalSort(e.target.value as UrutanPlat)}
-                  options={URUTAN_PLAT_OPTIONS}
-                />
               </div>
             </div>
 
@@ -1986,8 +2040,8 @@ export function KelolaDataClient({
                     </span>
                   </div>
                   <p className="text-xs text-gray-900 font-medium">{j.lokasi}</p>
-                  {j.keterangan && <p className="text-xs text-amber-700">Sesi 1: {j.keterangan}</p>}
-                  {j.sesi_2 && <p className="text-xs text-amber-700">Sesi 2: {j.sesi_2}</p>}
+                  {j.keterangan && <p className="text-xs text-amber-700">Sesi 1: {formatSesiLabel(j.keterangan)}</p>}
+                  {j.sesi_2 && <p className="text-xs text-amber-700">Sesi 2: {formatSesiLabel(j.sesi_2)}</p>}
                   <div className="flex flex-wrap gap-1">
                     {dayLabels(j).map((d) => (
                       <span key={d} className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-semibold">
@@ -2029,26 +2083,58 @@ export function KelolaDataClient({
           onSubmit={async (e) => {
             e.preventDefault();
             setJadwalError(null);
-            if (!editingJadwal && jadwalLokasiList.length === 0) {
+            if (jadwalTpsItems.length === 0) {
               setJadwalError('Pilih minimal 1 TPS / lokasi.');
               return;
             }
-            if (jadwalSesi2 && jadwalSesi2 === jadwalSesi) {
-              setJadwalError('Sesi 2 harus berbeda dari Sesi 1.');
-              return;
+            for (const item of jadwalTpsItems) {
+              const days = [
+                item.senin, item.selasa, item.rabu, item.kamis,
+                item.jumat, item.sabtu, item.minggu,
+              ].filter(Boolean).length;
+              if (days === 0) {
+                setJadwalError(`Pilih minimal 1 hari pengangkutan untuk TPS "${item.lokasi}".`);
+                return;
+              }
+              if (!item.keterangan) {
+                setJadwalError(`Pilih Sesi 1 untuk TPS "${item.lokasi}".`);
+                return;
+              }
+              if (item.sesi_2 && item.sesi_2 === item.keterangan) {
+                setJadwalError(`Sesi 2 harus berbeda dari Sesi 1 untuk TPS "${item.lokasi}".`);
+                return;
+              }
             }
             setJadwalLoading(true);
             try {
-              const payload = {
-                sopir_id: jadwalSopirId || null,
-                armada_id: jadwalArmadaId,
-                pengemudi: jadwalPengemudi,
-                pengangkut: jadwalPengangkut || null,
-                lokasi: editingJadwal ? jadwalLokasi : jadwalLokasiList,
-                ...jadwalDays,
-                keterangan: jadwalSesi,
-                sesi_2: jadwalSesi2 || null,
-              };
+              const firstItem = jadwalTpsItems[0];
+              const payload = editingJadwal
+                ? {
+                    sopir_id: jadwalSopirId || null,
+                    armada_id: jadwalArmadaId,
+                    pengemudi: jadwalPengemudi,
+                    pengangkut: jadwalPengangkut || null,
+                    lokasi: firstItem.lokasi,
+                    senin: firstItem.senin,
+                    selasa: firstItem.selasa,
+                    rabu: firstItem.rabu,
+                    kamis: firstItem.kamis,
+                    jumat: firstItem.jumat,
+                    sabtu: firstItem.sabtu,
+                    minggu: firstItem.minggu,
+                    keterangan: firstItem.keterangan,
+                    sesi_2: firstItem.sesi_2 || null,
+                  }
+                : {
+                    sopir_id: jadwalSopirId || null,
+                    armada_id: jadwalArmadaId,
+                    pengemudi: jadwalPengemudi,
+                    pengangkut: jadwalPengangkut || null,
+                    items: jadwalTpsItems.map((it) => ({
+                      ...it,
+                      sesi_2: it.sesi_2 || null,
+                    })),
+                  };
               const res = editingJadwal
                 ? await ubahJadwalAction(editingJadwal.id, payload)
                 : await tambahJadwalAction(payload);
@@ -2068,13 +2154,14 @@ export function KelolaDataClient({
           {jadwalError && <Alert type="error" title="Gagal">{jadwalError}</Alert>}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label htmlFor="jadwal-pilih-sopir" className="block text-xs font-semibold text-gray-700 mb-1">
               Pilih Sopir <span className="text-danger">*</span>
             </label>
-            <Select
+            <SearchableSelect
+              id="jadwal-pilih-sopir"
+              ariaLabel="Pilih Sopir"
               value={jadwalSopirId}
-              onChange={(e) => {
-                const sid = e.target.value;
+              onChange={(sid) => {
                 setJadwalSopirId(sid);
                 const sopir = initialSopir.find((s) => s.id === sid);
                 if (sopir) {
@@ -2086,22 +2173,29 @@ export function KelolaDataClient({
                       ? sopir.personil.join(', ')
                       : ''
                   );
+                } else {
+                  setJadwalPengemudi('');
+                  setJadwalArmadaId('');
+                  setJadwalPengangkut('');
                 }
               }}
-              required
-            >
-              <option value="">-- Pilih Sopir --</option>
-              {initialSopir
-                .filter((s) => s.is_active || s.id === jadwalSopirId)
-                .map((s) => {
-                  const arm = initialArmada.find((a) => a.id === s.armada_id);
-                  return (
-                    <option key={s.id} value={s.id}>
-                      {s.nama}{arm ? ` (${arm.plat_nomor} — ${arm.jenis})` : ' (Belum ada armada)'}{s.profile_id ? '' : ' — Belum terhubung ke akun login'}
-                    </option>
-                  );
-                })}
-            </Select>
+              options={[
+                { value: '', label: '-- Pilih Sopir --' },
+                ...initialSopir
+                  .filter((s) => s.is_active || s.id === jadwalSopirId)
+                  .map((s) => {
+                    const arm = initialArmada.find((a) => a.id === s.armada_id);
+                    return {
+                      value: s.id,
+                      label: `${s.nama}${arm ? ` (${arm.plat_nomor} — ${arm.jenis})` : ' (Belum ada armada)'}${s.profile_id ? '' : ' — Belum terhubung ke akun login'}`,
+                    };
+                  }),
+              ]}
+              placeholder="-- Pilih Sopir --"
+              searchPlaceholder="Cari nama sopir atau plat nomor..."
+              emptyText="Sopir tidak ditemukan."
+              disabled={jadwalLoading}
+            />
           </div>
 
           {(() => {
@@ -2135,18 +2229,51 @@ export function KelolaDataClient({
               TPS / Lokasi yang Diangkut <span className="text-danger">*</span>
             </label>
             <SearchableSelect
-              value={editingJadwal ? jadwalLokasi : ''}
+              value={editingJadwal ? (jadwalTpsItems[0]?.lokasi || '') : ''}
               onChange={(val) => {
                 if (jadwalLoading) return;
-                if (editingJadwal) {
-                  setJadwalLokasi(val);
-                  return;
-                }
                 const v = val.trim();
                 if (!v) return;
+                if (editingJadwal) {
+                  setJadwalTpsItems((prev) =>
+                    prev.length > 0
+                      ? [{ ...prev[0], lokasi: v }]
+                      : [
+                          {
+                            lokasi: v,
+                            senin: false,
+                            selasa: false,
+                            rabu: false,
+                            kamis: false,
+                            jumat: false,
+                            sabtu: false,
+                            minggu: false,
+                            keterangan: '',
+                            sesi_2: '',
+                          },
+                        ]
+                  );
+                  return;
+                }
                 const key = v.toLowerCase();
-                setJadwalLokasiList((prev) =>
-                  prev.some((p) => p.trim().toLowerCase() === key) ? prev : [...prev, v]
+                setJadwalTpsItems((prev) =>
+                  prev.some((p) => p.lokasi.trim().toLowerCase() === key)
+                    ? prev
+                    : [
+                        ...prev,
+                        {
+                          lokasi: v,
+                          senin: false,
+                          selasa: false,
+                          rabu: false,
+                          kamis: false,
+                          jumat: false,
+                          sabtu: false,
+                          minggu: false,
+                          keterangan: '',
+                          sesi_2: '',
+                        },
+                      ]
                 );
               }}
               options={(() => {
@@ -2154,145 +2281,183 @@ export function KelolaDataClient({
                 for (const t of tpsOptions) {
                   map.set(t.value, t.label);
                 }
-                for (const j of initialJadwal) {
-                  if (j.lokasi && !map.has(j.lokasi)) {
-                    map.set(j.lokasi, j.lokasi);
-                  }
-                }
+                const usedInJadwal = new Set(
+                  initialJadwal
+                    .filter((j) => !editingJadwal || j.id !== editingJadwal.id)
+                    .map((j) => j.lokasi.trim().toLowerCase())
+                );
                 const selected = editingJadwal
                   ? new Set<string>()
-                  : new Set(jadwalLokasiList.map((s) => s.trim().toLowerCase()));
+                  : new Set(jadwalTpsItems.map((s) => s.lokasi.trim().toLowerCase()));
                 return Array.from(map.entries())
                   .map(([value, label]) => ({ value, label }))
-                  .filter((o) => !selected.has(o.value.trim().toLowerCase()))
+                  .filter((o) => {
+                    const key = o.value.trim().toLowerCase();
+                    return !selected.has(key) && !usedInJadwal.has(key);
+                  })
                   .sort((a, b) => a.label.localeCompare(b.label, 'id'));
               })()}
               placeholder="Pilih TPS / lokasi..."
               searchPlaceholder="Cari nama TPS..."
-              emptyText="Data TPS tidak ditemukan."
-              allowCustom
+              emptyText="Semua TPS sudah dijadwalkan atau tidak ditemukan."
               disabled={jadwalLoading}
             />
-            {!editingJadwal && jadwalLokasiList.length > 0 && (
-              <ul className="flex flex-wrap gap-2 pt-1" aria-label="TPS terpilih">
-                {jadwalLokasiList.map((lok) => (
-                  <li
-                    key={lok}
-                    className="inline-flex max-w-full items-center gap-1 pl-3 pr-1 rounded-full border border-emerald-200 bg-emerald-50 text-primary-dark text-xs font-semibold"
-                  >
-                    <span className="min-w-0 break-words">{lok}</span>
-                    <button
-                      type="button"
-                      aria-label={`Hapus TPS ${lok}`}
-                      disabled={jadwalLoading}
-                      onClick={() =>
-                        setJadwalLokasiList((prev) => prev.filter((p) => p !== lok))
-                      }
-                      className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-full text-gray-500 hover:text-danger cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            {jadwalTpsItems.length > 0 && (
+              <div className="space-y-3 pt-1" aria-label="TPS terpilih">
+                {jadwalTpsItems.map((item, itemIdx) => {
+                  const itemDays = [
+                    item.senin, item.selasa, item.rabu, item.kamis,
+                    item.jumat, item.sabtu, item.minggu,
+                  ].filter(Boolean).length;
+                  return (
+                    <div
+                      key={item.lokasi}
+                      className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-3 space-y-2.5"
                     >
-                      <span aria-hidden="true" className="text-base leading-none">
-                        ×
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!editingJadwal && (
-              <p className="text-[11px] text-gray-500">
-                Bisa pilih lebih dari satu TPS. Hari dan sesi berlaku untuk semua pilihan.
-              </p>
-            )}
-          </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-xs font-bold text-primary-dark break-words block">
+                            {item.lokasi}
+                          </span>
+                          <span className="text-[11px] text-gray-600">
+                            {itemDays} kali per minggu
+                          </span>
+                        </div>
+                        {!editingJadwal && (
+                          <button
+                            type="button"
+                            aria-label={`Hapus TPS ${item.lokasi}`}
+                            disabled={jadwalLoading}
+                            onClick={() =>
+                              setJadwalTpsItems((prev) =>
+                                prev.filter((_, idx) => idx !== itemIdx)
+                              )
+                            }
+                            className="min-h-[36px] min-w-[36px] shrink-0 flex items-center justify-center rounded-full text-gray-500 hover:text-danger cursor-pointer disabled:opacity-50"
+                          >
+                            <span aria-hidden="true" className="text-base leading-none">×</span>
+                          </button>
+                        )}
+                      </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-gray-700">Hari Pengangkutan</label>
-            <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-              {(
-                [
-                  ['senin', 'Senin'],
-                  ['selasa', 'Selasa'],
-                  ['rabu', 'Rabu'],
-                  ['kamis', 'Kamis'],
-                  ['jumat', 'Jumat'],
-                  ['sabtu', 'Sabtu'],
-                  ['minggu', 'Minggu'],
-                ] as const
-              ).map(([key, label]) => (
-                <label
-                  key={key}
-                  className={`flex min-h-[44px] items-center justify-center gap-1.5 px-2 py-2 rounded-lg border text-xs font-medium cursor-pointer select-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-1 ${
-                    jadwalDays[key]
-                      ? 'bg-emerald-50 border-primary text-primary-dark font-semibold'
-                      : 'bg-white border-gray-200 text-gray-600'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={jadwalDays[key]}
-                    onChange={(e) =>
-                      setJadwalDays((prev) => ({ ...prev, [key]: e.target.checked }))
-                    }
-                    className="sr-only"
-                  />
-                  <span>{label}</span>
-                </label>
-              ))}
-            </div>
-            {(() => {
-              const jumlahTps = editingJadwal ? Number(Boolean(jadwalLokasi.trim())) : jadwalLokasiList.length;
-              const jumlahHari = Object.values(jadwalDays).filter(Boolean).length;
-              const jumlahSesi = Number(Boolean(jadwalSesi)) + Number(Boolean(jadwalSesi2));
-              const perTps = hitungPengangkutanMingguan({
-                ...jadwalDays, keterangan: jadwalSesi, sesi_2: jadwalSesi2,
-              });
-              return (
-                <p role="status" aria-live="polite" aria-atomic="true" className="text-sm text-gray-700">
-                  Total pengangkutan: <span className="font-semibold">{jumlahTps * perTps} kali per minggu</span>
-                  <span className="block text-xs text-gray-600">
-                    {jumlahTps} TPS × {jumlahHari} hari × {jumlahSesi} sesi per hari
-                  </span>
+                      <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+                        {(
+                          [
+                            ['senin', 'Sen'],
+                            ['selasa', 'Sel'],
+                            ['rabu', 'Rab'],
+                            ['kamis', 'Kam'],
+                            ['jumat', 'Jum'],
+                            ['sabtu', 'Sab'],
+                            ['minggu', 'Min'],
+                          ] as const
+                        ).map(([key, label]) => (
+                          <label
+                            key={key}
+                            className={`flex items-center justify-center px-1.5 py-1.5 rounded-md border text-[11px] font-medium cursor-pointer select-none ${
+                              item[key]
+                                ? 'bg-white border-primary text-primary-dark font-semibold'
+                                : 'bg-white/70 border-gray-200 text-gray-600'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={item[key]}
+                              onChange={(e) =>
+                                setJadwalTpsItems((prev) =>
+                                  prev.map((row, idx) =>
+                                    idx === itemIdx ? { ...row, [key]: e.target.checked } : row
+                                  )
+                                )
+                              }
+                              className="sr-only"
+                            />
+                            <span>{label}</span>
+                          </label>
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <Select
+                          label="Sesi 1"
+                          required
+                          requiredIndicator
+                          value={item.keterangan}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            setJadwalTpsItems((prev) =>
+                              prev.map((row, idx) =>
+                                idx === itemIdx
+                                  ? {
+                                      ...row,
+                                      keterangan: v,
+                                      sesi_2: v && v === row.sesi_2 ? '' : row.sesi_2,
+                                    }
+                                  : row
+                              )
+                            );
+                          }}
+                          disabled={jadwalLoading}
+                          className="text-xs"
+                        >
+                          <option value="">Pilih sesi</option>
+                          <option value="Pagi">Pagi (06.00–11.00 WIB)</option>
+                          <option value="Siang">Siang (11.00–16.00 WIB)</option>
+                        </Select>
+
+                        <Select
+                          label="Sesi 2 (opsional)"
+                          value={item.sesi_2}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            setJadwalTpsItems((prev) =>
+                              prev.map((row, idx) =>
+                                idx === itemIdx ? { ...row, sesi_2: v } : row
+                              )
+                            );
+                          }}
+                          disabled={jadwalLoading}
+                          className="text-xs"
+                        >
+                          <option value="">Tidak ada sesi kedua</option>
+                          <option value="Pagi" disabled={item.keterangan === 'Pagi'}>
+                            Pagi (06.00–11.00 WIB)
+                          </option>
+                          <option value="Siang" disabled={item.keterangan === 'Siang'}>
+                            Siang (11.00–16.00 WIB)
+                          </option>
+                        </Select>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div className="space-y-1">
+              {!editingJadwal && (
+                <p className="text-[11px] text-gray-500">
+                  Bisa pilih lebih dari satu TPS. Hari dan sesi dapat diatur masing-masing per TPS.
                 </p>
-              );
-            })()}
+              )}
+              {(() => {
+                const totalKali = jadwalTpsItems.reduce((sum, item) => {
+                  const days = [
+                    item.senin, item.selasa, item.rabu, item.kamis,
+                    item.jumat, item.sabtu, item.minggu,
+                  ].filter(Boolean).length;
+                  return sum + days;
+                }, 0);
+                return (
+                  <p role="status" aria-live="polite" aria-atomic="true" className="text-sm text-gray-700 pt-1">
+                    Total pengangkutan: <span className="font-semibold">{totalKali} kali per minggu</span>
+                    <span className="block text-xs text-gray-600">
+                      Akumulasi dari {jadwalTpsItems.length} TPS terpilih (2 sesi di hari yang sama tetap dihitung 1 hari)
+                    </span>
+                  </p>
+                );
+              })()}
+            </div>
           </div>
-
-          <Select
-            id="jadwal-sesi"
-            name="sesi"
-            label="Sesi 1"
-            required
-            requiredIndicator
-            value={jadwalSesi}
-            onChange={(e) => {
-              const v = e.target.value;
-              setJadwalSesi(v);
-              if (v && v === jadwalSesi2) setJadwalSesi2('');
-            }}
-            disabled={jadwalLoading}
-          >
-            <option value="">Pilih sesi</option>
-            <option value="Pagi">Pagi</option>
-            <option value="Siang">Siang</option>
-          </Select>
-
-          <Select
-            id="jadwal-sesi-2"
-            name="sesi2"
-            label="Sesi 2 (opsional)"
-            value={jadwalSesi2}
-            onChange={(e) => setJadwalSesi2(e.target.value)}
-            disabled={jadwalLoading}
-            helperText="Kedua sesi menggunakan TPS dan hari yang sama."
-          >
-            <option value="">Tidak ada sesi kedua</option>
-            <option value="Pagi" disabled={jadwalSesi === 'Pagi'}>
-              Pagi
-            </option>
-            <option value="Siang" disabled={jadwalSesi === 'Siang'}>
-              Siang
-            </option>
-          </Select>
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
             <Button type="button" variant="outline" onClick={() => setIsAddJadwalOpen(false)}>

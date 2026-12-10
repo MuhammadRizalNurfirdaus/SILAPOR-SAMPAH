@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { DurasiPerjalanan } from './DurasiPerjalanan';
 import { PelacakGPS } from './PelacakGPS';
 import { formatWIB, getTodayJadwalColumnWib } from '@/lib/format/date';
+import { formatSesiLabel } from '@/lib/jadwal';
 import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/bukti';
 import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
 
@@ -139,7 +140,7 @@ export default async function PerjalananAktifPage() {
                       </p>
                       {j.keterangan && (
                         <p className="text-[11px] text-amber-700">
-                          Sesi: {[j.keterangan, j.sesi_2].filter(Boolean).join(' / ')}
+                          Sesi: {[j.keterangan, j.sesi_2].filter(Boolean).map(formatSesiLabel).join(' / ')}
                         </p>
                       )}
                     </div>

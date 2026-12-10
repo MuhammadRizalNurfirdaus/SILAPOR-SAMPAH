@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { requireRole } from '@/lib/auth/guard';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { toEmail } from '@/lib/auth/username';
-import { jadwalSchema, tambahJadwalSchema } from '@/lib/validation/jadwal';
+import { jadwalSchema, tambahJadwalBatchSchema, tambahJadwalSchema } from '@/lib/validation/jadwal';
 import { tpsSchema } from '@/lib/validation/tps';
 import { hitungPengangkutanMingguan } from '@/lib/jadwal';
 import type { Json } from '@/types/database.types';
@@ -927,20 +927,61 @@ async function resolveJadwalArmadaAndSopir(v: { sopir_id: string }) {
 export async function tambahJadwalAction(input: unknown) {
   try {
     const { user: admin } = await requireRole(['admin']);
-    const v = tambahJadwalSchema.parse(input);
+    const isBatch =
+      typeof input === 'object' &&
+      input !== null &&
+      Array.isArray((input as { items?: unknown }).items);
 
-    const daysCount = [v.senin, v.selasa, v.rabu, v.kamis, v.jumat, v.sabtu, v.minggu].filter(
-      Boolean
-    ).length;
-    if (daysCount === 0) {
-      return { success: false, error: 'Pilih minimal 1 hari pengangkutan (Senin–Minggu).' };
+    const parsedBatch = isBatch ? tambahJadwalBatchSchema.parse(input) : null;
+    const parsedSingle = !isBatch ? tambahJadwalSchema.parse(input) : null;
+
+    const base = parsedBatch ?? parsedSingle!;
+    const rowsToSchedule = parsedBatch
+      ? parsedBatch.items
+      : parsedSingle!.lokasi.map((lokasi) => ({
+          lokasi,
+          senin: parsedSingle!.senin,
+          selasa: parsedSingle!.selasa,
+          rabu: parsedSingle!.rabu,
+          kamis: parsedSingle!.kamis,
+          jumat: parsedSingle!.jumat,
+          sabtu: parsedSingle!.sabtu,
+          minggu: parsedSingle!.minggu,
+          keterangan: parsedSingle!.keterangan,
+          sesi_2: parsedSingle!.sesi_2,
+        }));
+
+    for (const item of rowsToSchedule) {
+      const daysCount = [
+        item.senin, item.selasa, item.rabu, item.kamis,
+        item.jumat, item.sabtu, item.minggu,
+      ].filter(Boolean).length;
+      if (daysCount === 0) {
+        return {
+          success: false,
+          error: `Pilih minimal 1 hari pengangkutan (Senin–Minggu) untuk TPS "${item.lokasi}".`,
+        };
+      }
     }
 
-    const resolved = await resolveJadwalArmadaAndSopir(v);
+    const resolved = await resolveJadwalArmadaAndSopir(base);
     if ('error' in resolved) {
       return { success: false, error: resolved.error };
     }
     const { armada, pengemudi, pengangkut } = resolved;
+
+    const { data: existingTpsRows } = await supabaseAdmin
+      .from('jadwal_pengangkutan')
+      .select('lokasi')
+      .eq('tahun', 2026);
+    const usedTps = new Set((existingTpsRows ?? []).map((r) => r.lokasi.trim().toLowerCase()));
+    const duplicateTps = rowsToSchedule.find((item) => usedTps.has(item.lokasi.trim().toLowerCase()));
+    if (duplicateTps) {
+      return {
+        success: false,
+        error: `TPS "${duplicateTps.lokasi}" sudah memiliki jadwal pengangkutan dan tidak dapat dipilih lagi.`,
+      };
+    }
 
     const { data: existingNo } = await supabaseAdmin
       .from('jadwal_pengangkutan')
@@ -962,7 +1003,7 @@ export async function tambahJadwalAction(input: unknown) {
 
     const { data, error } = await supabaseAdmin
       .from('jadwal_pengangkutan')
-      .insert(v.lokasi.map((lokasi) => ({
+      .insert(rowsToSchedule.map((item) => ({
         nomor_urut: nomorUrut,
         sopir_id: resolved.sopir_id,
         armada_id: armada.id,
@@ -970,17 +1011,17 @@ export async function tambahJadwalAction(input: unknown) {
         jenis_armada: normalizeJenisArmada(armada.jenis),
         pengemudi,
         pengangkut,
-        lokasi,
-        jml_per_minggu: hitungPengangkutanMingguan(v),
-        senin: v.senin,
-        selasa: v.selasa,
-        rabu: v.rabu,
-        kamis: v.kamis,
-        jumat: v.jumat,
-        sabtu: v.sabtu,
-        minggu: v.minggu,
-        keterangan: v.keterangan,
-        sesi_2: v.sesi_2 ?? null,
+        lokasi: item.lokasi,
+        jml_per_minggu: hitungPengangkutanMingguan(item),
+        senin: item.senin,
+        selasa: item.selasa,
+        rabu: item.rabu,
+        kamis: item.kamis,
+        jumat: item.jumat,
+        sabtu: item.sabtu,
+        minggu: item.minggu,
+        keterangan: item.keterangan,
+        sesi_2: item.sesi_2 ?? null,
         tahun: 2026,
       })))
       .select('id, plat_nomor, lokasi');
@@ -1039,6 +1080,21 @@ export async function ubahJadwalAction(id: string, input: unknown) {
       return { success: false, error: resolved.error };
     }
     const { armada, pengemudi, pengangkut } = resolved;
+
+    const { data: existingTpsRows } = await supabaseAdmin
+      .from('jadwal_pengangkutan')
+      .select('id, lokasi')
+      .eq('tahun', 2026)
+      .neq('id', validId);
+    const duplicateTps = (existingTpsRows ?? []).find(
+      (r) => r.lokasi.trim().toLowerCase() === v.lokasi.trim().toLowerCase()
+    );
+    if (duplicateTps) {
+      return {
+        success: false,
+        error: `TPS "${v.lokasi}" sudah memiliki jadwal pengangkutan dan tidak dapat dipilih lagi.`,
+      };
+    }
 
     const { data, error } = await supabaseAdmin
       .from('jadwal_pengangkutan')

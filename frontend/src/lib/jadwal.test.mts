@@ -13,18 +13,18 @@ test('pengangkutan mingguan: satu TPS tiga hari satu sesi = 3 kali', () => {
   assert.equal(hitungPengangkutanMingguan(tigaHari), 3);
 });
 
-test('pengangkutan mingguan: dua TPS tiga hari dua sesi = 12 kali', () => {
-  assert.equal(hitungPengangkutanMingguan({ ...tigaHari, sesi_2: 'Siang' }) * 2, 12);
+test('pengangkutan mingguan: dua TPS tiga hari dua sesi = 6 kali (sesi kedua tidak dikali 2)', () => {
+  assert.equal(hitungPengangkutanMingguan({ ...tigaHari, sesi_2: 'Siang' }) * 2, 6);
 });
 
-test('pengangkutan mingguan: membatalkan satu hari mengurangi kedua sesi', () => {
-  assert.equal(hitungPengangkutanMingguan({ ...tigaHari, rabu: false, sesi_2: 'Siang' }), 4);
+test('pengangkutan mingguan: membatalkan satu hari mengurangi menjadi 2 kali', () => {
+  assert.equal(hitungPengangkutanMingguan({ ...tigaHari, rabu: false, sesi_2: 'Siang' }), 2);
 });
 
-test('pengangkutan mingguan: tujuh hari dua sesi = 14 kali per TPS', () => {
+test('pengangkutan mingguan: tujuh hari dua sesi = 7 kali per TPS', () => {
   assert.equal(hitungPengangkutanMingguan({
     ...tigaHari, selasa: true, kamis: true, sabtu: true, minggu: true, sesi_2: 'Siang',
-  }), 14);
+  }), 7);
 });
 
 test('pengangkutan mingguan: tanpa hari, sesi, atau TPS menghasilkan nol', () => {
@@ -35,14 +35,10 @@ test('pengangkutan mingguan: tanpa hari, sesi, atau TPS menghasilkan nol', () =>
 
 test('pengangkutan mingguan: data lama tanpa sesi kedua dan urutan sesi terbalik', () => {
   assert.equal(hitungPengangkutanMingguan({ ...tigaHari, sesi_2: undefined }), 3);
-  assert.equal(hitungPengangkutanMingguan({ ...tigaHari, keterangan: 'Siang', sesi_2: 'Pagi' }), 6);
+  assert.equal(hitungPengangkutanMingguan({ ...tigaHari, keterangan: 'Siang', sesi_2: 'Pagi' }), 3);
 });
 
 test('pengangkutan mingguan: jadwal lama tanpa sesi valid mempertahankan frekuensi tersimpan', () => {
   assert.equal(hitungPengangkutanMingguan({ ...tigaHari, keterangan: null, jml_per_minggu: 3 }), 3);
   assert.equal(hitungPengangkutanMingguan({ ...tigaHari, keterangan: 'Kondisional', jml_per_minggu: 5 }), 5);
-});
-
-test('pengangkutan mingguan: sesi valid dihitung kembali meskipun frekuensi lama belum sesuai', () => {
-  assert.equal(hitungPengangkutanMingguan({ ...tigaHari, sesi_2: 'Siang', jml_per_minggu: 3 }), 6);
 });

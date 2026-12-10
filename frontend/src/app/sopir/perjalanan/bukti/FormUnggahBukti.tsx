@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { Alert } from '@/components/ui/Alert';
 import { formatWIBShort } from '@/lib/format/date';
+import { formatSesiLabel } from '@/lib/jadwal';
 
 interface JadwalHariIniItem {
   id: string;
@@ -292,7 +293,7 @@ export function FormUnggahBukti({
                 </div>
                 <p className="text-[11px] text-gray-600">
                   Sesi 1: {selectedJadwal.keterangan || '-'}
-                  {selectedJadwal.sesi_2 ? ` · Sesi 2: ${selectedJadwal.sesi_2}` : ''}
+                  {selectedJadwal.sesi_2 ? ` · Sesi 2: ${formatSesiLabel(selectedJadwal.sesi_2)}` : ''}
                 </p>
               </div>
             )}

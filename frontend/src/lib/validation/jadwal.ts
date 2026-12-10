@@ -26,6 +26,35 @@ const sesiError = { message: 'Sesi 2 harus berbeda dari Sesi 1.', path: ['sesi_2
 
 export const jadwalSchema = jadwalFields.refine(sesiBerbeda, sesiError);
 
+const jadwalPerTpsSchema = z
+  .object({
+    lokasi: jadwalFields.shape.lokasi,
+    senin: z.boolean().default(false),
+    selasa: z.boolean().default(false),
+    rabu: z.boolean().default(false),
+    kamis: z.boolean().default(false),
+    jumat: z.boolean().default(false),
+    sabtu: z.boolean().default(false),
+    minggu: z.boolean().default(false),
+    keterangan: jadwalFields.shape.keterangan,
+    sesi_2: jadwalFields.shape.sesi_2,
+  })
+  .refine(sesiBerbeda, sesiError);
+
+export const tambahJadwalBatchSchema = z.object({
+  sopir_id: jadwalFields.shape.sopir_id,
+  armada_id: jadwalFields.shape.armada_id,
+  pengemudi: jadwalFields.shape.pengemudi,
+  pengangkut: jadwalFields.shape.pengangkut,
+  items: z
+    .array(jadwalPerTpsSchema)
+    .min(1, 'Pilih minimal 1 TPS / lokasi.')
+    .refine(
+      (items) => new Set(items.map((item) => item.lokasi.toLowerCase())).size === items.length,
+      { message: 'TPS / lokasi tidak boleh dipilih lebih dari sekali.' }
+    ),
+});
+
 export const tambahJadwalSchema = jadwalFields.extend({
   lokasi: z.array(jadwalFields.shape.lokasi)
     .min(1, 'Pilih minimal 1 TPS / lokasi.')

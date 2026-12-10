@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
 import { getTodayJadwalColumnWib } from '@/lib/format/date';
-import { hitungPengangkutanMingguan } from '@/lib/jadwal';
+import { formatSesiLabel, hitungPengangkutanMingguan } from '@/lib/jadwal';
 
 interface JadwalItem {
   id: string;
@@ -53,7 +53,7 @@ export function JadwalSopir({ jadwal, error, now = new Date() }: {
               </div>
               <p className="text-sm text-gray-700"><span className="font-mono font-semibold">{j.plat_nomor}</span> — {j.jenis_armada}</p>
               <p className="text-sm text-gray-700">Hari: {HARI.filter(([key]) => j[key]).map(([, label]) => label).join(', ') || 'Belum ditentukan'}</p>
-              <p className="text-sm text-gray-700">Sesi: {[j.keterangan, j.sesi_2].filter(Boolean).join(' dan ') || 'Belum ditentukan'}</p>
+              <p className="text-sm text-gray-700">Sesi: {[j.keterangan, j.sesi_2].filter(Boolean).map(formatSesiLabel).join(' dan ') || 'Belum ditentukan'}</p>
               <p className="text-sm font-semibold text-primary-dark">{hitungPengangkutanMingguan(j)} kali pengangkutan per minggu</p>
             </li>
           ))}
