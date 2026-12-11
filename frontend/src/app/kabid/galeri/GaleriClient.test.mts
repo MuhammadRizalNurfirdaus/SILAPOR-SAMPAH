@@ -28,6 +28,7 @@ test('foto yang hilang setelah refresh tidak mengganti target validasi secara di
   };
   const dependencies: Record<string, unknown> = {
     react,
+    'next/image': { default() {} },
     'next/navigation': { useRouter: () => ({ refresh() {}, push() {} }) },
     '../actions': { validasiBuktiAction: async (input: Record<string, unknown>) => {
       submissions.push(input);
