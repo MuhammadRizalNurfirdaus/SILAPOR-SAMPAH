@@ -399,29 +399,38 @@ export type Database = {
       }
       lokasi_armada: {
         Row: {
+          accuracy_m: number | null
+          altitude_m: number | null
           armada_id: string
           direkam_at: string
           id: number
           lat: number
           lng: number
           perjalanan_id: string
+          speed_mps: number | null
         }
         ComputedFields: never
         Insert: {
+          accuracy_m?: number | null
+          altitude_m?: number | null
           armada_id: string
           direkam_at?: string
           id?: never
           lat: number
           lng: number
           perjalanan_id: string
+          speed_mps?: number | null
         }
         Update: {
+          accuracy_m?: number | null
+          altitude_m?: number | null
           armada_id?: string
           direkam_at?: string
           id?: never
           lat?: number
           lng?: number
           perjalanan_id?: string
+          speed_mps?: number | null
         }
         Relationships: [
           {

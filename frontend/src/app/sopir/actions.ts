@@ -11,6 +11,8 @@ import { deleteObject, uploadObject } from '@/lib/storage/idrive';
 import { getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
 import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/bukti';
 import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
+import { getCurrentSesiWib, isJadwalSesuaiWaktuWib } from '@/lib/jadwal';
+import { gpsLocationSchema } from '@/lib/validation/gps';
 
 const MAX_FOTO_SIZE = 5 * 1024 * 1024; // 5 MB
 const unggahBuktiSchema = z.object({
@@ -54,6 +56,15 @@ export async function mulaiPerjalananAction(formData: FormData) {
   if (jadwalHariIni.length === 0) {
     return {
       error: `Anda tidak memiliki jadwal pengangkutan untuk armada ini pada hari ${today.label}.`,
+    };
+  }
+
+  const sesiSekarang = getCurrentSesiWib();
+  if (!jadwalHariIni.some((j) => isJadwalSesuaiWaktuWib(j))) {
+    return {
+      error: sesiSekarang
+        ? `Jadwal Anda hari ${today.label} tidak aktif pada Sesi ${sesiSekarang}. Jam operasional: Pagi (06.00–11.00 WIB) dan Siang (11.00–16.00 WIB).`
+        : 'Di luar jam operasional sesi pengangkutan (Pagi 06.00–11.00 WIB, Siang 11.00–16.00 WIB).',
     };
   }
 
@@ -241,17 +252,33 @@ export async function kirimLokasiAction(
   perjalananId: string,
   armadaId: string,
   lat: number,
-  lng: number
+  lng: number,
+  accuracyM: number,
+  speedMps: number | null,
+  altitudeM: number | null
 ) {
   await requireRole(['sopir']);
+  const parsed = gpsLocationSchema.safeParse({ lat, lng, accuracyM, speedMps, altitudeM });
+  if (!parsed.success) return { ok: false, error: 'Data GPS tidak valid.' };
   const supabase = await createClient();
 
-  const { error } = await supabase.from('lokasi_armada').insert({
+  const lokasi = {
     perjalanan_id: perjalananId,
     armada_id: armadaId,
-    lat,
-    lng,
+    lat: parsed.data.lat,
+    lng: parsed.data.lng,
+  };
+  let { error } = await supabase.from('lokasi_armada').insert({
+    ...lokasi,
+    accuracy_m: parsed.data.accuracyM,
+    speed_mps: parsed.data.speedMps,
+    altitude_m: parsed.data.altitudeM,
   });
+
+  // shortcut: skema lama hanya menyimpan koordinat; hapus fallback setelah migrasi metadata diterapkan.
+  if (error && ['PGRST204', '42703'].includes(error.code) && /accuracy_m|speed_mps|altitude_m/.test(error.message)) {
+    ({ error } = await supabase.from('lokasi_armada').insert(lokasi));
+  }
 
   if (error) {
     console.error('Gagal mencatat titik lokasi armada:', error);

@@ -12,6 +12,16 @@ export function KabidNav({ className = '' }: KabidNavProps) {
 
   const navItems = [
     {
+      href: '/kabid/jadwal',
+      label: 'Jadwal Armada',
+      icon: (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM8 14h2m4 0h2m-8 4h2" />
+        </svg>
+      ),
+      exact: false,
+    },
+    {
       href: '/kabid',
       label: 'Pemantauan',
       icon: (
@@ -69,6 +79,7 @@ export function KabidNav({ className = '' }: KabidNavProps) {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap min-h-[44px] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   isActive
                     ? 'bg-primary text-white font-semibold shadow-xs'

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { validasiBuktiAction } from '../actions';
@@ -73,7 +73,10 @@ export function GaleriClient({
   const router = useRouter();
 
   const [itemOverrides, setItemOverrides] = useState<Record<string, Partial<BuktiItem>>>({});
-  const items = initialItems.map((item) => ({ ...item, ...itemOverrides[item.id] }));
+  const items = useMemo(
+    () => initialItems.map((item) => ({ ...item, ...itemOverrides[item.id] })),
+    [initialItems, itemOverrides]
+  );
   const [tanggal, setTanggal] = useState(initialFilters.tanggal || '');
   const [armadaId, setArmadaId] = useState(initialFilters.armadaId || '');
   const [sopirId, setSopirId] = useState(initialFilters.sopirId || '');
@@ -91,11 +94,12 @@ export function GaleriClient({
   );
   const touchStartX = useRef<number | null>(null);
 
-  const openPreview = (idx: number) => {
+  const openPreview = useCallback((idx: number) => {
+    if (isValidating || !items[idx]) return;
     setSelectedIndex(idx);
-    setCatatanValidasi(items[idx]?.catatan_validasi || '');
+    setCatatanValidasi(items[idx].catatan_validasi ?? '');
     setValidasiMsg(null);
-  };
+  }, [items, isValidating]);
 
   const navigateWithFilters = (next: {
     tanggal: string;
@@ -142,13 +146,13 @@ export function GaleriClient({
 
   const handlePrev = useCallback(() => {
     if (selectedIndex === null) return;
-    setSelectedIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : items.length - 1));
-  }, [selectedIndex, items.length]);
+    openPreview(selectedIndex > 0 ? selectedIndex - 1 : items.length - 1);
+  }, [selectedIndex, items.length, openPreview]);
 
   const handleNext = useCallback(() => {
     if (selectedIndex === null) return;
-    setSelectedIndex((prev) => (prev !== null && prev < items.length - 1 ? prev + 1 : 0));
-  }, [selectedIndex, items.length]);
+    openPreview(selectedIndex < items.length - 1 ? selectedIndex + 1 : 0);
+  }, [selectedIndex, items.length, openPreview]);
 
   // Keyboard navigation untuk lightbox
   useEffect(() => {
@@ -156,6 +160,8 @@ export function GaleriClient({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelectedIndex(null);
+      const target = e.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
       if (e.key === 'ArrowLeft') handlePrev();
       if (e.key === 'ArrowRight') handleNext();
     };
@@ -435,6 +441,7 @@ export function GaleriClient({
               <button
                 type="button"
                 onClick={handlePrev}
+                disabled={isValidating}
                 className="absolute left-2 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/50 text-white hover:bg-black/75 z-10 min-w-[44px] min-h-[44px] flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-white"
                 aria-label="Foto sebelumnya"
               >
@@ -471,6 +478,7 @@ export function GaleriClient({
               <button
                 type="button"
                 onClick={handleNext}
+                disabled={isValidating}
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/50 text-white hover:bg-black/75 z-10 min-w-[44px] min-h-[44px] flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-white"
                 aria-label="Foto selanjutnya"
               >

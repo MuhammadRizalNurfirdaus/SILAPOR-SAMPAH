@@ -8,27 +8,52 @@ import { createClient } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { formatWIBShort } from '@/lib/format/date';
+import { summarizeGpsMetrics, summarizeGpsTrack, type GpsPoint } from '@/lib/sopir/tracking';
 
 interface TrailPoint {
+  id: number;
+  perjalanan_id: string;
   lat: number;
   lng: number;
   direkam_at: string;
+  accuracy_m: number | null;
+  speed_mps: number | null;
+  altitude_m: number | null;
 }
 
 interface ArmadaRealtime {
   id: string;
+  perjalanan_id: string;
+  armada_id: string;
   plat_nomor: string;
   jenis: string;
-  lat: number;
-  lng: number;
-  direkam_at: string;
-  trail?: TrailPoint[];
+  mulai_at: string;
+  selesai_at: string | null;
+  lat: number | null;
+  lng: number | null;
+  direkam_at: string | null;
+  trail: TrailPoint[];
+  distanceM: number;
+  currentSpeedMps: number | null;
+  averageSpeedMps: number | null;
+  elevationM: number | null;
 }
 
 const TRAIL_COLORS = ['#15803D', '#2563EB', '#D97706', '#7C3AED', '#DC2626'];
 
 const KUNINGAN_CENTER: [number, number] = [-6.9765, 108.4831];
 const emptySubscribe = () => () => {};
+
+function toGpsPoint(point: TrailPoint): GpsPoint {
+  return {
+    lat: point.lat,
+    lng: point.lng,
+    accuracyM: point.accuracy_m,
+    speedMps: point.speed_mps,
+    altitudeM: point.altitude_m,
+    timestampMs: new Date(point.direkam_at).getTime(),
+  };
+}
 
 function MapResizeHandler() {
   const map = useMap();
@@ -57,7 +82,7 @@ function FollowArmadaHandler({
   const prevIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!target) {
+    if (!target || target.lat === null || target.lng === null) {
       prevIdRef.current = null;
       return;
     }
@@ -142,36 +167,47 @@ export default function KabidRealtimeMapClient() {
         (payload) => {
           const row = payload.new as {
             armada_id?: string;
+            perjalanan_id?: string;
+            id?: number;
             lat?: number;
             lng?: number;
             direkam_at?: string;
+            accuracy_m?: number | null;
+            speed_mps?: number | null;
+            altitude_m?: number | null;
           } | null;
 
-          if (!row?.armada_id || row.lat == null || row.lng == null) {
+          if (!row?.armada_id || !row.perjalanan_id || row.lat == null || row.lng == null) {
             fetchInitialPositions();
             return;
           }
 
+          const direkamAt = row.direkam_at || new Date().toISOString();
+          const point: TrailPoint = {
+            id: row.id ?? Date.now(),
+            perjalanan_id: row.perjalanan_id,
+            lat: row.lat,
+            lng: row.lng,
+            direkam_at: direkamAt,
+            accuracy_m: row.accuracy_m ?? null,
+            speed_mps: row.speed_mps ?? null,
+            altitude_m: row.altitude_m ?? null,
+          };
+
           setArmadaList((prev) => {
-            const exists = prev.some((a) => a.id === row.armada_id);
+            const exists = prev.some((a) => a.perjalanan_id === row.perjalanan_id);
             if (!exists) {
               fetchInitialPositions();
               return prev;
             }
-            const direkamAt = row.direkam_at || new Date().toISOString();
             return prev.map((a) =>
-              a.id === row.armada_id
-                ? {
-                    ...a,
-                    lat: row.lat!,
-                    lng: row.lng!,
-                    direkam_at: direkamAt,
-                    trail: [
-                      ...(a.trail ?? [{ lat: a.lat, lng: a.lng, direkam_at: a.direkam_at }]),
-                      { lat: row.lat!, lng: row.lng!, direkam_at: direkamAt },
-                    ],
-                  }
-                : a
+              a.perjalanan_id === row.perjalanan_id
+                ? (() => {
+                    const trail = [...a.trail, point];
+                    const metrics = summarizeGpsMetrics(trail.map(toGpsPoint));
+                    return { ...a, ...metrics, lat: point.lat, lng: point.lng, direkam_at: point.direkam_at, trail };
+                  })()
+                : a,
             );
           });
         }
@@ -260,53 +296,67 @@ export default function KabidRealtimeMapClient() {
           />
           {armadaList.map((a, idx) => {
             const color = TRAIL_COLORS[idx % TRAIL_COLORS.length];
-            const trailPositions: [number, number][] = (a.trail ?? []).map((pt) => [pt.lat, pt.lng]);
+            const track = summarizeGpsTrack(a.trail.map(toGpsPoint));
+            const trailSegments = track.segments.map((segment) =>
+              segment.map((pt): [number, number] => [pt.lat, pt.lng]),
+            );
+            const startPosition = trailSegments[0]?.[0];
+            const endPosition = trailSegments.at(-1)?.at(-1);
             const showTrail = followedId === null || followedId === a.id;
             return (
               <div key={a.id}>
-                {showTrail && trailPositions.length > 1 && (
+                {showTrail && trailSegments.map((positions, segmentIndex) => positions.length > 1 && (
                   <Polyline
-                    positions={trailPositions}
+                    key={`${a.id}-segment-${segmentIndex}`}
+                    positions={positions}
                     pathOptions={{ color, weight: 4, opacity: 0.75 }}
                   />
-                )}
-                {showTrail && trailPositions.length > 0 && (
+                ))}
+                {showTrail && startPosition && (
                   <CircleMarker
-                    center={trailPositions[0]}
+                    center={startPosition}
                     radius={5}
                     pathOptions={{ color, fillColor: '#ffffff', fillOpacity: 1, weight: 2 }}
                   >
                     <Popup>
                       <div className="text-xs">
-                        <span className="font-bold">{a.plat_nomor}</span> — Titik Mulai
+                        <span className="font-bold">{a.plat_nomor}</span> — Titik Mulai Perjalanan
                       </div>
                     </Popup>
                   </CircleMarker>
                 )}
-                <Marker
-                  position={[a.lat, a.lng]}
-                  icon={truckIcon}
-                  eventHandlers={{
-                    click: () => setFollowedId(a.id),
-                  }}
-                >
-                  <Popup>
-                    <div className="space-y-1 p-1">
-                      <div className="font-mono font-bold text-sm text-gray-900">
-                        {a.plat_nomor}
-                      </div>
-                      <div className="text-xs text-gray-600">{a.jenis}</div>
-                      <div className="text-[10px] text-gray-500 pt-1 border-t border-gray-100">
-                        Posisi terkini: {formatWIBShort(a.direkam_at)}
-                      </div>
-                      {trailPositions.length > 1 && (
-                        <div className="text-[10px] text-emerald-700 font-medium">
-                          Riwayat rute: {trailPositions.length} titik GPS
+                {selectedDate && showTrail && endPosition && (
+                  <CircleMarker
+                    center={endPosition}
+                    radius={6}
+                    pathOptions={{ color, fillColor: color, fillOpacity: 1, weight: 2 }}
+                  >
+                    <Popup>
+                      <div className="text-xs"><span className="font-bold">{a.plat_nomor}</span> — Titik Terakhir</div>
+                    </Popup>
+                  </CircleMarker>
+                )}
+                {!selectedDate && a.lat !== null && a.lng !== null && (
+                  <Marker
+                    position={[a.lat, a.lng]}
+                    icon={truckIcon}
+                    eventHandlers={{ click: () => setFollowedId(a.id) }}
+                  >
+                    <Popup>
+                      <div className="space-y-1 p-1">
+                        <div className="font-mono font-bold text-sm text-gray-900">{a.plat_nomor}</div>
+                        <div className="text-xs text-gray-600">{a.jenis}</div>
+                        <div className="text-[10px] text-gray-500 pt-1 border-t border-gray-100">
+                          Posisi terkini: {formatWIBShort(a.direkam_at)}
                         </div>
-                      )}
-                    </div>
-                  </Popup>
-                </Marker>
+                        <div className="text-[10px] text-emerald-700 font-medium">
+                          Jarak: {a.distanceM >= 1000 ? `${(a.distanceM / 1000).toFixed(2)} km` : `${Math.round(a.distanceM)} m`}
+                          {a.currentSpeedMps !== null && ` · ${Math.round(a.currentSpeedMps * 3.6)} km/j`}
+                        </div>
+                      </div>
+                    </Popup>
+                  </Marker>
+                )}
               </div>
             );
           })}
@@ -356,7 +406,7 @@ export default function KabidRealtimeMapClient() {
 
         {armadaList.length === 0 ? (
           <div className="text-xs text-gray-500 italic text-center py-6">
-            Tidak ada armada yang sedang melakukan tugas perjalanan saat ini.
+            {selectedDate ? 'Tidak ada riwayat perjalanan pada tanggal ini.' : 'Tidak ada armada yang sedang melakukan tugas perjalanan saat ini.'}
           </div>
         ) : (
           <ul className="space-y-2.5">
@@ -387,10 +437,17 @@ export default function KabidRealtimeMapClient() {
                   </div>
                   <div className="text-xs text-gray-600 capitalize">
                     {a.jenis}
-                    {a.trail && a.trail.length > 1 ? ` · ${a.trail.length} titik rute` : ''}
+                    {a.trail.length > 1 ? ` · ${a.trail.length} titik GPS` : ''}
+                  </div>
+                  <div className="text-[11px] text-gray-600">
+                    {selectedDate
+                      ? `${formatWIBShort(a.mulai_at)} – ${a.selesai_at ? formatWIBShort(a.selesai_at) : 'belum selesai'}`
+                      : `Jarak: ${a.distanceM >= 1000 ? `${(a.distanceM / 1000).toFixed(2)} km` : `${Math.round(a.distanceM)} m}`}`}
                   </div>
                   <div className="text-[10px] text-gray-400">
-                    Update sinyal: {formatWIBShort(a.direkam_at)}
+                    {selectedDate
+                      ? `Kecepatan rata-rata: ${a.averageSpeedMps === null ? '—' : `${Math.round(a.averageSpeedMps * 3.6)} km/j`} · Elevasi: ${a.elevationM === null ? '—' : `${Math.round(a.elevationM)} m`}`
+                      : `Update sinyal: ${formatWIBShort(a.direkam_at)}`}
                   </div>
                 </li>
               );

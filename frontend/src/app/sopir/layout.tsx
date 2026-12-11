@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/guard';
@@ -49,7 +50,9 @@ export default async function SopirLayout({
             </Link>
           </div>
         </div>
-        <SopirNav desktop />
+        <Suspense fallback={null}>
+          <SopirNav desktop />
+        </Suspense>
       </header>
 
       {/* Konten Utama */}
@@ -58,7 +61,9 @@ export default async function SopirLayout({
       </main>
 
       {/* Bottom Navigation Lekat di Bawah */}
-      <SopirNav />
+      <Suspense fallback={null}>
+        <SopirNav />
+      </Suspense>
     </div>
   );
 }

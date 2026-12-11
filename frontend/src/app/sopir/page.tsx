@@ -11,7 +11,13 @@ import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
 import { JadwalSopir } from './JadwalSopir';
 import { Alert } from '@/components/ui/Alert';
 
-export default async function SopirDashboardPage() {
+export default async function SopirDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const params = await searchParams;
+  const activeTab = params.tab === 'jadwal' ? 'jadwal' : params.tab === 'mulai' ? 'mulai' : 'dashboard';
   const { user, profile } = await requireRole(['sopir']);
   const supabase = await createClient();
 
@@ -69,90 +75,178 @@ export default async function SopirDashboardPage() {
       jadwalHariIni.every((j) => uploadedToday.has(normalisasiLokasi(j.lokasi)));
   }
 
+  const today = getTodayJadwalColumnWib();
+  const jadwalHariIniList = assignedArmada
+    ? jadwalUntukArmada(
+        jadwalSaya ?? [],
+        user.id,
+        assignedArmada.id,
+        assignedArmada.plat_nomor
+      ).filter((j) => Boolean(j[today.key]))
+    : [];
+
   return (
     <div className="space-y-6">
       {/* Header Sambutan */}
       <div className="space-y-1">
         <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
-          Dashboard Sopir
+          {activeTab === 'jadwal'
+            ? 'Jadwal Pengangkutan'
+            : activeTab === 'mulai'
+            ? 'Mulai Perjalanan Armada'
+            : 'Dashboard Sopir'}
         </h1>
         <p className="text-xs sm:text-sm text-gray-600">
-          Selamat bertugas, <span className="font-semibold text-gray-800">{profile.nama_lengkap}</span>. Pastikan kondisi armada siap operasi sebelum bertugas.
+          Selamat bertugas, <span className="font-semibold text-gray-800">{profile.nama_lengkap}</span>.
+          {activeTab === 'dashboard' && ' Pilih menu di atas atau mulai tugas hari ini dengan cepat.'}
+          {activeTab === 'jadwal' && ' Lihat jadwal pengangkutan Anda dan langsung mulai perjalanan jika terjadwal hari ini.'}
+          {activeTab === 'mulai' && ' Pastikan GPS aktif sebelum memulai perjalanan armada (Rute Garasi).'}
         </p>
       </div>
 
-      <section id="mulai-perjalanan" className="scroll-mt-36" aria-label="Mulai Perjalanan">
-      {activeTrip ? (
-        /* Jika Ada Perjalanan Aktif yang Sedang Berjalan */
-        <Card className="p-6 sm:p-8 border-emerald-300 bg-emerald-50/40 shadow-sm space-y-6">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-              Tugas Aktif Berjalan
-            </span>
-            <Badge status="berjalan" size="sm">
-              Sedang Bertugas
-            </Badge>
-          </div>
+      {/* TAB: DASHBOARD RINGKAS */}
+      {activeTab === 'dashboard' && (
+        <div className="space-y-5">
+          {activeTrip ? (
+            <Card className="p-6 sm:p-8 border-emerald-300 bg-emerald-50/40 shadow-sm space-y-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                  Tugas Aktif Berjalan
+                </span>
+                <Badge status="berjalan" size="sm">
+                  Sedang Bertugas
+                </Badge>
+              </div>
+              <div className="space-y-2">
+                <div className="text-2xl sm:text-3xl font-mono font-extrabold text-gray-900">
+                  {armada?.plat_nomor ?? 'Armada'}
+                </div>
+                <p className="text-sm text-gray-700">
+                  {armada?.jenis} &bull; Wilayah {armada?.wilayah || 'Kuningan'}
+                </p>
+                <div className="text-xs text-gray-500 pt-1 border-t border-emerald-200">
+                  Dimulai sejak: {formatWIB(activeTrip.mulai_at)}
+                </div>
+              </div>
+              <Link href="/sopir/perjalanan" className="block w-full">
+                <Button variant="primary" fullWidth size="lg" className="min-h-[52px] text-base font-bold shadow-md">
+                  Lanjutkan Perjalanan Aktif &rarr;
+                </Button>
+              </Link>
+            </Card>
+          ) : (
+            <Card className="p-6 shadow-sm border-gray-200 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Ringkasan Hari Ini ({today.label})
+                  </span>
+                  <h2 className="text-lg font-bold text-gray-900 mt-0.5">
+                    {assignedArmada
+                      ? `${assignedArmada.plat_nomor} — ${assignedArmada.jenis}`
+                      : 'Belum ada armada terjadwal'}
+                  </h2>
+                </div>
+                <Badge status={semuaTpsSelesaiHariIni ? 'selesai' : jadwalHariIniList.length > 0 ? 'primary' : 'gray'} size="sm">
+                  {semuaTpsSelesaiHariIni
+                    ? 'Selesai Hari Ini'
+                    : jadwalHariIniList.length > 0
+                    ? `${jadwalHariIniList.length} TPS Hari Ini`
+                    : 'Tidak Ada Jadwal Hari Ini'}
+                </Badge>
+              </div>
 
-          <div className="space-y-3">
-            <div className="text-2xl sm:text-3xl font-mono font-extrabold text-gray-900">
-              {armada?.plat_nomor ?? 'Armada'}
-            </div>
-            <p className="text-sm text-gray-700">
-              {armada?.jenis} &bull; Wilayah {armada?.wilayah || 'Kuningan'}
-            </p>
-            <div className="text-xs text-gray-500 pt-1 border-t border-emerald-200">
-              Dimulai sejak: {formatWIB(activeTrip.mulai_at)}
-            </div>
-          </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Link href="/sopir?tab=jadwal" className="block">
+                  <Button variant="outline" fullWidth className="min-h-[48px] font-semibold">
+                    Lihat Jadwal ({jadwalSaya?.length ?? 0} TPS)
+                  </Button>
+                </Link>
+                <Link href="/sopir?tab=mulai" className="block">
+                  <Button variant="primary" fullWidth className="min-h-[48px] font-bold">
+                    Mulai Perjalanan &rarr;
+                  </Button>
+                </Link>
+              </div>
+            </Card>
+          )}
 
-          <div className="pt-2">
-            <Link href="/sopir/perjalanan" className="block w-full">
-              <Button
-                variant="primary"
-                fullWidth
-                size="lg"
-                className="min-h-[56px] text-base font-bold shadow-md"
-              >
-                Lanjutkan Perjalanan Aktif &rarr;
-              </Button>
-            </Link>
+          {/* Panduan Singkat Operasional */}
+          <div className="bg-surface rounded-xl p-4 sm:p-5 border border-gray-200 space-y-2 text-xs text-gray-600">
+            <p className="font-bold text-gray-800 text-sm">Ketentuan Petugas Lapangan:</p>
+            <ul className="list-disc list-inside space-y-1">
+              <li>Pastikan GPS pada HP dalam keadaan aktif sebelum memulai perjalanan.</li>
+              <li>Ambil foto bukti saat sampah telah dimuat ke armada.</li>
+              <li>Perjalanan hanya dapat diakhiri setelah minimal 1 foto bukti terunggah.</li>
+            </ul>
           </div>
-        </Card>
-      ) : (
-        /* Layar 07 Figma: Mulai Perjalanan Baru */
-        <Card className="p-6 sm:p-8 shadow-sm border-gray-200 space-y-6">
-          <div className="border-b border-gray-100 pb-4">
-            <h2 className="text-lg font-bold text-gray-900">
-              Mulai Tugas Pengangkutan
-            </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Unit armada dan daftar lokasi tugas Anda mengikuti jadwal resmi DLH.
-            </p>
-          </div>
-
-          {jadwalLoadError ? <Alert type="error" title="Jadwal Gagal Dimuat">{jadwalLoadError}</Alert> : <FormMulaiPerjalanan
-            assignedArmada={assignedArmada}
-            jadwalList={jadwalSaya ?? []}
-            semuaTpsSelesaiHariIni={semuaTpsSelesaiHariIni}
-          />}
-        </Card>
+        </div>
       )}
-      </section>
 
-      <section id="jadwal" className="scroll-mt-36" aria-label="Jadwal">
-        <JadwalSopir jadwal={jadwalSaya ?? []} error={jadwalLoadError} />
-      </section>
+      {/* TAB: JADWAL */}
+      {activeTab === 'jadwal' && (
+        <JadwalSopir
+          jadwal={jadwalSaya ?? []}
+          error={jadwalLoadError}
+          hasActiveTrip={Boolean(activeTrip)}
+          semuaTpsSelesaiHariIni={semuaTpsSelesaiHariIni}
+          nowIso={new Date().toISOString()}
+        />
+      )}
 
-      {/* Panduan Singkat Operasional */}
-      <div className="bg-surface rounded-xl p-4 sm:p-5 border border-gray-200 space-y-2 text-xs text-gray-600">
-        <p className="font-bold text-gray-800 text-sm">Ketentuan Petugas Lapangan:</p>
-        <ul className="list-disc list-inside space-y-1">
-          <li>Pastikan GPS pada HP dalam keadaan aktif sebelum memulai perjalanan.</li>
-          <li>Ambil foto bukti saat sampah telah dimuat ke armada.</li>
-          <li>Perjalanan hanya dapat diakhiri setelah minimal 1 foto bukti terunggah.</li>
-        </ul>
-      </div>
+      {/* TAB: MULAI PERJALANAN */}
+      {activeTab === 'mulai' && (
+        <section aria-label="Mulai Perjalanan">
+          {activeTrip ? (
+            <Card className="p-6 sm:p-8 border-emerald-300 bg-emerald-50/40 shadow-sm space-y-6">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                  Tugas Aktif Berjalan
+                </span>
+                <Badge status="berjalan" size="sm">
+                  Sedang Bertugas
+                </Badge>
+              </div>
+              <div className="space-y-3">
+                <div className="text-2xl sm:text-3xl font-mono font-extrabold text-gray-900">
+                  {armada?.plat_nomor ?? 'Armada'}
+                </div>
+                <p className="text-sm text-gray-700">
+                  {armada?.jenis} &bull; Wilayah {armada?.wilayah || 'Kuningan'}
+                </p>
+                <div className="text-xs text-gray-500 pt-1 border-t border-emerald-200">
+                  Dimulai sejak: {formatWIB(activeTrip.mulai_at)}
+                </div>
+              </div>
+              <Link href="/sopir/perjalanan" className="block w-full">
+                <Button variant="primary" fullWidth size="lg" className="min-h-[56px] text-base font-bold shadow-md">
+                  Lanjutkan Perjalanan Aktif &rarr;
+                </Button>
+              </Link>
+            </Card>
+          ) : (
+            <Card className="p-6 sm:p-8 shadow-sm border-gray-200 space-y-6">
+              <div className="border-b border-gray-100 pb-4">
+                <h2 className="text-lg font-bold text-gray-900">
+                  Mulai Tugas Pengangkutan (Rute Garasi)
+                </h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Unit armada dan daftar lokasi tugas Anda mengikuti jadwal resmi DLH.
+                </p>
+              </div>
+              {jadwalLoadError ? (
+                <Alert type="error" title="Jadwal Gagal Dimuat">{jadwalLoadError}</Alert>
+              ) : (
+                <FormMulaiPerjalanan
+                  assignedArmada={assignedArmada}
+                  jadwalList={jadwalSaya ?? []}
+                  semuaTpsSelesaiHariIni={semuaTpsSelesaiHariIni}
+                />
+              )}
+            </Card>
+          )}
+        </section>
+      )}
     </div>
   );
 }

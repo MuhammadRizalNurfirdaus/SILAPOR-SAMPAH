@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import ts from 'typescript';
+import { createClient } from '@supabase/supabase-js';
+
+const require = createRequire(import.meta.url);
+const tracking = await import(new URL('../../../../lib/sopir/tracking.ts', import.meta.url).href);
+const validation = await import(new URL('../../../../lib/validation/gps.ts', import.meta.url).href);
+const trip = { id: 'trip-a', armada_id: 'truck-a', mulai_at: '2026-12-11T00:00:00Z', selesai_at: null,
+  armada: { plat_nomor: 'E 100 A', jenis: 'Arm Roll' } };
+
+function setup(legacy: boolean, denied = false) {
+  const writes: Record<string, unknown>[] = [];
+  const stored: Record<string, unknown>[] = [];
+  const roles: string[][] = [];
+  const client = createClient('https://supabase.example.test', 'test-key', {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: async (url, init) => {
+      const parsed = new URL(String(url));
+      const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
+        status, headers: { 'Content-Type': 'application/json' },
+      });
+      if (parsed.pathname === '/rest/v1/perjalanan') return json([trip]);
+      if (parsed.pathname !== '/rest/v1/lokasi_armada') throw Error(`Permintaan tidak diharapkan: ${parsed.pathname}`);
+      if (init?.method === 'POST') {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        writes.push(body);
+        if (legacy && Object.hasOwn(body, 'accuracy_m')) return json({
+          code: 'PGRST204', message: "Could not find the 'accuracy_m' column of 'lokasi_armada' in the schema cache",
+          details: null, hint: null,
+        }, 400);
+        stored.push(body);
+        return new Response(null, { status: 201 });
+      }
+      if (legacy && parsed.searchParams.get('select')?.includes('accuracy_m')) return json({
+        code: '42703', message: 'column lokasi_armada.accuracy_m does not exist', details: null, hint: null,
+      }, 400);
+      const point = (id: number, lng: number, time: string) => ({
+        id, perjalanan_id: trip.id, armada_id: trip.armada_id, lat: 0, lng, direkam_at: time,
+        ...(!legacy ? { accuracy_m: 10, speed_mps: 2, altitude_m: 600 } : {}),
+      });
+      return json([point(1, 0, '2026-12-11T00:00:00Z'), point(2, 0.0001, '2026-12-11T00:00:10Z')]);
+    } },
+  });
+  const dependencies: Record<string, unknown> = {
+    'next/navigation': { redirect: () => { throw Error('Redirect tidak diharapkan'); } },
+    'next/cache': {},
+    '@/lib/auth/guard': { requireRole: async (allowed: string[]) => {
+      roles.push(allowed);
+      if (denied) throw Error('Akses ditolak');
+      return { user: { id: 'driver-a' } };
+    } },
+    '@/lib/supabase/server': { createClient: async () => client },
+    '@/lib/sopir/tracking': tracking,
+    '@/lib/validation/gps': validation,
+    '@/lib/storage/idrive': {},
+    '@/lib/image-check': {},
+    '@/lib/format/date': {},
+    '@/lib/sopir/bukti': {},
+    '@/lib/sopir/jadwal': {},
+    '@/lib/jadwal': {},
+  };
+  function load(url: URL) {
+    const compiled = ts.transpileModule(readFileSync(url, 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    }).outputText;
+    const module = { exports: {} as Record<string, (...args: unknown[]) => Promise<unknown>> };
+    new Function('require', 'module', 'exports', compiled)(
+      (id: string) => dependencies[id] ?? require(id), module, module.exports,
+    );
+    return module.exports;
+  }
+  return { load, writes, stored, roles };
+}
+
+for (const legacy of [true, false]) {
+  test(`riwayat GPS dapat dibaca pada skema ${legacy ? 'lama' : 'metadata'}`, async () => {
+    const s = setup(legacy);
+    const route = s.load(new URL('./route.ts', import.meta.url));
+    const res = await route.GET({ nextUrl: new URL('http://localhost/api/kabid/armada-posisi?tanggal=2026-12-11') }) as Response;
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data[0].trail.length, 2);
+    assert.ok(data[0].distanceM > 11 && data[0].distanceM < 12);
+    assert.equal(data[0].elevationM, legacy ? null : 600);
+    assert.equal(data[0].trail[0].accuracyM, legacy ? null : 10);
+    assert.deepEqual(s.roles, [['kabid', 'admin']]);
+  });
+
+  test(`pencatatan GPS menyimpan satu titik pada skema ${legacy ? 'lama' : 'metadata'}`, async () => {
+    const s = setup(legacy);
+    const actions = s.load(new URL('../../../sopir/actions.ts', import.meta.url));
+    const result = await actions.kirimLokasiAction('trip-a', 'truck-a', -6.9, 108.4, 10, null, null);
+    assert.deepEqual(result, { ok: true });
+    assert.equal(s.stored.length, 1);
+    assert.equal(s.stored[0].lat, -6.9);
+    assert.equal(s.stored[0].perjalanan_id, 'trip-a');
+    assert.equal(Object.hasOwn(s.stored[0], 'accuracy_m'), !legacy);
+    assert.deepEqual(s.roles, [['sopir']]);
+  });
+}
+
+test('GPS tidak menulis titik tidak valid atau mengabaikan guard peran', async () => {
+  const s = setup(true);
+  const actions = s.load(new URL('../../../sopir/actions.ts', import.meta.url));
+  const invalid = await actions.kirimLokasiAction('trip-a', 'truck-a', -6.9, 108.4, 36, null, null) as { ok: boolean };
+  assert.equal(invalid.ok, false);
+  assert.equal(s.writes.length, 0);
+  const denied = setup(true, true);
+  const deniedActions = denied.load(new URL('../../../sopir/actions.ts', import.meta.url));
+  await assert.rejects(deniedActions.kirimLokasiAction('trip-a', 'truck-a', -6.9, 108.4, 10, null, null), /Akses ditolak/);
+  assert.equal(denied.writes.length, 0);
+});

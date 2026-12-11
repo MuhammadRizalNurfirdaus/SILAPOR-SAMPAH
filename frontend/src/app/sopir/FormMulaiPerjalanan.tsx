@@ -5,6 +5,7 @@ import { mulaiPerjalananAction } from './actions';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { getTodayJadwalColumnWib } from '@/lib/format/date';
+import { formatSesiLabel, getCurrentSesiWib, isJadwalSesuaiWaktuWib } from '@/lib/jadwal';
 
 interface ArmadaOption {
   id: string;
@@ -46,9 +47,12 @@ export function FormMulaiPerjalanan({
   const [gpsStatus, setGpsStatus] = useState<'checking' | 'active' | 'off'>('checking');
   const [gpsError, setGpsError] = useState<string | null>(null);
   const today = getTodayJadwalColumnWib();
+  const sesiSekarang = getCurrentSesiWib();
   const pengangkut = jadwalList.find((j) => j.pengangkut)?.pengangkut;
   const jadwalHariIni = jadwalList.filter((j) => Boolean(j[today.key]));
+  const jadwalSesuaiWaktu = jadwalHariIni.filter((j) => isJadwalSesuaiWaktuWib(j));
   const adaJadwalHariIni = Boolean(assignedArmada && jadwalHariIni.length > 0);
+  const adaJadwalSesuaiWaktu = Boolean(assignedArmada && jadwalSesuaiWaktu.length > 0);
 
   const cekGps = useCallback(() => {
     if (typeof window === 'undefined' || !('geolocation' in navigator)) {
@@ -90,6 +94,14 @@ export function FormMulaiPerjalanan({
     }
     if (!assignedArmada?.id || !adaJadwalHariIni) {
       setErrorMsg(`Tidak ada jadwal pengangkutan untuk armada Anda pada hari ${today.label}.`);
+      return;
+    }
+    if (!adaJadwalSesuaiWaktu) {
+      setErrorMsg(
+        sesiSekarang
+          ? `Jadwal Anda hari ${today.label} tidak aktif pada ${formatSesiLabel(sesiSekarang)}.`
+          : 'Saat ini di luar jam operasional sesi pengangkutan (Pagi 06.00–11.00 WIB, Siang 11.00–16.00 WIB).'
+      );
       return;
     }
     if (gpsStatus !== 'active') {

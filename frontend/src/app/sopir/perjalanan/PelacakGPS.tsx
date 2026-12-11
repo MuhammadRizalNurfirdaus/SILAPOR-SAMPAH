@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { kirimLokasiAction } from '../actions';
 import { Alert } from '@/components/ui/Alert';
+import { isUsableGpsPoint, summarizeGpsTrack, type GpsPoint } from '@/lib/sopir/tracking';
 
 interface PelacakGPSProps {
   perjalananId: string;
@@ -10,8 +11,9 @@ interface PelacakGPSProps {
 }
 
 export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
-  const [gpsStatus, setGpsStatus] = useState<'menghubungkan' | 'aktif' | 'ditolak' | 'gagal'>('menghubungkan');
+  const [gpsStatus, setGpsStatus] = useState<'menghubungkan' | 'aktif' | 'akurasi-rendah' | 'ditolak' | 'gagal'>('menghubungkan');
   const [lastRecordedAt, setLastRecordedAt] = useState<string | null>(null);
+  const [trackSummary, setTrackSummary] = useState(() => summarizeGpsTrack([]));
 
   useEffect(() => {
     let wakeLock: WakeLockSentinel | null = null;
@@ -34,6 +36,8 @@ export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
     let isSending = false;
     let gpsGeneration = 0;
     let watchId: number | null = null;
+    let lastAcceptedPosition: GpsPoint | null = null;
+    const acceptedPositions: GpsPoint[] = [];
     const MIN_SEND_INTERVAL_MS = 5000;
 
     // 2. Fungsi pengiriman lokasi GPS (throttled agar mulus seperti live tracking)
@@ -41,6 +45,18 @@ export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
       if (!isMounted || isSending) return;
       const now = Date.now();
       if (!force && now - lastSentAt < MIN_SEND_INTERVAL_MS) return;
+      const point: GpsPoint = {
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+        accuracyM: position.coords.accuracy,
+        speedMps: position.coords.speed,
+        altitudeM: position.coords.altitude,
+        timestampMs: position.timestamp,
+      };
+      if (!isUsableGpsPoint(point, lastAcceptedPosition)) {
+        if (position.coords.accuracy > 35 && isMounted) setGpsStatus('akurasi-rendah');
+        return;
+      }
       lastSentAt = now;
       isSending = true;
       const generation = gpsGeneration;
@@ -48,14 +64,20 @@ export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
         const result = await kirimLokasiAction(
           perjalananId,
           armadaId,
-          position.coords.latitude,
-          position.coords.longitude
+          point.lat,
+          point.lng,
+          position.coords.accuracy,
+          point.speedMps,
+          point.altitudeM
         );
         if (!isMounted || generation !== gpsGeneration) return;
         if (!result.ok) {
           setGpsStatus('gagal');
           return;
         }
+        lastAcceptedPosition = point;
+        acceptedPositions.push(point);
+        setTrackSummary(summarizeGpsTrack(acceptedPositions));
         setGpsStatus('aktif');
         setLastRecordedAt(new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB');
       } catch {
@@ -130,6 +152,10 @@ export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
         <Alert type="warning" title="GPS Tidak Aktif">
           Izin lokasi GPS ditolak atau tidak tersedia. Perjalanan Anda tetap dapat dilanjutkan, namun posisi armada tidak akan terlacak di peta pemantauan. Silakan aktifkan izin lokasi di browser jika memungkinkan.
         </Alert>
+      ) : gpsStatus === 'akurasi-rendah' ? (
+        <Alert type="warning" title="Sinyal GPS Belum Akurat">
+          Titik lokasi dengan akurasi lebih dari 35 meter dilewati agar jejak perjalanan tidak menyimpang. Pastikan GPS aktif dan perangkat berada di area terbuka.
+        </Alert>
       ) : gpsStatus === 'gagal' ? (
         <Alert type="warning" title="Lokasi Belum Terkirim">
           Posisi GPS belum berhasil disimpan. Periksa koneksi internet Anda; pengiriman akan dicoba kembali secara otomatis.
@@ -148,6 +174,28 @@ export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
           )}
         </div>
       )}
+      <div role="group" aria-label="Ringkasan GPS perjalanan" className="grid grid-cols-3 gap-2 rounded-lg border border-gray-200 bg-white p-3 text-center">
+        <div>
+          <div className="text-[11px] text-gray-500">Jarak tempuh</div>
+          <div className="font-semibold text-gray-900">
+            {trackSummary.distanceM >= 1000
+              ? `${(trackSummary.distanceM / 1000).toFixed(2)} km`
+              : `${Math.round(trackSummary.distanceM)} m`}
+          </div>
+        </div>
+        <div>
+          <div className="text-[11px] text-gray-500">Kecepatan</div>
+          <div className="font-semibold text-gray-900">
+            {trackSummary.currentSpeedMps === null ? '—' : `${Math.round(trackSummary.currentSpeedMps * 3.6)} km/j`}
+          </div>
+        </div>
+        <div>
+          <div className="text-[11px] text-gray-500">Elevasi</div>
+          <div className="font-semibold text-gray-900">
+            {trackSummary.elevationM === null ? '—' : `${Math.round(trackSummary.elevationM)} m`}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
