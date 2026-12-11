@@ -66,11 +66,11 @@ function setup(legacy: boolean, denied = false) {
     const compiled = ts.transpileModule(readFileSync(url, 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
     }).outputText;
-    const module = { exports: {} as Record<string, (...args: unknown[]) => Promise<unknown>> };
+    const loaded = { exports: {} as Record<string, (...args: unknown[]) => Promise<unknown>> };
     new Function('require', 'module', 'exports', compiled)(
-      (id: string) => dependencies[id] ?? require(id), module, module.exports,
+      (id: string) => dependencies[id] ?? require(id), loaded, loaded.exports,
     );
-    return module.exports;
+    return loaded.exports;
   }
   return { load, writes, stored, roles };
 }
