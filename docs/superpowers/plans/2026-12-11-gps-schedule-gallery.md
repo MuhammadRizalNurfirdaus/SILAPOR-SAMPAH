@@ -95,18 +95,24 @@
 ### Task 4: Keep gallery validation notes scoped to the selected photo
 
 **Files:**
-- Create: `frontend/src/lib/kabid/galeri-validasi.ts`
-- Test: `frontend/src/lib/kabid/galeri-validasi.test.mts`
+- Test: `frontend/scripts/test-galeri-validasi.mjs`
 - Modify: `frontend/src/app/kabid/galeri/GaleriClient.tsx`
-- Modify: `frontend/package.json` (include new test)
 
 **Interfaces:**
-- `getCatatanValidasiFoto(item: Pick<BuktiItem, 'catatan_validasi'> | null | undefined): string` returns the selected item's saved note or `''`; photo navigation uses this result and clears the previous validation message.
+- All photo navigation uses `openPreview`, loading the destination's saved note or `''` and clearing the previous validation message. Navigation waits while validation is being saved.
+- Ruling: use a real-browser regression rather than a trivial getter test, so failing to wire a navigation path is caught. No database writes are performed by this test.
 
-- [ ] **Step 1: Write failing tests** proving a saved note follows its photo, an unsaved draft is not used for another photo, and a photo without a saved note starts empty.
-- [ ] **Step 2: Run** `cd frontend && node --conditions=react-server --test src/lib/kabid/galeri-validasi.test.mts`; confirm it fails because the selection helper does not exist.
-- [ ] **Step 3: Implement** the helper and call it on initial open, previous/next buttons, keyboard arrows, and touch swipe through the shared navigation handlers.
-- [ ] **Step 4: Run** the gallery validation test and lint.
+- [x] **Step 1: Write a failing browser regression** for unsaved drafts crossing photo boundaries through buttons, keyboard, swipe, and reopening.
+- [x] **Step 2: Run** `cd frontend && node scripts/test-galeri-validasi.mjs <storage-state>`; observe the first draft leaking onto the empty second photo before the fix.
+- [x] **Step 3: Implement** shared selection through initial open, previous/next buttons, keyboard arrows, and touch swipe. Ignore navigation arrows inside text input and block photo changes during save.
+- [x] **Step 4: Run** the gallery browser regression and lint; both pass.
+
+### Integration follow-up: support the current GPS schema
+
+- [x] Reproduce HTTP 500 when reading existing hosted GPS history before metadata migration.
+- [x] Add `route.test.mts` tests for reading and writing both schema versions; observe both legacy cases fail first.
+- [x] Read the existing table's available fields and normalize absent sensors to null. Retry GPS inserts without metadata only for an explicit missing-metadata-column error.
+- [x] Run the five integration tests and read the actual hosted history again: HTTP 200, old GPS points retained. No hosted migration or data change was made.
 
 ### Task 5: Full verification
 
