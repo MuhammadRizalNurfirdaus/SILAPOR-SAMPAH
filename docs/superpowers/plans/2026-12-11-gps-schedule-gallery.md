@@ -119,8 +119,8 @@
 **Files:**
 - No additional source files.
 
-- [ ] Run `cd frontend && npm test`.
-- [ ] Run `cd frontend && npm run lint`.
-- [ ] Run `cd frontend && npm run build`.
+- [x] Run `cd frontend && npm test` (89 tests pass at this checkpoint).
+- [x] Run `cd frontend && npm run lint` (0 errors, 6 pre-existing Admin warnings).
+- [x] Run `cd frontend && npm run build` (includes TypeScript and the new route).
 - [ ] Review `git diff` and `git status --short`; verify user-owned edits remain intact and the GPS migration is additive only.
-- [ ] If the local Supabase database is available, apply the migration locally and verify the nullable metadata columns; do not push or modify the hosted project.
+- [x] Check local Supabase availability: project container absent, so local migration application is skipped; hosted project remains unchanged. Legacy GPS read/write compatibility is covered by integration tests, and existing hosted history was read successfully.
