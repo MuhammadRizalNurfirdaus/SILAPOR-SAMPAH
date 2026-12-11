@@ -6,11 +6,13 @@ Kabid dapat melihat jejak rute GPS per perjalanan dan jadwal armada berdasarkan 
 ## Cakupan dan batasan
 - Pelacakan tetap menggunakan tabel `lokasi_armada`; pertahankan seluruh titik lama. Migrasi hanya menambahkan metadata GPS nullable untuk titik baru; tidak menghapus atau mengubah titik lama.
 - Ambil titik GPS valid paling sering setiap 5 detik; tolak akurasi lebih buruk dari 35 m dan kecepatan turunan di atas 130 km/jam. Titik yang ditolak tidak mengubah riwayat lama.
+- Simpan waktu pengukuran GPS pada `direkam_at`; server membandingkan titik dengan titik perjalanan terakhir, termasuk setelah pelacak dimuat ulang. Waktu sensor boleh paling jauh 5 menit di belakang atau 30 detik di depan waktu server. Gerakan saat diam dalam batas ketidakpastian GPS tidak menambah jarak.
 - Pisahkan garis menurut `perjalanan_id`, bukan `armada_id`, dan jangan hubungkan titik dengan jeda lebih dari 60 detik. Pertahankan tanggal WIB, Live/Realtime, marker, dan akses Kabid/Admin.
 - Simpan akurasi, kecepatan sensor dan elevasi GPS nullable. Hitung jarak perjalanan dari koordinat GPS; tampilkan jarak, kecepatan, dan elevasi bila perangkat memberi nilai. Data historis yang tidak memiliki metadata tetap tampil dengan metrik yang tersedia.
 - Tambahkan **Jadwal Armada** di sebelah kiri **Pemantauan** pada navbar Kabid. Pilihan tanggal menampilkan jadwal mingguan aktif hari itu dengan TPS/lokasi, armada, pengemudi, dan sesi.
 - Tampilkan tab Senin–Minggu untuk pekan tanggal pilihan; saat membuka menu Jadwal Armada, hari ini WIB otomatis aktif. Pemilih tanggal tetap tersedia.
 - Saat berpindah foto Galeri, muat catatan yang sudah tersimpan untuk foto aktif atau kosongkan bila belum ada; catatan draft foto sebelumnya tidak boleh ikut tervalidasi pada foto baru.
+- Pilihan foto mengikuti ID; bila foto keluar dari hasil filter setelah validasi, tutup pratinjau agar catatannya tidak beralih ke foto lain.
 - GPS bergantung pada izin dan halaman perjalanan tetap terbuka; browser tidak menjamin pelacakan saat halaman dihentikan di latar. Tidak termasuk map matching, leaderboard, sensor eksternal, atau ekspor baru.
 
 ## Pendekatan yang dipilih

@@ -94,6 +94,7 @@ test('GPS server schema accepts nullable sensors and rejects out-of-range metada
   assert.equal(validation.gpsLocationSchema!.safeParse({ ...valid, accuracyM: 36 }).success, false);
   assert.equal(validation.gpsLocationSchema!.safeParse({ ...valid, lng: 181 }).success, false);
   assert.equal(validation.gpsLocationSchema!.safeParse({ ...valid, speedMps: 37 }).success, false);
+  assert.equal(validation.gpsLocationSchema!.safeParse({ ...valid, timestampMs: 1_000.25 }).success, true);
 });
 
 test('stationary GPS jitter within uncertainty does not accumulate distance or speed', () => {
