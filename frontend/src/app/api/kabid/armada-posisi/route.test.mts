@@ -11,7 +11,7 @@ const validation = await import(new URL('../../../../lib/validation/gps.ts', imp
 const trip = { id: 'trip-a', armada_id: 'truck-a', mulai_at: '2026-12-11T00:00:00Z', selesai_at: null,
   armada: { plat_nomor: 'E 100 A', jenis: 'Arm Roll' } };
 
-function setup(legacy: boolean, denied = false) {
+function setup(legacy: boolean, denied = false, previous: { lat: number; lng: number; direkam_at: string } | null = null) {
   const writes: Record<string, unknown>[] = [];
   const stored: Record<string, unknown>[] = [];
   const roles: string[][] = [];
@@ -34,6 +34,7 @@ function setup(legacy: boolean, denied = false) {
         stored.push(body);
         return new Response(null, { status: 201 });
       }
+      if (new Headers(init?.headers).get('Accept')?.includes('vnd.pgrst.object')) return json(previous);
       if (legacy && parsed.searchParams.get('select')?.includes('accuracy_m')) return json({
         code: '42703', message: 'column lokasi_armada.accuracy_m does not exist', details: null, hint: null,
       }, 400);
@@ -112,4 +113,33 @@ test('GPS tidak menulis titik tidak valid atau mengabaikan guard peran', async (
   const deniedActions = denied.load(new URL('../../../sopir/actions.ts', import.meta.url));
   await assert.rejects(deniedActions.kirimLokasiAction('trip-a', 'truck-a', -6.9, 108.4, 10, null, null), /Akses ditolak/);
   assert.equal(denied.writes.length, 0);
+});
+
+test('baseline GPS tersimpan menolak lonjakan setelah pelacak dimuat ulang', async () => {
+  const now = Date.now();
+  const s = setup(true, false, { lat: -6.9, lng: 108.4, direkam_at: new Date(now - 5_000).toISOString() });
+  const actions = s.load(new URL('../../../sopir/actions.ts', import.meta.url));
+  const result = await actions.kirimLokasiAction('trip-a', 'truck-a', -6, 109, 10, null, null, now) as { ok: boolean };
+  assert.equal(result.ok, false);
+  assert.equal(s.writes.length, 0);
+});
+
+test('waktu GPS dipertahankan meski unggahan pertama terlambat', async () => {
+  const now = Date.now();
+  const s = setup(false, false, { lat: 0, lng: 0, direkam_at: new Date(now - 21_000).toISOString() });
+  const actions = s.load(new URL('../../../sopir/actions.ts', import.meta.url));
+  const measuredAt = now - 1_000;
+  const result = await actions.kirimLokasiAction('trip-a', 'truck-a', 0, 0.0005, 10, null, null, measuredAt) as { ok: boolean };
+  assert.equal(result.ok, true);
+  assert.equal(s.stored[0].direkam_at, new Date(measuredAt).toISOString());
+});
+
+test('waktu GPS di masa depan atau terlalu lama ditolak sebelum menulis', async () => {
+  const s = setup(false);
+  const actions = s.load(new URL('../../../sopir/actions.ts', import.meta.url));
+  for (const timestampMs of [Date.now() + 3_600_000, Date.now() - 3_600_000, Number.NaN]) {
+    const result = await actions.kirimLokasiAction('trip-a', 'truck-a', 0, 0, 10, null, null, timestampMs) as { ok: boolean };
+    assert.equal(result.ok, false);
+  }
+  assert.equal(s.writes.length, 0);
 });

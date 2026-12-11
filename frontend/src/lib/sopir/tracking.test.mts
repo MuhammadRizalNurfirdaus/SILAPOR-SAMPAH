@@ -89,11 +89,40 @@ test('historical GPS spikes are skipped without changing the stored points', () 
 
 test('GPS server schema accepts nullable sensors and rejects out-of-range metadata', () => {
   assert.equal(typeof validation.gpsLocationSchema?.safeParse, 'function');
-  const valid = { lat: -6.9, lng: 108.4, accuracyM: 35, speedMps: null, altitudeM: null };
+  const valid = { lat: -6.9, lng: 108.4, accuracyM: 35, speedMps: null, altitudeM: null, timestampMs: 1_000 };
   assert.equal(validation.gpsLocationSchema!.safeParse(valid).success, true);
   assert.equal(validation.gpsLocationSchema!.safeParse({ ...valid, accuracyM: 36 }).success, false);
   assert.equal(validation.gpsLocationSchema!.safeParse({ ...valid, lng: 181 }).success, false);
   assert.equal(validation.gpsLocationSchema!.safeParse({ ...valid, speedMps: 37 }).success, false);
+});
+
+test('stationary GPS jitter within uncertainty does not accumulate distance or speed', () => {
+  const points = Array.from({ length: 721 }, (_, index) =>
+    point(0, index % 2 ? 0.00009 : 0, 1_000 + index * 5_000, { accuracyM: 15, speedMps: 0 })
+  );
+  const summary = tracking.summarizeGpsTrack!(points);
+  assert.equal(summary.distanceM, 0);
+  assert.equal(summary.currentSpeedMps, 0);
+  const identical = tracking.summarizeGpsTrack!([point(0, 0, 1_000), point(0, 0, 6_000)]);
+  assert.equal(identical.distanceM, 0);
+  assert.equal(identical.currentSpeedMps, 0);
+});
+
+test('slow movement eventually exceeds GPS uncertainty and remains measurable', () => {
+  const summary = tracking.summarizeGpsTrack!([
+    point(0, 0, 1_000), point(0, 0.00005, 6_000), point(0, 0.0001, 11_000),
+    point(0, 0.0002, 21_000), point(0, 0.0004, 41_000),
+  ]);
+  assert.ok(summary.distanceM > 40 && summary.distanceM < 45);
+});
+
+test('rejected duplicate or jump cannot overwrite the accepted elevation', () => {
+  const summary = tracking.summarizeGpsTrack!([
+    point(0, 0, 1_000, { altitudeM: 101 }),
+    point(0, 0.1, 1_000, { altitudeM: 998 }),
+    point(0, 0.1, 6_000, { altitudeM: 999 }),
+  ]);
+  assert.equal(summary.elevationM, 101);
 });
 
 test('route history keeps each same-armada trip and its points separate', () => {
