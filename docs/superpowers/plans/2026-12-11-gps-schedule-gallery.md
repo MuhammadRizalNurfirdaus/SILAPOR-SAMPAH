@@ -119,8 +119,17 @@
 **Files:**
 - No additional source files.
 
-- [x] Run `cd frontend && npm test` (89 tests pass at this checkpoint).
+- [x] Run `cd frontend && npm test` (96 tests pass after review fixes).
 - [x] Run `cd frontend && npm run lint` (0 errors, 6 pre-existing Admin warnings).
 - [x] Run `cd frontend && npm run build` (includes TypeScript and the new route).
-- [ ] Review `git diff` and `git status --short`; verify user-owned edits remain intact and the GPS migration is additive only.
+- [x] Review `git diff` and `git status --short`; retain the pre-existing driver edits, confirm the GPS migration only adds nullable columns/checks, and pass `git diff --check`.
 - [x] Check local Supabase availability: project container absent, so local migration application is skipped; hosted project remains unchanged. Legacy GPS read/write compatibility is covered by integration tests, and existing hosted history was read successfully.
+
+## Final verification
+
+- Fresh review identified six important GPS/gallery state and timing gaps; reproduced each and fixed them in one pass. The rejected-elevation issue was included because discarded GPS fixes must not change the displayed altitude.
+- `npm test`: 96/96 pass. `npm run lint`: exit 0 with six existing Admin unused-variable warnings. `npm run build`: exit 0, including TypeScript.
+- Schedule browser checks pass for seven weekdays, default today WIB, date/year/empty/error states, anonymous redirect, and ten viewport sizes from 320 to 1920 px.
+- `node scripts/test-galeri-validasi.mjs <storage-state>` passes button, keyboard, swipe, and reopen scenarios. The component regression covers selected-photo removal after filtered refresh.
+- `node scripts/test-gps-map.mjs <storage-state>` passes metadata filtering and history→Live geometry transitions. Hosted GPS history reads return HTTP 200 without changing hosted data.
+- GPS hardware was not tested on a physical phone. Hosted migration remains unapplied; the legacy schema persists coordinates and measurement time, while sensor metadata requires the prepared migration.
