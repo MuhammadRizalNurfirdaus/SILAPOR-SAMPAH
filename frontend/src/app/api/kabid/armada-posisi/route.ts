@@ -134,7 +134,7 @@ export async function GET(req: NextRequest) {
     const trail = trailByTrip.get(trip.id) ?? [];
     const metrics = summarizeGpsMetrics(trail);
     return [{
-      id: trip.id,
+      id: armada.armada_id,
       perjalanan_id: trip.id,
       armada_id: armada.armada_id,
       plat_nomor: armada.plat_nomor,

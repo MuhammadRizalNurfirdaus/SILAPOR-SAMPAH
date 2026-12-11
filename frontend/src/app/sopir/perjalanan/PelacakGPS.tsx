@@ -68,7 +68,8 @@ export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
           point.lng,
           position.coords.accuracy,
           point.speedMps,
-          point.altitudeM
+          point.altitudeM,
+          point.timestampMs
         );
         if (!isMounted || generation !== gpsGeneration) return;
         if (!result.ok) {

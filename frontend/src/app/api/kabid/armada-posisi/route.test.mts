@@ -34,7 +34,10 @@ function setup(legacy: boolean, denied = false, previous: { lat: number; lng: nu
         stored.push(body);
         return new Response(null, { status: 201 });
       }
-      if (new Headers(init?.headers).get('Accept')?.includes('vnd.pgrst.object')) return json(previous);
+      if (parsed.searchParams.get('select') === 'lat,lng,direkam_at' && parsed.searchParams.get('limit') === '1') {
+        assert.equal(parsed.searchParams.get('perjalanan_id'), 'eq.trip-a');
+        return json(new Headers(init?.headers).get('Accept')?.includes('vnd.pgrst.object') ? previous : previous ? [previous] : []);
+      }
       if (legacy && parsed.searchParams.get('select')?.includes('accuracy_m')) return json({
         code: '42703', message: 'column lokasi_armada.accuracy_m does not exist', details: null, hint: null,
       }, 400);

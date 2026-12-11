@@ -97,40 +97,35 @@ export function summarizeGpsTrack(points: GpsPoint[]): GpsTrackSummary {
       latestSpeed = null;
       continue;
     }
-    if (point.altitudeM !== null && Number.isFinite(point.altitudeM)) elevationM = point.altitudeM;
     const currentSegment = segments.at(-1);
     const previous = currentSegment?.at(-1);
-
-    if (!previous) {
-      segments.push([point]);
-      latestSpeed = Number.isFinite(point.speedMps) && point.speedMps !== null && point.speedMps <= MAX_SPEED_MPS
-        ? point.speedMps
-        : null;
-      continue;
+    const elapsedMs = previous ? point.timestampMs - previous.timestampMs : 0;
+    const derivedSpeed = previous ? speedAntartitik(previous, point) : null;
+    if (previous) {
+      if (elapsedMs <= 0 || derivedSpeed === null) continue;
+      if (elapsedMs <= MAX_GAP_MS && derivedSpeed > MAX_SPEED_MPS) {
+        latestSpeed = null;
+        continue;
+      }
     }
-
-    const elapsedMs = point.timestampMs - previous.timestampMs;
-    const derivedSpeed = speedAntartitik(previous, point);
-    if (elapsedMs <= 0 || derivedSpeed === null) continue;
-    if (elapsedMs > MAX_GAP_MS) {
+    if (point.altitudeM !== null && Number.isFinite(point.altitudeM)) elevationM = point.altitudeM;
+    const sensorSpeed = point.speedMps !== null && Number.isFinite(point.speedMps) && point.speedMps >= 0 && point.speedMps <= MAX_SPEED_MPS
+      ? point.speedMps : null;
+    if (!previous || elapsedMs > MAX_GAP_MS) {
       segments.push([point]);
-      latestSpeed = Number.isFinite(point.speedMps) && point.speedMps !== null && point.speedMps <= MAX_SPEED_MPS
-        ? point.speedMps
-        : null;
-      continue;
-    }
-    if (derivedSpeed > MAX_SPEED_MPS) {
-      latestSpeed = null;
+      latestSpeed = sensorSpeed;
       continue;
     }
 
     const distance = jarakMeter(previous, point);
+    if (distance <= Math.max(3, previous.accuracyM ?? 0, point.accuracyM ?? 0) && (sensorSpeed === null || sensorSpeed < 0.5)) {
+      latestSpeed = 0;
+      continue;
+    }
     movingDistanceM += distance;
     movingTimeSeconds += elapsedMs / 1000;
     currentSegment!.push(point);
-    latestSpeed = Number.isFinite(point.speedMps) && point.speedMps !== null && point.speedMps <= MAX_SPEED_MPS
-      ? point.speedMps
-      : derivedSpeed;
+    latestSpeed = sensorSpeed ?? derivedSpeed;
   }
 
   return {

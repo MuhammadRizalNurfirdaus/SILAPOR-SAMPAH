@@ -8,18 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { formatWIBShort } from '@/lib/format/date';
-import { summarizeGpsMetrics, summarizeGpsTrack, type GpsPoint } from '@/lib/sopir/tracking';
-
-interface TrailPoint {
-  id: number;
-  perjalanan_id: string;
-  lat: number;
-  lng: number;
-  direkam_at: string;
-  accuracy_m: number | null;
-  speed_mps: number | null;
-  altitude_m: number | null;
-}
+import { summarizeGpsMetrics, summarizeGpsTrack, type StoredGpsPoint } from '@/lib/sopir/tracking';
 
 interface ArmadaRealtime {
   id: string;
@@ -32,7 +21,7 @@ interface ArmadaRealtime {
   lat: number | null;
   lng: number | null;
   direkam_at: string | null;
-  trail: TrailPoint[];
+  trail: StoredGpsPoint[];
   distanceM: number;
   currentSpeedMps: number | null;
   averageSpeedMps: number | null;
@@ -43,17 +32,6 @@ const TRAIL_COLORS = ['#15803D', '#2563EB', '#D97706', '#7C3AED', '#DC2626'];
 
 const KUNINGAN_CENTER: [number, number] = [-6.9765, 108.4831];
 const emptySubscribe = () => () => {};
-
-function toGpsPoint(point: TrailPoint): GpsPoint {
-  return {
-    lat: point.lat,
-    lng: point.lng,
-    accuracyM: point.accuracy_m,
-    speedMps: point.speed_mps,
-    altitudeM: point.altitude_m,
-    timestampMs: new Date(point.direkam_at).getTime(),
-  };
-}
 
 function MapResizeHandler() {
   const map = useMap();
@@ -118,6 +96,7 @@ export default function KabidRealtimeMapClient() {
 
   useEffect(() => {
     let active = true;
+    autoFollowInitialized.current = false;
     const supabase = createClient();
 
     // 1. Muat posisi awal armada beroperasi + riwayat rute
@@ -183,15 +162,16 @@ export default function KabidRealtimeMapClient() {
           }
 
           const direkamAt = row.direkam_at || new Date().toISOString();
-          const point: TrailPoint = {
+          const point: StoredGpsPoint = {
             id: row.id ?? Date.now(),
             perjalanan_id: row.perjalanan_id,
             lat: row.lat,
             lng: row.lng,
             direkam_at: direkamAt,
-            accuracy_m: row.accuracy_m ?? null,
-            speed_mps: row.speed_mps ?? null,
-            altitude_m: row.altitude_m ?? null,
+            accuracyM: row.accuracy_m ?? null,
+            speedMps: row.speed_mps ?? null,
+            altitudeM: row.altitude_m ?? null,
+            timestampMs: new Date(direkamAt).getTime(),
           };
 
           setArmadaList((prev) => {
@@ -204,7 +184,7 @@ export default function KabidRealtimeMapClient() {
               a.perjalanan_id === row.perjalanan_id
                 ? (() => {
                     const trail = [...a.trail, point];
-                    const metrics = summarizeGpsMetrics(trail.map(toGpsPoint));
+                    const metrics = summarizeGpsMetrics(trail);
                     return { ...a, ...metrics, lat: point.lat, lng: point.lng, direkam_at: point.direkam_at, trail };
                   })()
                 : a,
@@ -296,7 +276,7 @@ export default function KabidRealtimeMapClient() {
           />
           {armadaList.map((a, idx) => {
             const color = TRAIL_COLORS[idx % TRAIL_COLORS.length];
-            const track = summarizeGpsTrack(a.trail.map(toGpsPoint));
+            const track = summarizeGpsTrack(a.trail);
             const trailSegments = track.segments.map((segment) =>
               segment.map((pt): [number, number] => [pt.lat, pt.lng]),
             );

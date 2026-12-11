@@ -8,4 +8,5 @@ export const gpsLocationSchema = z.object({
   accuracyM: z.number().min(0).max(35),
   speedMps: z.number().min(0).max(MAX_SPEED_MPS).nullable(),
   altitudeM: z.number().nullable(),
+  timestampMs: z.number().int().min(0),
 });

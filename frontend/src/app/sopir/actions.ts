@@ -13,6 +13,7 @@ import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/b
 import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
 import { getCurrentSesiWib, isJadwalSesuaiWaktuWib } from '@/lib/jadwal';
 import { gpsLocationSchema } from '@/lib/validation/gps';
+import { isUsableGpsPoint, type GpsPoint } from '@/lib/sopir/tracking';
 
 const MAX_FOTO_SIZE = 5 * 1024 * 1024; // 5 MB
 const unggahBuktiSchema = z.object({
@@ -255,18 +256,33 @@ export async function kirimLokasiAction(
   lng: number,
   accuracyM: number,
   speedMps: number | null,
-  altitudeM: number | null
+  altitudeM: number | null,
+  timestampMs: number = Date.now()
 ) {
   await requireRole(['sopir']);
-  const parsed = gpsLocationSchema.safeParse({ lat, lng, accuracyM, speedMps, altitudeM });
+  const parsed = gpsLocationSchema.safeParse({ lat, lng, accuracyM, speedMps, altitudeM, timestampMs });
   if (!parsed.success) return { ok: false, error: 'Data GPS tidak valid.' };
+  const now = Date.now();
+  if (timestampMs > now + 30_000 || timestampMs < now - 300_000) {
+    return { ok: false, error: 'Waktu GPS tidak valid. Aktifkan waktu otomatis pada perangkat.' };
+  }
   const supabase = await createClient();
+  const { data: previous, error: previousError } = await supabase.from('lokasi_armada')
+    .select('lat, lng, direkam_at').eq('perjalanan_id', perjalananId)
+    .order('direkam_at', { ascending: false }).limit(1).maybeSingle();
+  if (previousError) return { ok: false, error: 'Gagal memeriksa titik GPS sebelumnya.' };
+  const baseline: GpsPoint | null = previous ? {
+    lat: previous.lat, lng: previous.lng, timestampMs: new Date(previous.direkam_at).getTime(),
+    accuracyM: null, speedMps: null, altitudeM: null,
+  } : null;
+  if (!isUsableGpsPoint(parsed.data, baseline)) return { ok: false, error: 'Titik GPS menyimpang atau sudah tercatat.' };
 
   const lokasi = {
     perjalanan_id: perjalananId,
     armada_id: armadaId,
     lat: parsed.data.lat,
     lng: parsed.data.lng,
+    direkam_at: new Date(parsed.data.timestampMs).toISOString(),
   };
   let { error } = await supabase.from('lokasi_armada').insert({
     ...lokasi,

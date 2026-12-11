@@ -86,7 +86,9 @@ export function GaleriClient({
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   // Lightbox & validasi state
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const foundIndex = items.findIndex((item) => item.id === selectedId);
+  const selectedIndex = foundIndex < 0 ? null : foundIndex;
   const [catatanValidasi, setCatatanValidasi] = useState('');
   const [isValidating, setIsValidating] = useState(false);
   const [validasiMsg, setValidasiMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(
@@ -96,7 +98,7 @@ export function GaleriClient({
 
   const openPreview = useCallback((idx: number) => {
     if (isValidating || !items[idx]) return;
-    setSelectedIndex(idx);
+    setSelectedId(items[idx].id);
     setCatatanValidasi(items[idx].catatan_validasi ?? '');
     setValidasiMsg(null);
   }, [items, isValidating]);
@@ -159,7 +161,7 @@ export function GaleriClient({
     if (selectedIndex === null) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedIndex(null);
+      if (e.key === 'Escape') setSelectedId(null);
       const target = e.target;
       if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
       if (e.key === 'ArrowLeft') handlePrev();
@@ -424,7 +426,7 @@ export function GaleriClient({
             </span>
             <button
               type="button"
-              onClick={() => setSelectedIndex(null)}
+              onClick={() => setSelectedId(null)}
               className="p-2 rounded-full hover:bg-white/20 text-white min-w-[44px] min-h-[44px] flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-white"
               aria-label="Tutup lightbox"
             >
