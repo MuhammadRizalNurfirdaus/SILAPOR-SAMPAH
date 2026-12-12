@@ -1,55 +1,69 @@
 # SILAPOR SAMPAH (Sistem Lapor dan Pemantauan Pengangkutan Sampah)
-### Dinas Lingkungan Hidup Kabupaten Kuningan
+
+Dinas Lingkungan Hidup Kabupaten Kuningan
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.4-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-Database%20%26%20Auth-3ECF8E?style=for-the-badge&logo=supabase)](https://supabase.com/)
-[![Leaflet](https://img.shields.io/badge/Leaflet-Realtime%20Maps-199900?style=for-the-badge&logo=leaflet)](https://leafletjs.com/)
+[![Leaflet](https://img.shields.io/badge/Leaflet-1.9-199900?style=for-the-badge&logo=leaflet)](https://leafletjs.com/)
 
-Aplikasi web modern, mobile-first, dan responsif (320–1920 px) yang dikembangkan untuk **Dinas Lingkungan Hidup (DLH) Kabupaten Kuningan** guna memudahkan masyarakat melaporkan TPS yang belum diangkut secara transparan, serta mengoptimalkan operasional dan pemantauan penugasan armada pengangkutan sampah secara realtime.
+Aplikasi web untuk aduan TPS, jadwal pengangkutan, pelacakan armada, bukti foto, dan laporan operasional DLH Kabupaten Kuningan. Antarmuka berbahasa Indonesia, memakai waktu WIB, dan dirancang untuk layar 320 sampai 1920 px.
 
 > [!WARNING]
-> **Status: Dalam Pengembangan (Development).** Fitur inti sudah tersedia, tetapi aplikasi belum diuji penuh untuk produksi. Beberapa bagian masih dalam proses verifikasi (misalnya integrasi penyimpanan foto IDrive e2 dan pengujian UAT lanjutan). Jangan gunakan untuk data operasional nyata sebelum seluruh UAT dinyatakan lulus.
+> **Status: dalam pengembangan.** Pemeriksaan 13 Desember 2026 menghasilkan 508 tes lulus, build lulus, dan lint tanpa error. Penerapan migrasi, UAT lapangan, dan peninjauan keamanan produksi masih diperlukan; lihat [status verifikasi](#migrasi-dan-status-verifikasi) dan [batasan](#batasan-dan-keputusan-dlh).
 
 ---
 
-## Daftar Isi
+## Daftar isi
 
-- [Pembaruan Terbaru (11 Desember 2026)](#pembaruan-terbaru-11-desember-2026)
-- [Peran & Fitur Utama](#-peran--fitur-utama)
-- [Tumpukan Teknologi](#-tumpukan-teknologi)
-- [Struktur Proyek](#-struktur-proyek)
-- [Prasyarat & Instalasi](#-prasyarat--instalasi)
-- [Environment Variables](#-environment-variables)
-- [Daftar Perintah (NPM Scripts & UAT)](#-daftar-perintah)
-- [Panduan Singkat Pengguna per Peran](#-panduan-singkat-per-peran)
-- [Checklist Keamanan & Proteksi Sistem](#-checklist-keamanan)
-- [Panduan Deployment ke Vercel](#-panduan-deployment-ke-vercel)
-- [Pertanyaan Terbuka untuk DLH Kuningan](#-pertanyaan-terbuka-untuk-dlh)
+- [Pembaruan terbaru, 13 Desember 2026](#pembaruan-terbaru-13-desember-2026)
+- [Dokumen perancangan](#dokumen-perancangan)
+- [Peran dan fitur utama](#peran-dan-fitur-utama)
+- [Tumpukan teknologi](#tumpukan-teknologi)
+- [Struktur proyek](#struktur-proyek)
+- [Prasyarat dan instalasi](#prasyarat-dan-instalasi)
+- [Konfigurasi lokal](#konfigurasi-lokal)
+- [Perintah dan pengujian](#perintah-dan-pengujian)
+- [Akun dan panduan pengguna](#akun-dan-panduan-pengguna)
+- [Keamanan dan privasi](#keamanan-dan-privasi)
+- [Deployment ke Vercel](#deployment-ke-vercel)
+- [Batasan dan keputusan DLH](#batasan-dan-keputusan-dlh)
 
 ---
 
-## Pembaruan Terbaru (11 Desember 2026)
+## Pembaruan terbaru, 13 Desember 2026
+
+### Dokumen dan alur operasional
+
+- Skenario, activity, dan sequence memakai ID UC-01 sampai UC-17. Sequence mencakup 424 pesan dan pemetaan 467 aktivitas, dengan partisipan aktor, Sistem, serta Database. Tautan seluruh format tersedia pada [dokumen perancangan](#dokumen-perancangan).
+- Sopir memakai navigasi **Beranda**, **Jadwal Saya**, dan **Perjalanan**. Aplikasi memeriksa ulang GPS saat tombol mulai ditekan, memeriksa penugasan dan sesi WIB, serta menolak perjalanan baru bila seluruh TPS hari itu sudah selesai.
+- Pelacak GPS berada pada layout Sopir agar tetap terpasang saat berpindah ke unggah bukti atau akhiri perjalanan. Setelah halaman dimuat ulang, pelacak memulihkan metrik dan titik acuan dari riwayat tersimpan sebelum mengirim posisi berikutnya.
+- Form laporan mengirim beberapa lokasi dan biaya BBM dalam satu permintaan. Penyimpanan laporan dan validasi bukti terkait memakai satu transaksi; pengiriman ulang dengan ID yang sama tidak menggandakan laporan. Penerapan migrasi terkait tetap diperlukan.
+- Ekspor membaca data per halaman sampai batas 10.000 baris, memakai periode WIB, dan menyertakan Aduan pada ekspor gabungan. Form ekspor menyediakan pilihan sopir dan rentang tanggal.
+- Admin mengelola Armada, TPS, Pengguna, Jadwal, dan Sopir dalam menu Kelola Data. Perubahan username menyelaraskan email login; password baru pada Ubah Pengguna bersifat opsional dan minimal delapan karakter bila diisi.
 
 ### Pelacakan GPS dan riwayat rute
 
 - Sopir mengirim titik GPS valid dengan batas interval 5 detik. Aplikasi menyaring akurasi di atas 35 meter, lonjakan kecepatan di atas 130 km/jam pada segmen yang tersambung, serta jitter saat kendaraan diam agar jarak tidak bertambah karena pergeseran sinyal.
-- Server memeriksa titik terakhir perjalanan untuk menolak lonjakan setelah sopir memuat ulang halaman. Waktu pengukuran GPS tersimpan pada `direkam_at`, sehingga keterlambatan unggahan tidak mengubah interval antar titik. Aktifkan waktu otomatis pada perangkat; server menerima waktu sensor hingga 5 menit di belakang atau 30 detik di depan waktu server.
+- Server memeriksa titik terakhir perjalanan untuk menolak lonjakan setelah sopir memuat ulang halaman. Aplikasi menyimpan waktu pengukuran GPS, sehingga keterlambatan unggahan tidak mengubah interval antar titik. Aktifkan waktu otomatis pada perangkat; server menerima waktu sensor hingga 5 menit di belakang atau 30 detik di depan waktu server.
 - Kabid melihat riwayat berdasarkan tanggal WIB. Setiap perjalanan memiliki jejak terpisah, termasuk saat satu armada melakukan beberapa perjalanan pada hari yang sama. Jeda lebih dari 60 detik memutus garis agar peta tidak menghubungkan bagian rute yang kehilangan sinyal.
 - Peta memakai bentuk metadata yang sama untuk data awal dan pembaruan realtime. Saat Kabid kembali dari riwayat ke **Live**, peta memilih armada yang tersedia dan menampilkan kembali garisnya.
-- Halaman perjalanan sopir menampilkan jarak, kecepatan, dan elevasi bila tersedia. Ringkasan di halaman ini dimulai ulang saat pelacak dimuat ulang; titik yang sudah tersimpan tetap tersedia pada riwayat Kabid.
+- Halaman sopir menampilkan jarak, kecepatan, dan elevasi bila tersedia. Ringkasan dipulihkan dari seluruh halaman riwayat GPS, termasuk perjalanan dengan lebih dari 1.000 titik. Kegagalan pembacaan menampilkan peringatan dan percobaan ulang.
 
-GPS memerlukan izin lokasi dan halaman perjalanan tetap terbuka. Browser tidak menjamin pencatatan saat halaman ditutup atau dihentikan di latar. Ketelitian jejak mengikuti GPS perangkat; aplikasi tidak mencocokkan titik ke jaringan jalan.
+GPS memerlukan izin lokasi dan portal Sopir tetap terbuka. Pelacak meminta Screen Wake Lock bila tersedia agar layar tetap menyala. Browser tidak menjamin pencatatan saat halaman ditutup atau dihentikan di latar. Ketelitian jejak mengikuti GPS perangkat; aplikasi tidak mencocokkan titik ke jaringan jalan.
 
-### Jadwal Armada Kabid
+### Jadwal armada dan TPS
 
-- Menu **Jadwal Armada** berada di sebelah kiri **Pemantauan**, pada `/kabid/jadwal`, untuk Kabid dan Admin.
+- Menu **Jadwal Armada** berada di sebelah kiri **Pemantauan**, untuk Kabid dan Admin.
 - Tab **Senin, Selasa, Rabu, Kamis, Jumat, Sabtu, dan Minggu** menampilkan hari dalam pekan tanggal pilihan. Saat membuka halaman tanpa filter tanggal, hari ini menurut WIB langsung aktif.
 - Pemilih tanggal dan tombol **Hari Ini** tetap tersedia. Jadwal menampilkan TPS/lokasi, plat dan jenis armada, pengemudi, serta sesi pagi/siang dari jadwal mingguan dan tahun yang sesuai.
 - Pengguna HP melihat kartu jadwal; pengguna tablet dan desktop melihat tabel.
+- Masyarakat dapat membuka **Jadwal Armada** tanpa login. Sopir melihat penugasan pribadinya pada **Jadwal Saya**; Admin menghubungkan akun Sopir, master Sopir, armada, TPS, hari, dan sesi.
+- Sesi Pagi berlangsung 06.00 sampai sebelum 11.00 WIB, Siang 11.00 sampai sebelum 16.00 WIB. Sesi kedua opsional; pengangkutan mingguan menghitung hari per TPS tanpa menggandakan dua sesi pada hari yang sama.
+- Nama TPS mendukung hingga 250 karakter; kecamatan dan penanda Container opsional. Aduan baru memerlukan TPS aktif yang belum memiliki aduan Baru atau Diproses.
 
-### Catatan validasi Galeri
+### Catatan validasi galeri
 
 - Saat berpindah foto melalui tombol, panah keyboard, swipe, atau membuka ulang pratinjau, Kabid melihat catatan tersimpan milik foto tujuan atau kolom kosong. Draft foto sebelumnya tidak ikut berpindah.
 - Pilihan foto mengikuti ID. Jika foto keluar dari hasil filter setelah validasi dan refresh, pratinjau menutup agar catatannya tidak beralih ke foto lain.
@@ -57,81 +71,142 @@ GPS memerlukan izin lokasi dan halaman perjalanan tetap terbuka. Browser tidak m
 
 ### Migrasi dan status verifikasi
 
-Migrasi [20261211090649_gps_tracking_metadata.sql](supabase/migrations/20261211090649_gps_tracking_metadata.sql) menambah kolom nullable `accuracy_m`, `speed_mps`, dan `altitude_m` pada `lokasi_armada`, tanpa menghapus atau menulis ulang titik lama.
+Migrasi mencakup metadata GPS, penyimpanan laporan dalam satu transaksi, serta validasi penugasan dan sesi perjalanan. Pengelola perlu memeriksa kesiapan penerapannya pada lingkungan tujuan sebelum memakai fitur terkait. Kelulusan build tidak menggantikan pengujian integrasi database.
 
-Pada pemeriksaan 11 Desember 2026, migrasi metadata **belum diterapkan ke Supabase hosted** dan stack Supabase lokal tidak aktif untuk uji migrasi. Aplikasi tetap mendukung skema lama: koordinat dan waktu pengukuran tersimpan, sedangkan penyimpanan metadata sensor memerlukan migrasi tersebut.
+Retensi manual dan otomatis pada aplikasi ditunda menunggu keputusan DLH. Pengelola perlu menyelaraskan penerapan kebijakan tersebut pada lingkungan tujuan. Seluruh perubahan skema proyek tetap melalui berkas di `supabase/migrations/`.
 
-| Pemeriksaan terakhir | Hasil |
+| Pemeriksaan 13 Desember 2026 | Hasil |
 |---|---|
-| `npm test` | 96 tes lulus, termasuk penyaringan GPS, kompatibilitas skema lama/metadata, tanggal WIB, dan catatan foto setelah refresh |
-| `npm run lint` | 0 error; 6 warning variabel tidak terpakai yang sudah ada pada modul Admin |
-| `npm run build` | Lulus, termasuk pemeriksaan TypeScript |
-| Uji browser jadwal | Tab tujuh hari, hari ini WIB, filter tanggal/tahun, akses anonim, dan 10 ukuran layar 320–1920 px lulus |
-| Uji browser peta dan Galeri | Filter metadata GPS, kembali ke Live, serta perpindahan catatan foto lulus |
-| Baca riwayat GPS hosted | HTTP 200; titik lama tetap terbaca tanpa mengubah data hosted |
+| `npm test` dari `frontend/` | 508 tes lulus; 0 gagal dan 0 dilewati. Mencakup alur laporan/ekspor, validasi aduan, penugasan sopir, GPS, dan galeri dengan mock/stub sesuai tes. |
+| `npm run lint` dari `frontend/` | 0 error; 6 warning variabel tidak terpakai pada modul Admin. |
+| `npm run build` dari `frontend/` | Lulus kompilasi, TypeScript, dan pembuatan halaman. |
+| Sequence diagram | 17 diagram, 51 lifeline, 424 pesan, 17 caption, 28 halaman A3; isi draw.io, SVG, Word, PDF dan ZIP konsisten, font pesan minimal 10 pt. |
 
-Uji GPS pada HP fisik belum dilakukan. Rincian perubahan dan pengujian tersedia pada [desain](docs/superpowers/specs/2026-12-11-gps-riwayat-rute-design.md) dan [rencana implementasi](docs/superpowers/plans/2026-12-11-gps-schedule-gallery.md).
+Uji browser dan lapangan tidak diulang dalam pembaruan dokumentasi ini. Catatan browser 11 Desember mencakup jadwal, metadata peta, kembali ke Live, galeri, dan ukuran layar 320 sampai 1920 px; hasil tersebut bukan UAT produksi terbaru. Rincian GPS tersedia pada [desain](docs/superpowers/specs/2026-12-11-gps-riwayat-rute-design.md) dan [rencana implementasi](docs/superpowers/plans/2026-12-11-gps-schedule-gallery.md).
 
 ---
 
-## 🚀 Peran & Fitur Utama
+## Dokumen perancangan
 
-Sistem menerapkan **Role-Based Access Control (RBAC)** ketat dengan 4 jenis akses:
+| Dokumen | Berkas |
+|---|---|
+| Kebutuhan produk | [PRD](PRD.md), [panduan implementasi](BUILD_GUIDE.md), [spesifikasi responsif](RESPONSIVE_SPEC.md), [workflow pengembangan](MASTER_PROMPT.md) |
+| Skenario 17 use case | [Word](skenariousecase.docx) |
+| Activity diagram, 17 halaman diagram | [Word](activityusecase.docx), [PDF](activityusecase.pdf), [draw.io](activityusecase.drawio), [ZIP PNG/SVG](activityusecase-gambar.zip) |
+| Class diagram | [Word](classdiagram.docx), [PDF](classdiagram.pdf), [draw.io](classdiagram.drawio), [PNG](classdiagram.png), [SVG](classdiagram.svg), [ZIP](classdiagram-gambar.zip) |
+| Tampilan class dengan rincian database | [draw.io](classdiagram-database.drawio), [PNG](classdiagram-database.png), [SVG](classdiagram-database.svg) |
+| Sequence diagram | [Word](sequencediagram.docx), [PDF](sequencediagram.pdf), [draw.io](sequencediagram.drawio), [ZIP 17 PNG + 17 SVG](sequencediagram-gambar.zip) |
+| Keterlacakan sequence | [Pemetaan skenario, aktivitas, operasi class, dan sumber kode](keterlacakan-sequence.md) |
+| Model dan laporan terdahulu | [Model `.mdl`](perancangan.mdl), [laporan kerja praktek](<LAPORAN KERJA PRAKTEK.pdf>), [catatan instalasi awal](framework.md) |
 
-### 1. Publik (Masyarakat Kuningan) — Tanpa Akun
-- **Buat Aduan Sampah (Layar 04/04b/05)**: Formulir laporan titik sampah dilengkapi foto bukti (kompresi otomatis di klien), deskripsi lokasi, koordinat GPS (opsional), proteksi Cloudflare Turnstile, honeypot, dan rate limit.
+Dokumen kebutuhan dan model terdahulu memuat sebagian rancangan awal. Untuk perilaku aplikasi saat ini, periksa kode, migrasi, dan status verifikasi di README ini. Model `.mdl` tidak diperbarui pada revisi sequence.
+
+### Daftar use case
+
+| ID | Nama use case | Aktor |
+|---|---|---|
+| UC-01 | Login Sistem | Admin, Sopir, Kepala Bidang |
+| UC-02 | Kelola Data Armada | Admin |
+| UC-03 | Kelola Data Pengguna | Admin |
+| UC-04 | Kelola Data Sopir | Admin |
+| UC-05 | Kelola Data TPS | Admin |
+| UC-06 | Kelola Data Jadwal | Admin |
+| UC-07 | Melihat Jadwal Armada | Sopir, Kepala Bidang |
+| UC-08 | Memulai Perjalanan Armada (Rute Garasi) | Sopir |
+| UC-09 | Mengunggah Foto TPS yang Sudah Diangkut | Sopir |
+| UC-10 | Mengakhiri Perjalanan Armada (Kembali ke Garasi) | Sopir |
+| UC-11 | Menyampaikan Aduan Lokasi Sampah | Masyarakat |
+| UC-12 | Melihat Hasil Respon Aduan | Masyarakat |
+| UC-13 | Memantau Posisi Armada dan Status Pengangkutan | Kepala Bidang, Masyarakat |
+| UC-14 | Memeriksa Foto Bukti Pengangkutan | Kepala Bidang |
+| UC-15 | Menerima dan Merespon Aduan Masyarakat | Kepala Bidang |
+| UC-16 | Membuat Laporan dan Ekspor Excel (.xlsx) | Kepala Bidang, Admin |
+| UC-17 | Logout Sistem | Admin, Sopir, Kepala Bidang |
+
+Kepala Bidang pada tabel merujuk Kepala Bidang Pengelolaan Sampah. Admin juga memiliki akses modul Kabid sesuai otorisasi aplikasi.
+
+### Membaca sequence diagram
+
+Setiap diagram menampilkan aktor, Sistem, dan Database. Sistem merangkum antarmuka, autentikasi, GPS, penyimpanan foto, validasi, serta ekspor; interaksi penyimpanan data aplikasi berlangsung antara Sistem dan Database. Kondisi seperti `[Tambah]`, `[Ubah]`, dan `[Hapus]` menentukan jalur yang dipilih. Jalur kegagalan berlaku pada titik yang gagal dan tidak dilanjutkan setelah jalur berhasil.
+
+Nama partisipan tidak memakai awalan titik dua. Diagram memakai lifeline vertikal putus-putus dan tidak memiliki kalimat pemisah atau judul atas; caption Word/PDF dan nama halaman draw.io menunjukkan use case. Word/PDF memakai A3 portrait, dengan diagram panjang bersambung tanpa mengulang kotak partisipan. Arsip gambar mempertahankan 17 diagram utuh serta salinan draw.io dan matriks keterlacakan.
+
+---
+
+## Peran dan fitur utama
+
+Ada tiga peran akun internal, `sopir`, `kabid`, dan `admin`, serta akses publik tanpa akun.
+
+### 1. Publik tanpa akun
+
+- **Buat Aduan Sampah**: Pilih TPS aktif yang belum memiliki aduan Baru/Diproses, isi identitas dan deskripsi, lampirkan foto JPG/PNG/WebP maksimal 5 MB setelah kompresi, lalu setujui pernyataan keabsahan. Kompresi di browser, Turnstile, honeypot, dan batas lima aduan per jam per hash IP melindungi pengiriman.
 - **Kode Tiket Instan**: Tiket acak format `SLP-YYMM-XXXXXXXX` diterbitkan langsung untuk warga.
-- **Cek Status Aduan (Layar 06/06b)**: Pantau perkembangan aduan secara transparan beserta catatan tindak lanjut dari petugas DLH.
-- **Peta Armada Publik (Layar 03)**: Memantau armada pengangkut yang sedang beroperasi dengan plat nomor disamarkan untuk privasi (`E **** **`) dan pembaruan berkala 15 detik.
+- **Cek Status Aduan**: Lihat aduan dan respons publik, cari berdasarkan nomor aduan, nama TPS, atau lokasi. Nama dan telepon pelapor tidak ditampilkan.
+- **Peta Armada**: Pembaruan setiap lima detik, plat disamarkan, tanpa nama sopir. Posisi yang lebih tua dari sepuluh menit tidak ditampilkan.
+- **Jadwal Armada**: Jadwal publik menurut tanggal WIB dengan data operasional yang dipilih untuk tampilan publik.
 
-### 2. Sopir (Pengemudi Armada Lapangan) — Mobile Priority
-- **Dashboard Tugas (Layar 07)**: Memilih unit armada yang berstatus `garasi` (armada `perawatan` otomatis disembunyikan).
-- **Perjalanan Aktif (Layar 08)**: Memulai perjalanan via RPC database atomik, mengirim titik GPS valid dengan batas interval 5 detik, melihat ringkasan jarak/kecepatan/elevasi, serta memakai Screen Wake Lock saat tersedia agar layar tetap menyala.
-- **Unggah Bukti Lapangan (Layar 09/09b)**: Mengambil foto hasil pengangkutan langsung dari kamera/galeri, kompresi browser otomatis, dan penyimpanan aman ke bucket privat IDrive e2 (S3-compatible).
+### 2. Sopir
+
+- **Beranda dan Jadwal Saya**: Lihat progres TPS dan penugasan pribadi yang terhubung ke akun. Saat tidak ada tugas aktif, aplikasi menampilkan jadwal berikutnya bila tersedia.
+- **Perjalanan**: Mulai dengan armada penugasan yang tersedia pada sesi hari ini. Form mewajibkan GPS siap dan memeriksanya ulang saat mulai; pelacak mengirim titik valid dengan batas interval lima detik serta memulihkan ringkasan jarak/kecepatan/elevasi setelah reload.
+- **Unggah Bukti Lapangan**: Foto kamera/galeri untuk TPS dalam jadwal sopir dan armada hari ini, maksimal satu bukti per lokasi pada perjalanan yang sama. Foto JPG/PNG/WebP dikompres di browser, dibatasi 5 MB, dan disimpan melalui server.
 - **Akhiri Perjalanan (Layar 10)**: Validasi ketat wajib memiliki minimal 1 foto bukti penanganan sebelum perjalanan dapat diakhiri dan status armada kembali ke `garasi`.
 
-### 3. Kepala Bidang (Kabid Pengelolaan Sampah)
-- **Jadwal Armada** (`/kabid/jadwal`): Tab Senin–Minggu dengan hari ini WIB sebagai pilihan awal, filter tanggal, dan daftar TPS, armada, pengemudi, serta sesi pengangkutan.
+### 3. Kepala Bidang Pengelolaan Sampah
+
+- **Jadwal Armada**: Tab Senin–Minggu dengan hari ini WIB sebagai pilihan awal, filter tanggal, dan daftar TPS, armada, pengemudi, serta sesi pengangkutan.
 - **Pemantauan Operasional (Layar 11)**: Kartu statistik ringkasan (unit beroperasi, garasi, perawatan, ritasi hari ini, aduan baru), daftar perjalanan aktif, peta armada Realtime, serta riwayat GPS per perjalanan dengan filter tanggal WIB.
 - **Galeri Bukti Pengangkutan (Layar 12)**: Grid dokumentasi visual dengan signed URL berumur pendek (≤ 5 menit), filter tanggal, armada, dan sopir, serta modal Lightbox layar penuh dengan swipe dan keyboard. Catatan validasi mengikuti foto yang dipilih.
 - **Daftar & Detail Aduan (Layar 13/14)**: Manajemen aduan masuk, filter status dan tanggal, tampilan kartu di HP & tabel di desktop, serta form respon yang otomatis memperbarui status aduan via trigger database.
 - **Fitur "Kabari WA" 1-Klik**: Tombol langsung di setiap baris antrean aduan, detail aduan, dan notifikasi pasca-respon untuk mengabari pelapor via WhatsApp Web/App dengan pesan otomatis resmi yang rapi memuat salam resmi DLH Kuningan, kode tiket, status tindak lanjut, catatan petugas, serta tautan pelacakan status warga.
-- **Laporan & Ekspor Excel (Layar 15/15b)**: Ekspor rekapitulasi data 2 sheet (*Aduan* dan *Perjalanan & Bukti*) ke format `.xlsx` (ExcelJS), pembatasan 10.000 baris, dan penanganan status error Layar 15b.
+- **Laporan Operasional**: Input waktu WIB, armada, personil, beberapa lokasi, biaya BBM, dan bukti pilihan. Penyimpanan laporan serta verifikasi bukti memakai satu transaksi.
+- **Ekspor Excel**: Pilih sopir dan periode, maksimal 366 hari inklusif dan 10.000 baris data. Ekspor gabungan memuat lembar Operasional & BBM, Aduan, Perjalanan & Bukti, serta Jadwal Armada 2026 bila periode beririsan dengan 2026. Foto dapat tertanam dalam berkas; kegagalan membaca foto menghasilkan label pengganti. Lembar Jadwal 2026 memuat seluruh jadwal tahun itu dan tidak mengikuti pilihan sopir atau hari dalam periode.
 
 ### 4. Administrator (DLH Kuningan)
+
 - **Kelola Armada (Layar 16–19)**: CRUD armada kendaraan sampah (Dump Truck, Armroll, Compactor, Pickup, dll.). Plat nomor otomatis kapital dan unik. Penghapusan armada yang memiliki riwayat operasional menerapkan **Soft Delete** (`is_active = false`) agar integritas riwayat tetap utuh.
 - **Kelola Pengguna (Layar 20–23)**: CRUD akun petugas lapangan dan pimpinan via Supabase Auth Admin API. Proteksi sistem: Administrator tidak dapat menghapus atau menonaktifkan akun miliknya sendiri.
-- **Retensi Data Identitas Warga (UU No. 27/2022 PDP)**: Kebijakan perlindungan privasi otomatis dan manual. Aduan masyarakat yang telah selesai lebih dari 2 tahun secara otomatis (via background cron harian) maupun manual dianonimkan (nama diubah menjadi *Masyarakat (Anonim UU PDP)*, nomor telepon menjadi *080000000000*, dan IP hash dikosongkan) guna memenuhi ketentuan UU Pelindungan Data Pribadi.
-- **Audit Logging**: Setiap tindakan administratif (buat/ubah/hapus armada dan akun, serta eksekusi retensi data) dicatat permanen ke tabel `audit_log`.
+- **Kelola Sopir, TPS, dan Jadwal**: Hubungkan akun Sopir dengan armada, kontak opsional dan kru Dump Truck; susun penugasan beberapa TPS, hari, serta satu atau dua sesi. Perubahan data Sopir menyelaraskan jadwal terkait.
+- **Retensi Identitas Warga**: Halaman statistik tetap tersedia, tetapi tindakan pembersihan manual dan otomatis ditunda. Batas simpan masih menunggu keputusan DLH.
+- **Audit Log**: Aplikasi mencatat tindakan administratif pada `audit_log`; lihat rincian jalur tiap use case pada matriks keterlacakan.
 
 ---
 
-## 🛠 Tumpukan Teknologi
+## Tumpukan teknologi
+
+Versi berikut mengikuti manifest dan lockfile frontend pada pemeriksaan 13 Desember 2026.
 
 | Lapisan | Teknologi | Keterangan |
 |---|---|---|
-| **Framework** | Next.js 16.4 (App Router & Turbopack) | Server Components, Server Actions, Route Handlers |
-| **Bahasa** | TypeScript 5.9 | Tipe skema database terintegrasi otomatis |
-| **Styling** | Tailwind CSS v4 & Lucide Icons | Token warna resmi DLH, mobile-first, fluid layout |
-| **Database & Auth** | Supabase (PostgreSQL 17) | RLS, Triggers, Stored Procedures, Realtime Pub/Sub |
-| **Peta Digital** | Leaflet & OpenStreetMap | Dynamic import SSR:false, touch gestures, custom marker |
+| **Framework** | Next.js 16.4.6, React 19.3.0 | App Router, Server Components, Server Actions, Route Handlers, Turbopack |
+| **Bahasa** | TypeScript 5.9.3 | Definisi tipe database di `frontend/src/types/`; regenerasi melalui skrip proyek |
+| **Styling** | Tailwind CSS 4.3.3, SVG | Token warna DLH, mobile-first |
+| **Database & Auth** | Supabase / PostgreSQL | Konfigurasi lokal memakai PostgreSQL 17; RLS, trigger, RPC, Realtime |
+| **Klien Supabase** | `@supabase/supabase-js` 2.119.0, `@supabase/ssr` 0.12.7 | Klien browser, sesi server, dan akses admin khusus server |
+| **Peta Digital** | Leaflet 1.9.4, react-leaflet 5, OpenStreetMap | Peta publik, pemantauan aktif, riwayat GPS |
+| **Penyimpanan Foto** | IDrive e2, AWS SDK S3 | Penyimpanan privat; signed URL maksimal 300 detik |
 | **Ekspor Berkas** | ExcelJS | Multi-sheet spreadsheet generator dengan limit 10k baris |
-| **Validasi & Proteksi** | Zod v4, Cloudflare Turnstile, Sharp/Magic Bytes | Validasi MIME type, anti-bot, IP rate limit |
+| **Validasi & Proteksi** | Zod v4, Cloudflare Turnstile, magic bytes, Upstash | Validasi server, anti-bot, batas IP; limiter umum/login memerlukan konfigurasi Upstash |
 
 ---
 
-## 📂 Struktur Proyek
+## Struktur proyek
 
 ```text
 SILAPOR-SAMPAH/
-├── 0001_init_schema.sql       # Skema awal database PostgreSQL (Prosedur, RLS, Storage)
-├── 0002_advisors_fixes.sql     # Index foreign keys & pengerasan search_path
-├── 0003_grant_authenticated.sql# Izin eksekusi RPC helper authenticated
+├── 0001_init_schema.sql         # Salinan skema awal; migrasi aktif berada di supabase/
 ├── PRD.md                      # Dokumen Kebutuhan Produk (23 Layar + States)
 ├── BUILD_GUIDE.md              # Panduan Arsitektur, Endpoint, & UAT
 ├── RESPONSIVE_SPEC.md          # Spesifikasi Responsif 320–1920 px & DoD
 ├── MASTER_PROMPT.md            # Workflow Fase 0–8 pengembangan sistem
-├── README.md                   # Dokumentasi teknis dan operasional sistem
+├── README.md                   # Perilaku saat ini, instalasi, dokumen, dan verifikasi
+├── skenariousecase.docx         # Skenario UC-01 sampai UC-17
+├── activityusecase.*            # Activity dalam Word, PDF, dan draw.io
+├── classdiagram*               # Class diagram dan tampilan rincian database
+├── sequencediagram*             # Sequence dalam Word, PDF, draw.io, dan ZIP gambar
+├── keterlacakan-sequence.md     # Pemetaan skenario, activity, class, dan kode
+├── docs/superpowers/            # Catatan desain dan rencana implementasi
+├── backend/                    # Berkas pendukung lama; server web dijalankan dari frontend/
 ├── supabase/
 │   └── migrations/             # Migrasi skema, termasuk metadata GPS nullable
 └── frontend/                   # Aplikasi Next.js App Router
@@ -145,15 +220,17 @@ SILAPOR-SAMPAH/
     │   ├── test-uat-fase7.mjs
     │   ├── test-galeri-validasi.mjs # Regresi catatan saat berpindah foto
     │   ├── test-gps-map.mjs        # Metadata GPS & perpindahan riwayat ke Live
+    │   ├── test-mobile-ui.mjs      # Audit dengan sesi tersimpan, tanpa permintaan tulis
     │   └── test-responsive-audit.mjs
     └── src/
         ├── app/
-        │   ├── (public)        # Beranda (/), Buat Aduan (/aduan/baru), Cek Status, Peta
-        │   ├── sopir/          # Portal Sopir (/sopir, /sopir/perjalanan, bukti, akhiri)
+        │   ├── page.tsx        # Beranda publik
+        │   ├── aduan/, cek-status/, jadwal/, peta/ # Halaman publik
+        │   ├── sopir/          # Portal Sopir: jadwal, perjalanan, bukti, akhiri
         │   ├── kabid/          # Modul Kabid (jadwal, pemantauan, galeri, aduan, laporan)
-        │   ├── admin/          # Modul Admin (kelola armada, kelola pengguna)
+        │   ├── admin/          # Kelola Armada, TPS, Pengguna, Jadwal, Sopir, statistik retensi
         │   ├── login/          # Autentikasi staf & pesan kesalahan generik
-        │   └── api/            # Route Handlers (/api/aduan, cek-status, laporan, dll.)
+        │   └── api/            # Penanganan permintaan aplikasi
         ├── components/
         │   ├── layout/         # HeaderDLH, Navbar, SopirNav, KabidNav, AdminNav
         │   ├── map/            # Leaflet client wrappers & Realtime tracking
@@ -163,79 +240,74 @@ SILAPOR-SAMPAH/
         │   ├── format/         # Helper zona waktu WIB (Asia/Jakarta)
         │   ├── kabid/          # Helper kalender WIB dan pekan jadwal
         │   ├── sopir/          # Jadwal, bukti, penyaringan GPS & metrik rute
-        │   ├── supabase/       # Klien browser, server (cookies), & admin (service role)
+        │   ├── storage/        # IDrive e2 dan penyimpanan demo lokal
+        │   ├── supabase/       # Integrasi autentikasi dan database
         │   └── validation/     # Skema validasi Zod & magic bytes gambar
-        └── proxy.ts            # Next.js 16 Edge Proxy untuk route protection & role redirection
+        └── proxy.ts            # Sesi, guard route/peran, limiter login/API opsional
 ```
 
 ---
 
-## ⚙️ Prasyarat & Instalasi
+## Prasyarat dan instalasi
 
 ### 1. Prasyarat
-- Node.js versi 20.x atau 22.x+
-- NPM atau PNPM
-- Proyek Supabase aktif (PostgreSQL 17)
 
-### 2. Langkah Pemasangan
+- Node.js 22 atau lebih baru dan npm. Verifikasi README ini memakai Node.js 26.15.0; [Supabase telah menghentikan dukungan Node.js 20](https://supabase.com/changelog/45715-deprecation-notice-dropping-support-for-node-js-20).
+- Database Supabase hosted atau stack lokal; konfigurasi lokal proyek memakai PostgreSQL 17.
+- IDrive e2 untuk foto pada deployment, atau penyimpanan demo lokal saat development.
+
+### 2. Langkah pemasangan
+
 ```bash
 # Clone repositori
 git clone https://github.com/MuhammadRizalNurfirdaus/SILAPOR-SAMPAH.git
-cd SILAPOR-SAMPAH/frontend
+cd SILAPOR-SAMPAH
 
 # Pasang dependensi
-npm install
+npm ci
+npm ci --prefix frontend
 
 # Buat file konfigurasi lingkungan lokal
-cp .env.local.example .env.local
+cp frontend/.env.local.example frontend/.env.local
+
+# Isi konfigurasi sebelum menjalankan aplikasi
+npm run dev
 ```
 
-### 3. Opsi Supabase Lokal (tanpa cloud, butuh Docker Desktop)
+Buka alamat pengembangan yang ditampilkan terminal. Skrip root meneruskan `dev`, `build`, `start`, dan `lint` ke frontend; tes dijalankan dari frontend atau dengan `npm test --prefix frontend`.
+
+### 3. Opsi Supabase lokal (butuh Docker)
+
 ```bash
 # Dari root repo
-npm run supabase:start      # terapkan migrasi + seed
-npm run supabase:status     # salin anon key & service_role key ke frontend/.env.local
-node frontend/scripts/seed-and-test-auth.mjs   # buat akun uji lokal admin/kabid/sopir1
-npm run dev                 # http://localhost:3002
+npm run supabase:start
 ```
 
-`frontend/.env.local` untuk lokal memakai `NEXT_PUBLIC_SUPABASE_URL="http://127.0.0.1:54321"`.
+Pengelola menyiapkan konfigurasi database uji melalui berkas lokal. Setelah memastikan aplikasi memakai lingkungan uji, jalankan:
+
+```bash
+node frontend/scripts/seed-and-test-auth.mjs
+npm run dev
+```
+
+Skrip seed membuat atau mengatur ulang akun pengujian. Jangan menjalankannya pada database operasional. Konfigurasi seed TPS berada di [supabase/seed.sql](supabase/seed.sql); pembuatan akun tetap memakai Supabase Auth. Proses instalasi stack dan penerapan migrasi dari kosong belum diuji ulang pada pembaruan README ini.
 
 ---
 
-## 🔑 Environment Variables
+## Konfigurasi lokal
 
-Pastikan file `frontend/.env.local` telah terisi:
+Pengelola menyiapkan konfigurasi koneksi dan integrasi secara privat pada `frontend/.env.local` atau pengaturan hosting. Berkas lokal tersebut tidak di-commit. README ini tidak memuat nilai maupun contoh konfigurasi koneksi.
 
-```env
-# Supabase Configuration
-NEXT_PUBLIC_SUPABASE_URL="https://<project-ref>.supabase.co"
-NEXT_PUBLIC_SUPABASE_ANON_KEY="<supabase-anon-key>"
-SUPABASE_SERVICE_ROLE_KEY="<supabase-service-role-key>" # HANYA DI SERVER, JANGAN DIBOCORKAN!
-
-# Cloudflare Turnstile (Anti-Bot)
-NEXT_PUBLIC_TURNSTILE_SITE_KEY="1x00000000000000000000AA" # Kunci testing dummy lokal
-TURNSTILE_SECRET_KEY="1x0000000000000000000000000000000AA"
-
-# Hash Salt untuk Anonimisasi IP Pelapor
-IP_HASH_SALT="kuningan-silapor-secret-salt-2026"
-
-# IDrive e2 S3-compatible private object storage (server only)
-IDRIVE_S3_ENDPOINT="https://s3.ap-southeast-1.idrivee2.com"
-IDRIVE_S3_REGION="ap-southeast-1"
-IDRIVE_S3_BUCKET="<nama-bucket-fisik>"
-IDRIVE_S3_ACCESS_KEY_ID="<private-access-key-id>"
-IDRIVE_S3_SECRET_ACCESS_KEY="<private-secret-access-key>"
-```
+Development menyediakan penyimpanan demo lokal; deployment memakai penyimpanan privat yang disiapkan pengelola. Berkas foto demo dan sesi pengujian juga harus dijaga di luar commit.
 
 ---
 
-## 💻 Daftar Perintah
+## Perintah dan pengujian
 
 Jalankan perintah dari folder `frontend`:
 
 ```bash
-# Menjalankan server development (port 3002)
+# Menjalankan server development
 npm run dev
 
 # Pemeriksaan linter ESLint (wajib 0 error sebelum commit)
@@ -253,9 +325,9 @@ npm run start
 
 Skrip `dev`, `lint`, dan `build` memanggil berkas JavaScript CLI melalui Node agar tidak bergantung pada shim executable di `node_modules/.bin`.
 
-### Regresi Browser GPS dan Galeri
+### Regresi browser GPS dan galeri
 
-Jalankan server pada `http://localhost:3002` dan siapkan berkas `storageState` berisi sesi Kabid/Admin yang masih berlaku. Kedua skrip memakai browser `/usr/bin/brave`; uji Galeri memerlukan minimal dua foto yang sudah ada. Simpan berkas sesi di luar repositori karena berisi cookie autentikasi.
+Jalankan server development dan siapkan berkas sesi pengujian Kabid/Admin yang masih berlaku. Uji galeri memerlukan minimal dua foto yang sudah ada. Simpan berkas sesi di luar repositori karena berisi informasi autentikasi; pengelola menyiapkan browser serta sesi secara lokal.
 
 ```bash
 # Dari folder frontend; ganti path dengan berkas sesi uji Anda
@@ -265,7 +337,19 @@ node scripts/test-gps-map.mjs /path/ke/storage-state-kabid.json
 
 Uji Galeri memeriksa tombol, keyboard, swipe, dan buka ulang pratinjau tanpa mengirim validasi ke database. Uji peta memakai respons GPS simulasi untuk memeriksa penyaringan metadata dan perpindahan riwayat ke Live.
 
-### Eksekusi Pengujian Skenario UAT Otomatis
+### Audit tampilan dengan sesi yang sudah ada
+
+Jalankan dari `frontend/` dengan server development aktif:
+
+```bash
+node scripts/test-mobile-ui.mjs
+```
+
+Skrip menguji halaman publik pada sepuluh ukuran layar, termasuk 320×640 dan landscape 844×390. Pengelola menyiapkan browser dan sesi tiap peran secara lokal; peran tanpa sesi dilewati. Skrip memblokir permintaan tulis dan logout.
+
+### Skenario UAT pada database uji
+
+Skrip berikut memakai konfigurasi lokal. Beberapa membuat akun, mereset password, menulis data, atau menjalankan alur lama. Gunakan database uji terpisah dan sesuaikan asumsi akun/skema sebelum menjalankannya. Tes unit di atas tidak memerlukan seed akun operasional.
 
 ```bash
 # UAT Autentikasi & RLS Database (UAT 5, 6, 16)
@@ -287,9 +371,6 @@ node scripts/test-uat-fase6.mjs
 # UAT Modul Admin, Soft Delete & Proteksi Diri (UAT 13–15)
 node scripts/test-uat-fase7.mjs
 
-# UAT Retensi Data Identitas Warga (Kepatuhan UU No. 27/2022 PDP)
-node scripts/test-uupdp-retensi.mjs
-
 # UAT Fitur "Kabari WA" 1-Klik Modul Kabid
 node scripts/test-kabari-wa.mjs
 
@@ -297,144 +378,86 @@ node scripts/test-kabari-wa.mjs
 node scripts/test-responsive-audit.mjs
 ```
 
+`test-uupdp-retensi.mjs` masih menguji anonimisasi lama dan tidak sesuai kebijakan penundaan saat ini. Jangan memakainya sebagai bukti kelulusan retensi. Untuk audit tanpa login baru, gunakan `test-mobile-ui.mjs`; skrip audit responsif lama memakai kredensial uji bawaan.
+
 ---
 
-## 👥 Panduan Singkat per Peran
+## Akun dan panduan pengguna
 
-### 🔑 Akun dan Login
+### Akun dan login
 
-Pemeriksaan database hosted pada **11 Desember 2026** menemukan **24 akun aktif: 1 Admin, 1 Kabid, dan 22 sopir**. Masing-masing memiliki akun Supabase Auth dan email internal yang sesuai dengan username.
+Masukkan username dan kata sandi yang diberikan pengelola pada halaman login. Identitas akun, email internal, dan penugasan pengemudi tidak dicantumkan dalam dokumentasi publik.
 
-Masukkan **Username** dan **Kata Sandi** pada `/login`. Email internal mengikuti format `username@silapor.local` untuk autentikasi aplikasi.
+| Peran | Akses |
+|---|---|
+| Administrator | Kelola Data dan seluruh modul Kabid |
+| Kepala Bidang | Jadwal Armada, Pemantauan, Galeri, Aduan, Laporan |
+| Sopir | Beranda, Jadwal Saya, Perjalanan, GPS, Unggah Bukti |
 
-| Peran | Username | Email Internal Supabase | Hak Akses Rute |
-| :--- | :--- | :--- | :--- |
-| **Administrator** | `admin` | `admin@silapor.local` | `/admin/*` dan `/kabid/*`, termasuk Jadwal Armada |
-| **Kepala Bidang (Kabid)** | `kabid` | `kabid@silapor.local` | `/kabid/*` (Jadwal Armada, Pemantauan, Galeri, Aduan, Laporan) |
-| **Sopir** | Lihat daftar 22 pengemudi di bawah | `username@silapor.local` | `/sopir/*` (Jadwal, Perjalanan, GPS, Unggah Bukti) |
+#### Akun pengujian
 
-#### Kata sandi awal pengujian
+Contoh password khusus pengujian: `PasswordKuningan2026!`.
 
-Skrip [seed-and-test-auth.mjs](frontend/scripts/seed-and-test-auth.mjs) dan [seed-jadwal-2026.mjs](frontend/scripts/seed-jadwal-2026.mjs) mencantumkan password pengujian **`PasswordKuningan2026!`** untuk pembuatan akun. Password akun yang sudah ada dapat berbeda setelah Admin mengubahnya; pemeriksaan daftar akun ini tidak menguji password login. Gunakan password yang diberikan Admin.
-
-Skrip seed pengemudi masih memuat delapan username lama berakhiran `.sopir`. Daftar berikut mengikuti akun hosted yang diperiksa. Untuk mengelola akun yang sudah ada, gunakan menu **Kelola Pengguna**; menjalankan ulang seed dapat membuat akun dengan username lama, dan `seed-and-test-auth.mjs` mengatur ulang password akun uji yang sudah ada.
-
-Akun `sopir1` dan `sopir2` tidak ditemukan pada pemeriksaan hosted tersebut. Untuk pengujian lokal, `seed-and-test-auth.mjs` membuat akun uji `sopir1`.
-
-#### 🚛 Akun Pengemudi Armada (Data Layanan Pengangkutan 2026)
-
-Daftar username, armada, dan status akun berikut sesuai dengan pemeriksaan database hosted pada 11 Desember 2026. Semua pengemudi memiliki peran `sopir` dan akses `/sopir/*`.
-
-| No | Nama Pengemudi | Armada | Jenis | Username | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | IRMAN HADIWIJAYA | `E 8063 Z` | Arm Roll Truck | `irman.hadiwijaya` | Aktif |
-| 2 | ASEP SUGIARTO | `E 8040 Z` | Arm Roll Truck | `asep.sugiarto` | Aktif |
-| 3 | AMIN | `E 8328 Z` | Arm Roll Truck | `amin` | Aktif |
-| 4 | EMAN SARMAN | `E 8124 Z` | Arm Roll Truck | `eman.sarman` | Aktif |
-| 5 | URI SYAMSURI | `E 8125 Z` | Arm Roll Truck | `uri.syamsuri` | Aktif |
-| 6 | ENGKUS KUSDIANA | `E 8065 Y` | Arm Roll Truck | `engkus.kusdiana` | Aktif |
-| 7 | FAJAR ANDRIKA | `E 8037 Y` | Arm Roll Truck | `fajar.andrika` | Aktif |
-| 8 | NANO ROMANSYAH | `E 8049 Z` | Dump Truck | `nano.romansyah` | Aktif |
-| 9 | NORIS SUSANTO | `E 8005 Z` | Dump Truck | `noris.susanto` | Aktif |
-| 10 | MOMON A.R | `E 8007 Z` | Dump Truck | `momon.ar` | Aktif |
-| 11 | INDRA | `E 8014 Z` | Dump Truck | `indra` | Aktif |
-| 12 | NANA ARYANA | `E 8015 Z` | Dump Truck | `nana.aryana` | Aktif |
-| 13 | EDI DARMADI | `E 8019 Z` | Dump Truck | `edi.darmadi` | Aktif |
-| 14 | SUARDI | `E 8016 Z` | Dump Truck | `suardi` | Aktif |
-| 15 | DURAHIM | `E 8017 Z` | Dump Truck | `durahim` | Aktif |
-| 16 | SALMON | `E 8018 Z` | Dump Truck | `salmon` | Aktif |
-| 17 | DEDE SANDRIYANTO | `E 8022 Y` | Dump Truck | `dede.sandriyanto` | Aktif |
-| 18 | AHMAD NURYANTO | `E 8062 Z` | Dump Truck | `ahmad.nuryanto` | Aktif |
-| 19 | DENI SARDENI | `E 8006 Z` | Dump Truck | `deni.sardeni` | Aktif |
-| 20 | YAYA | `E 8035 Z` | Dump Truck | `yaya` | Aktif |
-| 21 | DIDI OREG | `E 8132 Z` | Dump Truck | `didi.oreg` | Aktif |
-| 22 | YUSUF | `E 8131 Z` | Dump Truck | `yusuf` | Aktif |
+Pengelola menyiapkan akun uji secara lokal. Contoh password tersebut bukan kredensial akun operasional dan tidak digunakan untuk produksi.
 
 ### 1. Warga / Pelapor (Publik)
+
 1. Buka halaman utama atau klik menu **Buat Aduan**.
-2. Unggah foto tumpukan sampah, ketik lokasi patokan yang jelas, isi nama dan nomor telepon Anda.
-3. Centang verifikasi Turnstile, lalu klik **Kirim Laporan Aduan**.
+2. Pilih TPS yang tersedia, unggah foto tumpukan sampah, ketik lokasi patokan, serta isi nama dan nomor telepon.
+3. Setujui pernyataan keabsahan, selesaikan Turnstile, lalu kirim aduan.
 4. Simpan **Kode Tiket** yang tampil di layar (misal: `SLP-2611-XXXXXXXX`).
-5. Pantau tindak lanjut petugas di menu **Cek Status**.
+5. Cari nomor aduan, TPS, atau lokasi pada **Cek Status** untuk melihat tindak lanjut petugas. Jadwal dan peta publik tersedia tanpa login.
 
 ### 2. Sopir Armada
-1. Buka `/login`, masukkan username pengemudi (misal: `irman.hadiwijaya`) dan password dari Admin.
-2. Di halaman **Dashboard**, pilih unit armada yang berstatus *Di Garasi*, lalu klik **Mulai Perjalanan**.
-3. Aktifkan izin lokasi GPS dan waktu otomatis perangkat. Biarkan halaman perjalanan tetap terbuka selama bertugas; lihat ringkasan jarak, kecepatan, dan elevasi bila tersedia.
-4. Saat sampah diangkut, ambil foto pembersihan sampah melalui tombol **Unggah Foto Bukti**.
+
+1. Buka halaman login, masukkan username pengemudi dan password dari Admin.
+2. Buka **Jadwal Saya** untuk melihat penugasan. Pada sesi aktif, buka **Perjalanan** dan pilih armada penugasan yang tersedia.
+3. Aktifkan GPS, izin lokasi, serta waktu otomatis. Tekan **Mulai Perjalanan**; aplikasi memeriksa GPS ulang. Biarkan portal Sopir terbuka selama bertugas untuk pelacakan dan ringkasan jarak/kecepatan/elevasi.
+4. Setelah mengangkut sampah, pilih TPS terjadwal yang belum dibuktikan pada perjalanan tersebut dan unggah foto melalui **Unggah Foto Bukti**.
 5. Setelah rute pengangkutan selesai, klik **Akhiri Perjalanan** (wajib minimal ada 1 foto bukti). Unit armada akan otomatis kembali berstatus *Di Garasi*.
 
 ### 3. Kepala Bidang (Kabid)
-1. Buka `/login`, masukkan akun Kabid (`kabid`).
+
+1. Buka halaman login dengan akun Kepala Bidang yang diberikan pengelola.
 2. Buka **Jadwal Armada** untuk melihat jadwal hari ini WIB. Pilih tab Senin–Minggu atau tanggal lain untuk memeriksa TPS, armada, pengemudi, dan sesi.
 3. Di menu **Pemantauan**, pantau posisi armada dan ritasi harian. Pilih tanggal pada peta untuk melihat riwayat per perjalanan, lalu klik **Live** untuk kembali ke pemantauan aktif.
 4. Di menu **Galeri Bukti**, periksa dan validasi foto. Saat berpindah foto, kolom catatan memuat catatan tersimpan foto tujuan atau kosong. Jika foto keluar dari filter setelah validasi, pratinjau menutup.
 5. Di menu **Daftar Aduan**, pilih aduan warga yang masuk untuk melihat titik lokasi dan memberikan **Respon Petugas** (ubah status menjadi *Diproses*, *Selesai*, atau *Ditolak*).
-6. Di menu **Laporan Excel**, unduh rekapitulasi data periodik untuk evaluasi dinas.
+6. Di **Laporan Operasional**, isi armada, personil, lokasi, biaya BBM, dan bukti pilihan. Penyimpanan memerlukan RPC batch pada database tujuan. Pilih sopir dan periode pada bagian **Ekspor Excel** untuk mengunduh rekap.
 
 ### 4. Administrator
-1. Buka `/login`, masuk dengan akun `admin`.
-2. Di menu **Armada, Pengguna & Jadwal**, kelola unit truk, akun petugas, serta jadwal pengangkutan (Arm Roll & Dump Truck).
-3. Di menu **Data TPS**, kelola daftar resmi TPS dan titik pengangkutan di Kabupaten Kuningan.
-4. Di menu **Retensi UU PDP**, pantau dan jalankan pembersihan identitas pelapor lama agar patuh terhadap **UU No. 27 Tahun 2022 (UU PDP)**:
-   - **Fungsi**: Menyamarkan nama pelapor (`Masyarakat (Anonim UU PDP)`), nomor kontak (`080000000000`), dan hash IP pada aduan yang sudah selesai melewati batas usia simpan (standar 2 tahun).
-   - **Data yang Tetap Aman**: Foto bukti sampah, titik lokasi peta, waktu aduan, dan riwayat penanganan DLH tetap dipertahankan untuk statistik dan laporan tahunan.
-   - **Otomatis & Manual**: Berjalan otomatis setiap hari pukul **09:00 WIB** via cron (`/api/cron/retensi`), dan bisa dijalankan manual oleh admin dengan memilih batas usia 1, 2, atau 3 tahun.
-5. Semua aktivitas pembuatan, modifikasi data, dan retensi terekam pada audit log sistem.
+
+1. Buka halaman login dengan akun Administrator yang diberikan pengelola.
+2. Buka **Kelola Data** untuk tab Armada, TPS, Pengguna, Jadwal, dan Sopir. Tambah atau ubah data melalui dialog.
+3. Buat akun berperan Sopir, lalu hubungkan pada master Sopir dengan armada yang ditugaskan. Isi kru untuk Dump Truck bila diperlukan.
+4. Susun jadwal dari master Sopir, pilih TPS, hari pengangkutan dan sesi. Periksa jadwal melalui akun Sopir/Kabid.
+5. Gunakan halaman retensi untuk melihat statistik. Pembersihan aplikasi ditunda sampai ada kebijakan simpan yang disetujui DLH.
 
 ---
 
-## 🛡 Checklist Keamanan
+## Keamanan dan privasi
 
-Aplikasi memenuhi seluruh poin standar keamanan **BUILD_GUIDE §8**:
+Pengguna internal mengakses fitur sesuai peran. Server memvalidasi input dan unggahan; foto memakai penyimpanan privat dengan tautan sementara. Tampilan aduan publik tidak memuat nama atau telepon pelapor, dan peta publik menyamarkan plat serta menghilangkan nama sopir.
 
-- [x] **Sign-up publik dimatikan**: Pengguna internal hanya dapat didaftarkan oleh Administrator.
-- [x] **Row Level Security (RLS)**: Aktif di 100% tabel database. Pengguna anonim ditolak dari query langsung ke REST API.
-- [x] **Zero Service Role Leak**: Secret key `SUPABASE_SERVICE_ROLE_KEY` hanya dieksekusi di server; bundle klien bersih (`grep -rn` terverifikasi 0 bocoran).
-- [x] **Keamanan HTTP Headers**:
-  - `Content-Security-Policy`: Terkonfigurasi untuk Supabase, endpoint gambar IDrive e2, Cloudflare Turnstile, dan tile OpenStreetMap.
-  - `X-Frame-Options: DENY` & `X-Content-Type-Options: nosniff`.
-  - `Strict-Transport-Security` (HSTS preload aktif).
-- [x] **Validasi File Unggahan**: Pengecekan MIME type dan *magic bytes* biner (`JPEG: FF D8 FF`, `PNG: 89 50 4E 47`, `WebP: RIFF...WEBP`) untuk menangkal file berbahaya yang disamarkan.
-- [x] **Signed URL Storage**: Bucket privat IDrive e2; tampilan foto memakai signed URL 5 menit, tautan ekspor Excel berlaku hingga 7 hari.
-- [x] **Privasi Data Warga**: Nama dan nomor telepon pelapor dilindungi RLS dan tidak pernah dikirim ke endpoint publik.
-- [x] **Audit Responsif Penuh**: Lulus verifikasi Playwright 10 resolusi layar (320–1920 px) tanpa scroll horizontal.
+Pengelola menyimpan informasi koneksi, kredensial layanan, identitas akun, dan hasil pemeriksaan keamanan internal secara privat. Contoh password pada bagian pengujian hanya untuk lingkungan uji. Rilis produksi masih memerlukan peninjauan keamanan dan UAT; kelulusan tes/build belum menyatakan aplikasi siap produksi.
 
 ---
 
-## ☁️ Panduan Deployment ke Vercel
+## Deployment ke Vercel
 
-1. **Hubungkan Repositori ke Vercel**:
-   - Masuk ke dashboard [Vercel](https://vercel.com) dan impor repositori GitHub ini.
-   - Atur **Root Directory** ke folder `frontend`.
-   - Pilih Framework Preset **Next.js**.
-2. **Konfigurasi Environment Variables di Vercel**:
-   Tambahkan variabel berikut pada menu *Settings -> Environment Variables*:
-    - `NEXT_PUBLIC_SUPABASE_URL`
-    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-    - `SUPABASE_SERVICE_ROLE_KEY` (Tandai sebagai *Secret / Sensitive*)
-    - `IDRIVE_S3_ENDPOINT` (endpoint HTTPS, diperlukan saat build untuk CSP dan remote image allowlist)
-    - `IDRIVE_S3_REGION`
-    - `IDRIVE_S3_ACCESS_KEY_ID` (Tandai sebagai *Secret / Sensitive*)
-    - `IDRIVE_S3_SECRET_ACCESS_KEY` (Tandai sebagai *Secret / Sensitive*)
-   - `TURNSTILE_SECRET_KEY` (Tandai sebagai *Secret / Sensitive*)
-   - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
-   - `IP_HASH_SALT`
-3. **Konfigurasi Supabase Project**:
-   - Di dashboard Supabase: buka *Authentication -> URL Configuration*.
-   - Atur **Site URL** ke domain Vercel Anda (misal: `https://silapor-sampah.kuningankab.go.id`).
-   - Tambahkan domain redirect di *Redirect URLs*.
-4. **Deploy**: Klik tombol **Deploy**. Aplikasi akan otomatis dikompilasi dan siap digunakan.
+1. Cocokkan kebutuhan database dengan [status migrasi](#migrasi-dan-status-verifikasi). Uji migrasi pada lingkungan terpisah sebelum rilis fitur terkait.
+2. Impor repositori pada Vercel dengan **Root Directory** `frontend`, preset Next.js, dan Node.js 22 atau lebih baru yang didukung hosting.
+3. Pengelola menyiapkan konfigurasi produksi melalui pengaturan hosting secara privat.
+4. Sesuaikan autentikasi dan pembatasan akses, lalu tinjau cadangan data serta keamanan sebelum rilis.
+5. Jalankan lint, tes, build, lalu UAT sesuai peran pada deployment tujuan. Uji kamera, GPS, perpindahan halaman Sopir, validasi bukti, penyimpanan laporan, dan ekspor dengan perangkat lapangan. Retensi tetap ditunda sampai ada keputusan DLH.
+
+Pembaruan README ini tidak menerapkan migrasi atau melakukan deployment.
 
 ---
 
-## ❓ Pertanyaan Terbuka untuk DLH Kabupaten Kuningan
+## Batasan dan keputusan DLH
 
-Berikut adalah beberapa poin pertimbangan operasional lanjutan yang diserahkan kepada pihak manajemen DLH Kuningan:
-1. ~~**Kebijakan Retensi Data Privasi (UU PDP)**~~: **Telah diimplementasikan penuh** dengan skema pembersihan otomatis via Vercel Cron harian (`0 2 * * *` / 09:00 WIB) dan panel eksekusi manual administrator di `/admin/retensi` dengan batas usia 2 tahun.
-2. **Koneksi GPS Lapangan**: Sebagian wilayah pedesaan di Kabupaten Kuningan memiliki kendala sinyal seluler (*blank spot*). Aplikasi telah mendukung toleransi offline di mana sopir tetap dapat mengambil foto dan menyelesaikan tugas dengan peringatan GPS. Apakah diperlukan sinkronisasi antrean offline lokal (*background sync*) jika sopir berada di area tanpa sinyal lebih dari 30 menit?
-3. **Struktur Pengelola Akun**: Apakah akun admin master dipegang oleh Tim IT Dinas Kominfo Kuningan atau langsung oleh staf bagian kepegawaian DLH?
-
----
-
-*Dikembangkan dengan standar kualitas, efisiensi minimalis, dan kepatuhan penuh terhadap spesifikasi teknis Pemerintah Kabupaten Kuningan.*
+- **GPS dan koneksi lapangan**: Browser memerlukan halaman terbuka, izin lokasi, serta waktu perangkat benar. Aplikasi mencoba ulang pengiriman yang gagal, tetapi belum memiliki antrean offline persisten atau jaminan GPS di latar. Perlu uji HP fisik dan rute dengan sinyal lemah.
+- **Jadwal ekspor**: Lembar referensi masih khusus tahun 2026 dan memuat seluruh jadwal tahun itu. Jadwal harian pada portal tetap memakai tahun dari tanggal pilihan; kebutuhan ekspor lintas tahun perlu diputuskan terpisah.
+- **Retensi**: DLH perlu menetapkan masa simpan identitas/foto, dasar pemrosesan, dan penanggung jawab sebelum anonimisasi diaktifkan. Dua tahun pada rancangan lama belum menjadi kebijakan operasional yang disahkan.
+- **Pengelola akun dan rilis**: Tentukan pemegang Admin, prosedur reset password, target waktu respons aduan, dan pihak yang menyetujui UAT sebelum penggunaan operasional.
