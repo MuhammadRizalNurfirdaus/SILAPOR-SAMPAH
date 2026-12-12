@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
@@ -130,7 +129,7 @@ export default function ArmadaMapClient() {
 
   if (!isMounted) {
     return (
-      <div className="w-full min-h-[320px] h-[60dvh] md:h-[65vh] rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-center px-4 text-center text-sm text-gray-500 font-medium">
+      <div className="w-full min-h-[320px] h-[60dvh] md:h-[65vh] rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-center px-4 text-center text-sm text-gray-500 font-medium">
         Memuat peta pemantauan...
       </div>
     );
@@ -140,16 +139,16 @@ export default function ArmadaMapClient() {
   const truckIcon = L.divIcon({
     className: 'custom-truck-pin',
     html: `
-      <div style="background-color: #15803D; color: white; border-radius: 9999px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1); border: 2px solid white;">
+      <div style="background-color: #15803D; color: white; border-radius: 9999px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid white;">
         <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h2" />
         </svg>
       </div>
     `,
-    iconSize: [36, 36],
-    iconAnchor: [18, 18],
-    popupAnchor: [0, -20],
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
+    popupAnchor: [0, -24],
   });
 
   const followedArmada = armadaList.find((a) => a.id === followedId);
@@ -157,7 +156,7 @@ export default function ArmadaMapClient() {
   return (
     <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 w-full min-w-0">
       {/* Peta Interaktif Leaflet */}
-      <div className="flex-none lg:flex-1 min-w-0 rounded-2xl overflow-hidden border border-gray-200 shadow-sm relative h-[60dvh] md:h-[65vh] min-h-[320px] [&_.leaflet-control-zoom_a]:w-11! [&_.leaflet-control-zoom_a]:h-11! [&_.leaflet-control-zoom_a]:leading-[44px]! [&_.leaflet-popup-close-button]:w-11! [&_.leaflet-popup-close-button]:h-11! [&_.leaflet-popup-close-button]:leading-[44px]!">
+      <div className="flex-none lg:flex-1 min-w-0 rounded-xl overflow-hidden border border-gray-200 relative h-[60dvh] md:h-[65vh] min-h-[320px] [&_.leaflet-control-zoom_a]:w-11! [&_.leaflet-control-zoom_a]:h-11! [&_.leaflet-control-zoom_a]:leading-[44px]! [&_.leaflet-popup-close-button]:w-11! [&_.leaflet-popup-close-button]:h-11! [&_.leaflet-popup-close-button]:leading-[44px]!">
         {isLoading && (
           <div className="absolute inset-0 bg-white/70 z-[1000] flex items-center justify-center px-4 text-center text-sm font-semibold text-gray-700">
             Memuat data posisi armada...
@@ -200,7 +199,7 @@ export default function ArmadaMapClient() {
             Armada Beroperasi ({armadaList.length})
           </h2>
           <p className="text-sm text-gray-600">
-            Pembaruan lokasi otomatis tiap 5 detik (Posisi &le; 10 menit)
+            Posisi dalam 10 menit terakhir, diperbarui otomatis.
           </p>
         </div>
 
@@ -227,11 +226,11 @@ export default function ArmadaMapClient() {
         {isLoading && armadaList.length === 0 ? (
           <p role="status" className="text-sm text-gray-600 text-center">Memuat posisi armada...</p>
         ) : armadaList.length === 0 ? !fetchError && (
-          <div className="text-sm text-gray-600 italic text-center py-4 sm:py-6">
+          <div className="text-sm text-gray-600 py-2">
             Saat ini belum ada armada aktif dengan pembaruan sinyal dalam 10 menit terakhir.
           </div>
         ) : (
-          <ul className="space-y-2.5">
+          <ul className="divide-y divide-gray-200">
             {armadaList.map((a) => {
               const isFollowed = followedId === a.id;
               return (
@@ -240,25 +239,25 @@ export default function ArmadaMapClient() {
                     type="button"
                     onClick={() => setFollowedId(isFollowed ? null : a.id)}
                     aria-pressed={isFollowed}
-                    className={`w-full min-w-0 min-h-[44px] p-3 rounded-lg border transition-colors flex flex-col gap-1.5 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    className={`w-full min-w-0 min-h-[44px] p-3 rounded-lg transition-colors flex flex-col gap-1.5 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                       isFollowed
-                        ? 'border-emerald-400 bg-emerald-50/70'
-                        : 'border-gray-100 bg-gray-50/70 hover:bg-emerald-50/50'
+                        ? 'bg-primary-light'
+                        : 'hover:bg-gray-50'
                     }`}
                   >
                     <span className="flex flex-wrap items-center justify-between gap-2 w-full">
-                      <span className="min-w-0 font-mono font-bold text-sm text-gray-900 [overflow-wrap:anywhere]">
+                      <span className="min-w-0 font-semibold text-base text-gray-900 [overflow-wrap:anywhere]">
                         {a.plat}
                       </span>
-                      <Badge status="beroperasi" size="sm">
+                      <span className="text-sm font-semibold text-primary-dark">
                         {isFollowed ? 'Mengikuti' : 'Ikuti'}
-                      </Badge>
+                      </span>
                     </span>
                     <span className="text-sm text-gray-600 capitalize [overflow-wrap:anywhere]">
                       {a.jenis}
                     </span>
                     <span className="text-xs text-gray-500">
-                      Update: {formatWIBShort(a.waktu)}
+                      Posisi: {formatWIBShort(a.waktu)}
                     </span>
                   </button>
                 </li>

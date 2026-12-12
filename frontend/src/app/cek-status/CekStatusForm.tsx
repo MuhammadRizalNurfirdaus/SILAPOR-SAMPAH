@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
@@ -95,20 +96,24 @@ export function CekStatusForm({
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5 [overflow-wrap:anywhere]">
       {/* Pencarian & Filter Dropdown TPS */}
-      <Card padding="none" className="min-w-0 p-4 sm:p-5 bg-surface border border-gray-200/80 shadow-xs">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+      <div className="min-w-0 border-b border-primary/20 pb-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
           <div className="min-w-0 flex-1">
-            <input
+            <Input
+              id="cari-aduan"
+              label="Cari aduan"
               type="search"
               aria-label="Cari aduan"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama TPS, lokasi sampah, atau nomor laporan..."
-              className="w-full min-w-0 min-h-[44px] px-3.5 py-2 text-base bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+              placeholder="Nomor laporan, TPS, atau lokasi"
+              className="min-w-0"
             />
           </div>
           <div className="w-full min-w-0 sm:w-64 shrink-0">
             <Select
+              id="filter-tps"
+              label="Lokasi TPS"
               value={selectedTpsId}
               onChange={(e) => setSelectedTpsId(e.target.value)}
               className="min-w-0 sm:text-base"
@@ -143,7 +148,7 @@ export function CekStatusForm({
             </button>
           </div>
         )}
-      </Card>
+      </div>
 
       {/* Daftar Seluruh Aduan */}
       {filteredAduan.length === 0 ? (
@@ -170,27 +175,18 @@ export function CekStatusForm({
       ) : (
         <div className="space-y-4">
           {filteredAduan.map((aduan) => (
-            <Card key={aduan.id} padding="none" className="min-w-0 p-4 sm:p-6 space-y-4 border border-gray-200/80 shadow-xs">
+            <Card key={aduan.id} padding="none" className="min-w-0 p-4 sm:p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-gray-100">
                 <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="max-w-full font-mono font-bold text-xs sm:text-sm bg-gray-100 text-gray-800 px-2.5 py-0.5 rounded">
-                      {aduan.kode_tiket}
-                    </span>
-                    {aduan.tps ? (
-                      <span className="max-w-full text-xs font-semibold text-primary-dark bg-emerald-50 px-2.5 py-0.5 rounded-full">
-                        TPS: {aduan.tps.nama}{aduan.tps.kecamatan?.trim() ? ` (${aduan.tps.kecamatan.trim()})` : ''}
-                      </span>
-                    ) : (
-                      <span className="text-xs font-medium text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-full">
-                        Lokasi Umum
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-sm sm:text-base font-semibold text-gray-900 [overflow-wrap:anywhere] pt-1">
+                  <h2 className="text-base font-bold text-gray-900">
+                    {aduan.tps ? aduan.tps.nama : 'Lokasi Umum'}
+                  </h2>
+                  {aduan.tps?.kecamatan?.trim() && <p className="text-sm text-gray-600">{aduan.tps.kecamatan.trim()}</p>}
+                  <p className="text-sm text-gray-600">{aduan.kode_tiket}</p>
+                  <p className="text-base text-gray-900 [overflow-wrap:anywhere] pt-1">
                     {aduan.deskripsi_lokasi}
                   </p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-sm text-gray-600">
                     Dilaporkan pada {formatWIB(aduan.created_at)}
                   </p>
                 </div>
@@ -199,23 +195,23 @@ export function CekStatusForm({
 
               {/* Riwayat Respon Resmi */}
               <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                  Status &amp; Tindak Lanjut Petugas
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Tindak lanjut petugas
                 </h3>
                 {aduan.respon.length === 0 ? (
-                  <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-3 py-2.5">
-                    Laporan telah diterima dan sedang menunggu peninjauan petugas DLH.
+                  <p className="text-sm text-gray-600">
+                    Menunggu peninjauan petugas DLH.
                   </p>
                 ) : (
-                  <div className="space-y-2.5">
+                  <ol className="space-y-4 border-l-2 border-primary/20 pl-3 sm:pl-4">
                     {aduan.respon.map((item, idx) => (
-                      <div
+                      <li
                         key={idx}
-                        className="min-w-0 rounded-lg border border-gray-200 bg-gray-50/70 px-3 sm:px-3.5 py-2.5 space-y-2"
+                        className="min-w-0 space-y-2"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div className="min-w-0 space-y-0.5">
-                            <span className="inline-block text-xs font-bold uppercase tracking-wider text-primary-dark">
+                            <span className="inline-block text-sm font-semibold capitalize text-primary-dark">
                               {item.status}
                             </span>
                             <p className="text-sm text-gray-800 [overflow-wrap:anywhere]">{item.catatan}</p>
@@ -241,9 +237,9 @@ export function CekStatusForm({
                             />
                           </a>
                         )}
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ol>
                 )}
               </div>
             </Card>

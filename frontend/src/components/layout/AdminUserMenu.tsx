@@ -19,7 +19,10 @@ export function AdminUserMenu({ name, username }: AdminUserMenuProps) {
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false);
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        menuRef.current?.querySelector('button')?.focus();
+      }
     };
 
     if (isOpen) {
@@ -32,7 +35,6 @@ export function AdminUserMenu({ name, username }: AdminUserMenuProps) {
     };
   }, [isOpen]);
 
-  // Initial letter for Avatar (Figma: 'U')
   const initial = name ? name.charAt(0).toUpperCase() : 'U';
 
   return (
@@ -41,32 +43,33 @@ export function AdminUserMenu({ name, username }: AdminUserMenuProps) {
         type="button"
         data-testid="admin-user-menu"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-2 text-sm font-medium text-gray-900 hover:text-primary transition-colors py-1.5 px-2.5 rounded-lg hover:bg-gray-100 cursor-pointer min-h-[40px]"
+        className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-gray-900 transition-colors hover:bg-gray-100 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
+        aria-label="Menu akun Admin"
         aria-expanded={isOpen}
+        aria-controls="admin-account-menu"
         aria-haspopup="true"
       >
-        {/* Avatar Figma: circular primary-light with primary-dark initial */}
-        <div className="w-8 h-8 rounded-full bg-primary-light flex items-center justify-center text-primary-dark font-bold text-xs shrink-0">
+        <span aria-hidden="true" className="w-8 h-8 rounded-full bg-primary-light flex items-center justify-center text-primary-dark font-bold text-sm shrink-0">
           {initial}
-        </div>
+        </span>
         <span className="font-semibold text-gray-800 text-sm hidden sm:inline">
           Admin DLH
         </span>
-        <span className="text-gray-500 text-xs">▾</span>
+        <span aria-hidden="true" className="text-gray-500 text-xs">▾</span>
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-56 bg-surface rounded-xl shadow-lg border border-gray-100 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+        <div id="admin-account-menu" className="absolute right-0 z-50 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-surface py-2 shadow-lg">
           <div className="px-4 py-2 border-b border-gray-100">
-            <p className="text-xs font-semibold text-gray-900 truncate">{name}</p>
-            <p className="text-[11px] text-gray-500 font-mono truncate">@{username} &bull; Admin DLH</p>
+            <p className="break-words text-sm font-semibold text-gray-900">{name}</p>
+            <p className="break-all text-xs text-gray-600">@{username}</p>
           </div>
 
           <div className="pt-1">
             <Link
               href="/api/auth/logout"
               onClick={() => setIsOpen(false)}
-              className="block px-4 py-2 text-xs font-semibold text-danger hover:bg-danger-bg transition-colors"
+              className="flex min-h-[44px] items-center px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger-bg focus-visible:outline-2 focus-visible:outline-danger"
             >
               Keluar
             </Link>

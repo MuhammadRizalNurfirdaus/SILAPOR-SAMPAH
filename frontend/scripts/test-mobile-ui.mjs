@@ -1,5 +1,5 @@
 // Run from frontend: node scripts/test-mobile-ui.mjs (dev server already running).
-// Optional: SOPIR_STORAGE_STATE / KABID_STORAGE_STATE point to existing session JSON.
+// Optional: SOPIR_STORAGE_STATE / KABID_STORAGE_STATE / ADMIN_STORAGE_STATE point to existing session JSON.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -8,11 +8,13 @@ import { chromium } from 'playwright-core';
 const base = new URL('http://localhost:3002');
 const sizes = [[320, 640], [360, 800], [390, 844], [412, 915], [768, 1024], [844, 390], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]];
 const routes = {
-  publik: [['/', /Selamat Datang/], ['/peta', /Peta Pemantauan/], ['/jadwal', /^Jadwal Armada$/],
-    ['/aduan/baru', /Formulir Aduan/], ['/cek-status', /Melihat Aduan/], ['/login', /Masuk Staf/]],
-  sopir: [['/sopir', /^Dashboard Sopir$/], ['/sopir?tab=jadwal', /^Jadwal Saya$/], ['/sopir?tab=mulai', /^Mulai Perjalanan Armada$/]],
-  kabid: [['/kabid', /Pemantauan Operasional/], ['/kabid/jadwal', /^Jadwal Armada$/], ['/kabid/galeri', /Galeri Bukti/],
+  publik: [['/', /^Layanan Sampah Kuningan$/], ['/peta', /^Peta Armada$/], ['/jadwal', /^Jadwal Armada$/],
+    ['/aduan/baru', /^Buat Aduan$/], ['/cek-status', /^Cek Status Aduan$/], ['/login', /Masuk Staf/]],
+  sopir: [['/sopir', /^Dashboard Sopir$/], ['/sopir?tab=jadwal', /^Jadwal Saya$/], ['/sopir?tab=mulai', /^Mulai Perjalanan$/]],
+  kabid: [['/kabid', /Pemantauan Operasional/], ['/kabid/jadwal', /^Jadwal Armada$/], ['/kabid/galeri', /Bukti Pengangkutan/],
     ['/kabid/aduan', /Daftar Aduan/], ['/kabid/laporan', /Laporan Operasional/]],
+  admin: [['/admin', /^Kelola Data$/], ['/admin/armada', /^Kelola Data$/], ['/admin/pengguna', /^Kelola Data$/],
+    ['/admin/tps', /^Kelola Data$/], ['/admin/retensi', /Retensi/]],
 };
 let passed = 0;
 let failed = 0;
@@ -68,10 +70,22 @@ try {
           assert.ok(actual.origin === base.origin && actual.pathname + actual.search === route, 'Redirect terdeteksi; halaman tujuan tidak diuji.');
           assert.ok(response && response.status() < 400, `Halaman HTTP ${response?.status() ?? 'tanpa respons'}`);
           await page.getByRole('heading', { level: 1, name: heading }).waitFor({ state: 'visible' });
+          assert.equal(await page.locator('h1').count(), 1, 'Halaman harus memiliki satu judul utama.');
           if (route === '/jadwal') await page.locator('main [aria-busy="false"] [role="status"]').waitFor({ state: 'visible' });
           await page.evaluate(() => document.fonts.ready.then(() => undefined));
         });
         if (!loaded) continue;
+        if (route === '/login') await check('publik /login sandi dapat ditampilkan dengan keyboard', async () => {
+          const password = page.locator('input[autocomplete="current-password"]');
+          await password.focus();
+          await page.keyboard.press('Tab');
+          const toggle = page.getByRole('button', { name: 'Lihat kata sandi', exact: true });
+          assert.ok(await toggle.evaluate((element) => element === document.activeElement), 'Tombol tampilkan sandi harus dapat dicapai dengan Tab.');
+          await page.keyboard.press('Enter');
+          assert.equal(await password.getAttribute('type'), 'text');
+          await page.getByRole('button', { name: 'Sembunyikan kata sandi', exact: true }).press('Enter');
+          assert.equal(await password.getAttribute('type'), 'password');
+        });
         for (const [width, height] of sizes) {
           await page.setViewportSize({ width, height });
           await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -97,32 +111,13 @@ try {
           });
           if (width === 320 && route === '/') {
             await check('publik / CTA seluruhnya terlihat pada 320x640', async () => {
-              const cta = page.getByRole('button', { name: 'Buat Aduan Sekarang', exact: true });
+              const cta = page.getByRole('main').getByRole('link', { name: 'Buat Aduan', exact: true });
               const box = await cta.boundingBox();
               assert.ok(await cta.isVisible() && box && box.y >= 0 && box.y < 640 && box.y + box.height <= 640,
                 `CTA top=${box?.y}, bottom=${box ? box.y + box.height : 'tidak terlihat'}, viewport=640`);
             });
-            await check('publik / teks 200% tanpa scroll horizontal pada 320x640', async () => {
-              const oldStyle = await page.evaluate(() => document.documentElement.getAttribute('style'));
-              try {
-                await page.evaluate(async () => {
-                  document.documentElement.style.fontSize = '200%';
-                  await document.fonts.ready;
-                  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-                });
-                const layout = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
-                assert.ok(layout.scroll <= layout.width + 1, `teks 200%: viewport=${layout.width}, scroll=${layout.scroll}`);
-              } finally {
-                await page.evaluate(async (style) => {
-                  if (style === null) document.documentElement.removeAttribute('style');
-                  else document.documentElement.setAttribute('style', style);
-                  await document.fonts.ready;
-                  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-                }, oldStyle);
-              }
-            });
             const trigger = page.locator('button[aria-controls="menu-navigasi"]');
-            const dialog = page.getByRole('dialog', { name: 'Menu Navigasi', exact: true });
+            const dialog = page.getByRole('dialog', { name: 'Menu', exact: true });
             const oldOverflow = await page.evaluate(() => document.body.style.overflow);
             await check('publik / modal: fokus wrap, Escape kembali, fokus desktop terlihat', async () => {
               await trigger.click();
@@ -192,12 +187,31 @@ try {
                 .filter((element) => element.getBoundingClientRect().width > 0)
                 .map((element) => ({ field: element.id || element.tagName.toLowerCase(), width: element.getBoundingClientRect().width, font: parseFloat(getComputedStyle(element).fontSize) })),
             }));
-            assert.ok(form.fields.length >= 5, 'Field aduan wajib tampil sebelum layout dinilai.');
+            assert.deepEqual(form.fields.map((field) => field.field).sort(),
+              ['deskripsi_lokasi', 'nama_pelapor', 'no_telepon', 'tps_id'], 'Keempat field aduan wajib tampil sebelum layout dinilai.');
             const bad = form.fields.filter((field) => field.font < 16 || field.width < form.minWidth);
             assert.equal(bad.length, 0, bad.map((field) => `${field.field}: font=${field.font}, width=${field.width} (min 16px/${form.minWidth}px)`).join('; '));
           });
         }
-        console.log(`${before === failed ? 'PASS' : 'FAIL'} ${role} ${route}: ${sizes.length} viewport, navigasi dan layout.`);
+        await page.setViewportSize({ width: 320, height: 640 });
+        await check(`${role} ${route} teks 200% tanpa scroll horizontal`, async () => {
+          const oldStyle = await page.evaluate(() => document.documentElement.getAttribute('style'));
+          try {
+            await page.evaluate(async () => {
+              document.documentElement.style.fontSize = '200%';
+              await document.fonts.ready;
+              await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            });
+            const layout = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
+            assert.ok(layout.scroll <= layout.width + 1, `teks 200%: viewport=${layout.width}, scroll=${layout.scroll}`);
+          } finally {
+            await page.evaluate((style) => {
+              if (style === null) document.documentElement.removeAttribute('style');
+              else document.documentElement.setAttribute('style', style);
+            }, oldStyle);
+          }
+        });
+        console.log(`${before === failed ? 'PASS' : 'FAIL'} ${role} ${route}: ${sizes.length} viewport, navigasi, layout dan teks 200%.`);
       }
     } finally { await context.close(); }
   }

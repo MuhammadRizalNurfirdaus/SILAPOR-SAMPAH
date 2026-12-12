@@ -22,19 +22,16 @@ export default async function AdminLayout({
       {/* Official DLH Header Banner */}
       <HeaderDLH />
 
-      {/* Navbar Admin Figma (SILAPOR SAMPAH | Data Armada dan Pengguna | U Admin DLH ▾) */}
-      <header className="w-full bg-surface border-b border-gray-200 sticky top-0 z-30 shadow-2xs">
-        <div className="w-full px-4 sm:px-8 md:px-10 lg:px-12 xl:px-16 flex items-center justify-between h-16 gap-3">
-          <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+      <header className="w-full bg-surface border-b border-gray-200 sticky top-0 z-30">
+        <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4">
             <Link
               href="/"
-              className="font-bold text-primary text-base sm:text-lg tracking-tight hover:opacity-90 shrink-0"
+              className="flex min-h-[44px] items-center text-base font-bold tracking-tight text-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-primary sm:text-lg"
             >
               SILAPOR SAMPAH
             </Link>
-            <div className="overflow-x-auto">
-              <AdminNav />
-            </div>
+            <AdminNav />
           </div>
 
           <div className="flex items-center shrink-0">
@@ -47,7 +44,7 @@ export default async function AdminLayout({
       </header>
 
       {/* Konten Halaman Admin */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main className="min-w-0 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
         {children}
       </main>
     </div>

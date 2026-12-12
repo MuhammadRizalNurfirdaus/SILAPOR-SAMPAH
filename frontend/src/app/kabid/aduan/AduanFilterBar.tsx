@@ -47,12 +47,12 @@ export function AduanFilterBar({
 
   return (
     <div
-      className="min-w-0 bg-surface p-4 sm:p-6 rounded-xl border border-gray-200 shadow-2xs [&_input]:text-base sm:[&_input]:text-sm [&_button]:min-h-[44px] [&_button]:text-sm [&_li_button_span]:whitespace-normal [&_li_button_span]:break-words [&_li_button_span]:text-left"
+      className="min-w-0 border-y border-primary/20 py-3 [&_input]:text-base [&_button]:min-h-[44px] [&_button]:text-sm [&_li_button_span]:whitespace-normal [&_li_button_span]:break-words [&_li_button_span]:text-left"
       aria-busy={isPending}
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 [&>div]:min-w-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 [&>div]:min-w-0">
         <div>
-          <label htmlFor="cari-lokasi-tps" className="block text-xs font-semibold text-gray-700 mb-1">
+          <label htmlFor="cari-lokasi-tps" className="block text-sm font-medium text-gray-700 mb-1">
             Lokasi TPS
           </label>
           <SearchableSelect
@@ -67,14 +67,14 @@ export function AduanFilterBar({
         </div>
 
         <div>
-          <label htmlFor="filter-status" className="block text-xs font-semibold text-gray-700 mb-1">
-            Status Aduan
+          <label htmlFor="filter-status" className="block text-sm font-medium text-gray-700 mb-1">
+            Status
           </label>
           <Select
             id="filter-status"
             value={filters.status}
             onChange={(e) => update({ status: e.target.value })}
-            className="min-w-0 text-base sm:text-sm"
+            className="min-w-0 text-base"
           >
             <option value="semua">Semua Status</option>
             <option value="baru">Baru</option>
@@ -85,8 +85,8 @@ export function AduanFilterBar({
         </div>
 
         <div>
-          <label htmlFor="filter-from" className="block text-xs font-semibold text-gray-700 mb-1">
-            Dari Tanggal
+          <label htmlFor="filter-from" className="block text-sm font-medium text-gray-700 mb-1">
+            Dari tanggal
           </label>
           <Input
             id="filter-from"
@@ -94,13 +94,13 @@ export function AduanFilterBar({
             value={filters.from}
             max={filters.to || undefined}
             onChange={(e) => update({ from: e.target.value })}
-            className="min-w-0 text-base sm:text-sm"
+            className="min-w-0 text-base"
           />
         </div>
 
         <div>
-          <label htmlFor="filter-to" className="block text-xs font-semibold text-gray-700 mb-1">
-            Sampai Tanggal
+          <label htmlFor="filter-to" className="block text-sm font-medium text-gray-700 mb-1">
+            Sampai tanggal
           </label>
           <Input
             id="filter-to"
@@ -108,7 +108,7 @@ export function AduanFilterBar({
             value={filters.to}
             min={filters.from || undefined}
             onChange={(e) => update({ to: e.target.value })}
-            className="min-w-0 text-base sm:text-sm"
+            className="min-w-0 text-base"
           />
         </div>
       </div>

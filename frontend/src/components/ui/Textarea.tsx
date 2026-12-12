@@ -41,7 +41,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           rows={rows}
           aria-invalid={Boolean(error)}
           className={`
-            w-full rounded-lg border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-gray-900
+            w-full rounded-lg border bg-surface px-3.5 py-2.5 text-base text-gray-900
             transition-colors placeholder:text-gray-400
             focus:outline-none focus:ring-2 focus:ring-offset-1
             disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed

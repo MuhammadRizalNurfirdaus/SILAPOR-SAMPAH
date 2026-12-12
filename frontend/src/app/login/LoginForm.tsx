@@ -16,7 +16,7 @@ export function LoginForm() {
   return (
     <form action={formAction} className="space-y-5">
       {state.error && (
-        <Alert type="error" title="Gagal Masuk" className="animate-in fade-in duration-200">
+        <Alert type="error" title="Gagal Masuk">
           {state.error}
         </Alert>
       )}
@@ -56,7 +56,7 @@ export function LoginForm() {
         type="submit"
         fullWidth
         isLoading={isPending}
-        className="mt-2 min-h-[44px]"
+        className="mt-2 min-h-[48px] text-base"
       >
         {isPending ? 'Memproses...' : 'Masuk'}
       </Button>
@@ -64,9 +64,9 @@ export function LoginForm() {
       <div className="pt-2 text-center">
         <Link
           href="/"
-          className="text-sm font-medium text-gray-500 hover:text-primary transition-colors inline-flex items-center gap-1"
+          className="inline-flex min-h-[44px] items-center rounded text-sm font-semibold text-primary-dark hover:underline focus-visible:outline-2 focus-visible:outline-primary"
         >
-          ← Kembali ke Beranda Publik
+          Kembali ke Beranda
         </Link>
       </div>
     </form>

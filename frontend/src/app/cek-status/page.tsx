@@ -8,7 +8,7 @@ import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { CekStatusForm, PublicAduanItem, PublicTpsOption } from './CekStatusForm';
 
 export const metadata: Metadata = {
-  title: 'Melihat Aduan | SILAPOR SAMPAH DLH Kuningan',
+  title: 'Cek Status Aduan | SILAPOR SAMPAH DLH Kuningan',
   description:
     'Lihat daftar aduan masyarakat dan pantau status penanganan lokasi sampah berdasarkan TPS di Kabupaten Kuningan.',
 };
@@ -84,31 +84,22 @@ export default async function CekStatusPage() {
       <HeaderDLH />
       <Navbar />
 
-      <main className="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-12 flex-1 w-full min-w-0 flex flex-col items-center">
-        <div className="w-full min-w-0 max-w-4xl">
-          {/* Breadcrumb ringkas */}
-          <div className="mb-2 sm:mb-4 text-sm text-gray-500 flex flex-wrap items-center gap-2">
-            <Link href="/" className="inline-flex min-h-[44px] items-center rounded hover:text-primary transition-colors focus-visible:outline-2 focus-visible:outline-primary">
-              Beranda
-            </Link>
-            <span>/</span>
-            <span className="text-gray-800 font-medium">Melihat Aduan</span>
-          </div>
-
-          <div className="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-            <div className="min-w-0 space-y-1">
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
-                Melihat Aduan &amp; Status Penanganan
+      <main className="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full min-w-0 flex flex-col items-center">
+        <div className="w-full min-w-0 max-w-4xl space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div className="min-w-0 space-y-2">
+              <h1 className="text-2xl font-bold text-primary-dark tracking-tight">
+                Cek Status Aduan
               </h1>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                Pantau seluruh aduan lokasi sampah masyarakat dan perkembangan penanganannya oleh petugas DLH Kuningan.
+              <p className="text-base text-gray-700 leading-relaxed">
+                Cari aduan untuk melihat status dan tindak lanjut petugas.
               </p>
             </div>
             <Link
               href="/aduan/baru"
-              className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-dark transition-colors shrink-0 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-primary text-primary-dark text-base font-semibold hover:bg-primary-light transition-colors shrink-0 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              + Buat Aduan Baru
+              Buat Aduan
             </Link>
           </div>
 

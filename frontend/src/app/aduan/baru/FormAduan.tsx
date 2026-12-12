@@ -320,6 +320,7 @@ export function FormAduan() {
           id="nama_pelapor"
           name="nama_pelapor"
           type="text"
+          autoComplete="name"
           className="min-w-0 sm:text-base"
           value={namaPelapor}
           onChange={(e) => setNamaPelapor(e.target.value)}
@@ -329,7 +330,6 @@ export function FormAduan() {
           minLength={2}
           maxLength={100}
           error={errors.nama_pelapor?.[0]}
-          helperText="Nama lengkap Anda untuk verifikasi petugas (tidak dipublikasikan)"
           disabled={isLoading}
         />
       </div>
@@ -442,20 +442,21 @@ export function FormAduan() {
           minLength={10}
           maxLength={500}
           error={errors.deskripsi_lokasi?.[0]}
-          helperText="Minimal 10 karakter. Jelaskan kondisi TPS agar armada mudah menilai kebutuhan pengangkutan."
+          helperText="10–500 karakter. Jelaskan kondisi sampah di TPS."
           disabled={isLoading}
         />
       </div>
 
       {/* Field: Unggah Foto Sampah */}
       <div className="space-y-2">
-        <label className="text-sm font-semibold text-gray-800 flex items-center gap-1">
+        <label htmlFor="foto-aduan" className="text-sm font-semibold text-gray-800 flex items-center gap-1">
           Foto Kondisi TPS
           <span className="text-danger">*</span>
         </label>
 
         <input
           ref={fileInputRef}
+          id="foto-aduan"
           type="file"
           accept="image/jpeg,image/png,image/webp"
           className="hidden"
@@ -469,19 +470,13 @@ export function FormAduan() {
             onClick={() => fileInputRef.current?.click()}
             disabled={isLoading || isCompressing}
             className={`
-              w-full border-2 border-dashed rounded-xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2
-              text-gray-600 hover:border-primary hover:text-primary transition-colors bg-surface
+              w-full min-h-[88px] border border-dashed rounded-lg p-4 flex items-center justify-center
+              text-gray-600 hover:border-primary hover:text-primary transition-colors bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
               ${errors.foto ? 'border-danger bg-danger-bg/20' : 'border-gray-300'}
             `}
           >
-            <div className="w-12 h-12 rounded-full bg-emerald-50 text-primary flex items-center justify-center">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            </div>
             <div className="text-center">
-              <span className="font-semibold text-sm sm:text-base text-gray-900">
+              <span className="font-semibold text-base text-gray-900">
                 Pilih atau Ambil Foto
               </span>
               <p className="text-xs text-gray-500 mt-0.5">
@@ -525,10 +520,11 @@ export function FormAduan() {
       {/* Cloudflare Turnstile CAPTCHA */}
       <div className="pt-2 space-y-2">
         {turnstileSiteKey ? (
-          <div className="flex justify-center min-h-[65px]">
+          <div className="flex justify-center min-h-[140px]">
             <Turnstile
               ref={turnstileRef}
               siteKey={turnstileSiteKey}
+              options={{ size: 'compact' }}
               onSuccess={(token) => {
                 setTurnstileToken(token);
                 setTurnstileError(null);
@@ -559,16 +555,9 @@ export function FormAduan() {
       </div>
 
       {/* Pernyataan Keabsahan Laporan */}
-      <div className="rounded-xl border border-gray-200 bg-gray-50/80 p-3 sm:p-5 text-gray-800 space-y-3 text-sm">
-        <div className="flex items-center gap-2 font-bold text-gray-900">
-          <svg className="w-4 h-4 shrink-0 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-          </svg>
-          <span className="text-sm font-semibold">Pernyataan Keabsahan Laporan</span>
-        </div>
-
+      <div className="border-t border-gray-200 pt-4 text-gray-800 space-y-2 text-sm">
         <p className="leading-relaxed text-gray-700">
-          Pastikan data dan foto yang Anda kirim sesuai dengan kondisi sebenarnya di lapangan. Laporan palsu, foto rekayasa, atau aduan fiktif menghambat petugas menangani laporan warga lain, dan dapat ditolak atau diabaikan. Pemberian keterangan palsu kepada instansi pemerintah dapat dikenai sanksi sesuai peraturan perundang-undangan yang berlaku.
+          Kirim data dan foto sesuai kondisi sebenarnya. Laporan palsu dapat ditolak dan dikenai sanksi sesuai peraturan perundang-undangan.
         </p>
 
         <label className="flex min-h-[44px] items-start gap-3 py-2 cursor-pointer select-none">
@@ -596,8 +585,8 @@ export function FormAduan() {
           <p className="text-xs text-danger font-medium">{errors.pernyataan}</p>
         )}
 
-        <p className="text-xs text-gray-500 italic pt-0.5">
-          * Nama dan nomor telepon Anda hanya digunakan untuk menindaklanjuti aduan ini.
+        <p className="text-sm text-gray-600">
+          Nama dan nomor telepon Anda tidak dipublikasikan, hanya digunakan untuk verifikasi dan tindak lanjut aduan.
         </p>
       </div>
 
@@ -615,7 +604,7 @@ export function FormAduan() {
             ? 'Mengompres Foto...'
             : isLoading
             ? 'Mengirim Aduan...'
-            : 'Kirim Laporan Sampah'}
+            : 'Kirim Aduan'}
         </Button>
       </div>
     </form>

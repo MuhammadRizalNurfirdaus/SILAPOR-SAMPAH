@@ -147,7 +147,7 @@ export function FormMulaiPerjalanan({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-4">
       {errorMsg && (
         <Alert type="error" title="Gagal Memulai Perjalanan">
           {errorMsg}
@@ -173,35 +173,32 @@ export function FormMulaiPerjalanan({
 
       {assignedArmada ? (
         <>
-          {/* Unit Armada Tetap Sesuai Jadwal */}
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
-                Unit Armada Anda
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white border border-emerald-200 text-emerald-800">
-                {assignedArmada.status === 'perawatan'
-                  ? 'Dalam Perawatan'
-                  : assignedArmada.status === 'beroperasi'
-                  ? 'Beroperasi'
-                  : 'Di Garasi'}
-              </span>
-            </div>
-            <div className="break-words text-xl font-mono font-extrabold text-gray-900">
-              {assignedArmada.plat_nomor}{' '}
-              <span className="font-sans text-sm font-semibold text-gray-700">
-                — {assignedArmada.jenis}
-              </span>
-            </div>
+          <div className="space-y-1 border-b border-gray-200 pb-4">
+            <p className="break-words text-2xl font-bold text-gray-900">{assignedArmada.plat_nomor}</p>
+            <p className="text-base text-gray-700">
+              {assignedArmada.jenis} · {assignedArmada.status === 'perawatan'
+                ? 'Dalam perawatan'
+                : assignedArmada.status === 'beroperasi' ? 'Beroperasi' : 'Di garasi'}
+            </p>
             {assignedArmada.wilayah && (
-              <p className="text-sm text-gray-600">Wilayah: {assignedArmada.wilayah}</p>
+              <p className="text-base text-gray-600">Wilayah: {assignedArmada.wilayah}</p>
             )}
             {pengangkut && (
-              <p className="text-sm text-gray-700 pt-1 border-t border-emerald-100">
-                <span className="font-semibold">Kru Pengangkut:</span> {pengangkut}
-              </p>
+              <p className="text-base text-gray-700">Kru pengangkut: {pengangkut}</p>
             )}
           </div>
+
+          {!semuaTpsSelesaiHariIni && adaJadwalHariIni && !adaJadwalSesuaiWaktu && (
+            <p className="text-base leading-relaxed text-amber-900">
+              {sesiSekarang
+                ? `Jadwal hari ${today.label} tidak aktif pada ${formatSesiLabel(sesiSekarang)}.`
+                : 'Di luar jam pengangkutan. Sesi Pagi 06.00–11.00 WIB, sesi Siang 11.00–16.00 WIB.'}
+            </p>
+          )}
+
+          {gpsStatus === 'active' && (
+            <p className="text-sm text-primary-dark" role="status">GPS siap. Lokasi diperiksa kembali saat mulai.</p>
+          )}
 
           {semuaTpsSelesaiHariIni && (
             <Alert type="success" title="Tugas Hari Ini Selesai">
@@ -227,10 +224,11 @@ export function FormMulaiPerjalanan({
                 semuaTpsSelesaiHariIni ||
                 assignedArmada.status === 'perawatan' ||
                 !adaJadwalHariIni ||
+                !adaJadwalSesuaiWaktu ||
                 gpsStatus !== 'active' ||
                 isPending
               }
-              className="min-h-[56px] text-base font-bold shadow-md"
+              className="min-h-[56px] text-base font-bold"
             >
               {semuaTpsSelesaiHariIni
                 ? 'Semua TPS Hari Ini Selesai'
@@ -240,9 +238,11 @@ export function FormMulaiPerjalanan({
                 ? 'Aktifkan GPS Terlebih Dahulu'
                 : !adaJadwalHariIni
                 ? `Tidak Ada Jadwal Hari ${today.label}`
+                : !adaJadwalSesuaiWaktu
+                ? 'Di luar sesi jadwal'
                 : isPending
                 ? 'Menyiapkan Perjalanan...'
-                : 'Mulai Perjalanan Armada'}
+                : 'Mulai Perjalanan'}
             </Button>
           </div>
         </>

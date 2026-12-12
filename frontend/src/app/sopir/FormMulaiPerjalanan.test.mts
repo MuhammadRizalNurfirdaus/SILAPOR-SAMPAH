@@ -138,6 +138,12 @@ test('klik cek ulang berulang tidak membuat permintaan GPS bersaing', async (t) 
   assert.equal(s.submissions.length, 0);
 });
 
+test('tombol mulai nonaktif di luar sesi jadwal walaupun GPS sudah aktif', async (t) => {
+  const s = await setup(t, undefined, {}, false);
+  assert.equal(s.button().disabled, true);
+  assert.equal(s.submissions.length, 0);
+});
+
 for (const [name, overrides, waktuAktif] of [
   ['semua TPS selesai', { semuaTpsSelesaiHariIni: true }, true],
   ['tanpa armada', { assignedArmada: null }, true],

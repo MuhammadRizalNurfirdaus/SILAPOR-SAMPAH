@@ -6,11 +6,12 @@ import type { Element } from '../kabid/test-helpers.mjs';
 const { find, loadTs, text }: typeof import('../kabid/test-helpers.mjs') = await import(new URL('../kabid/test-helpers.mts', import.meta.url).href);
 const date = await import(new URL('../../lib/format/date.ts', import.meta.url).href);
 const bukti = await import(new URL('../../lib/sopir/bukti.ts', import.meta.url).href);
+const jadwalHelpers = await import(new URL('../../lib/jadwal.ts', import.meta.url).href);
 const { Alert } = loadTs<{ Alert: (props: unknown) => Element }>(new URL('../../components/ui/Alert.tsx', import.meta.url));
 const trip = { id: 'trip-a', armada_id: 'truck-a', mulai_at: '2026-12-12T01:00:00Z', armada: { id: 'truck-a', plat_nomor: 'E 100 A', jenis: 'Dump Truck', wilayah: 'Kuningan' } };
-const assignment = { id: 'jadwal-a', sopir_id: 'sopir-a', lokasi: 'TPS Pasar', armada_id: 'truck-a', plat_nomor: 'E 100 A', armada: trip.armada, senin: true, selasa: true, rabu: true, kamis: true, jumat: true, sabtu: true, minggu: true };
+const assignment = { id: 'jadwal-a', sopir_id: 'sopir-a', sopir: { profile_id: 'sopir-a' }, pengemudi: 'Sopir A', lokasi: 'TPS Pasar', armada_id: 'truck-a', plat_nomor: 'E 100 A', jenis_armada: 'Dump Truck', armada: trip.armada, senin: true, selasa: true, rabu: true, kamis: true, jumat: true, sabtu: true, minggu: true, keterangan: 'Pagi', sesi_2: 'Siang' };
 
-function setup(options: { active?: boolean; failure?: 'active' | 'progress' | 'count' | 'jadwal' | 'bukti' } = {}) {
+function setup(options: { active?: boolean; assigned?: boolean; completed?: boolean; eligible?: boolean; next?: boolean; failure?: 'active' | 'progress' | 'count' | 'jadwal' | 'bukti' } = {}) {
   const requests: URL[] = [];
   const client = createClient('https://supabase.example.test', 'test-key', {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -26,7 +27,9 @@ function setup(options: { active?: boolean; failure?: 'active' | 'progress' | 'c
         || (options.failure === 'bukti' && table === 'bukti_pengangkutan');
       if (failed) return new Response(JSON.stringify({ code: '42501', message: 'permission denied for table private_data', details: null, hint: null }), { status: 403 });
       assert.ok(['perjalanan', 'jadwal_pengangkutan', 'bukti_pengangkutan'].includes(table ?? ''), `Kueri tak terduga: ${parsed}`);
-      const rows = table === 'jadwal_pengangkutan' ? [assignment] : activeQuery && options.active !== false ? [trip] : [];
+      const rows = table === 'jadwal_pengangkutan' ? options.assigned === false ? [] : [assignment]
+        : activeQuery && options.active !== false ? [trip]
+        : table === 'perjalanan' && !activeQuery && options.completed ? [{ id: 'trip-done', bukti_pengangkutan: [{ lokasi_nama: 'TPS Pasar', keterangan: null }] }] : [];
       return new Response(init?.method === 'HEAD' ? null : JSON.stringify(rows), { headers: { 'Content-Type': 'application/json', 'Content-Range': '0-0/0' } });
     } },
   });
@@ -39,7 +42,16 @@ function setup(options: { active?: boolean; failure?: 'active' | 'progress' | 'c
     '@/lib/format/date': date,
     '@/lib/sopir/bukti': bukti,
     '@/lib/sopir/jadwal': { ambilJadwalSopir },
-    '@/lib/jadwal': { formatSesiLabel: (value: string) => value },
+    '@/lib/jadwal': {
+      ...jadwalHelpers,
+      formatSesiLabel: (value: string) => value,
+      getCurrentSesiWib: () => 'Pagi',
+      isJadwalSesuaiWaktuWib: () => options.eligible !== false,
+      getJadwalBerikutnya: (_jadwal: unknown, _now: Date, lewatiHariIni = false) => options.next === false ? null : ({
+        tanggal: lewatiHariIni ? '2026-12-13' : '2026-12-12', sesi: lewatiHariIni ? 'Pagi' : 'Siang',
+        mulai: lewatiHariIni ? '06.00' : '11.00', selesai: lewatiHariIni ? '11.00' : '16.00',
+      }),
+    },
     'next/link': { default: 'a' },
     'next/navigation': { redirect: (href: string) => { throw new Error(`REDIRECT ${href}`); } },
     '@/components/ui/Alert': { Alert },
@@ -60,7 +72,13 @@ function setup(options: { active?: boolean; failure?: 'active' | 'progress' | 'c
     const page = loadTs<{ default: (props: unknown) => Promise<Element> }>(new URL(path, import.meta.url), dependencies);
     return page.default(props);
   };
-  return { requests, render };
+  const renderSchedule = (props: Record<string, unknown>) => {
+    const { JadwalSopir } = loadTs<{ JadwalSopir: (props: unknown) => Element }>(new URL('./JadwalSopir.tsx', import.meta.url), {
+      ...dependencies,
+    });
+    return JadwalSopir({ jadwal: [assignment], nowIso: '2026-12-12T01:00:00Z', ...props });
+  };
+  return { requests, render, renderSchedule };
 }
 
 function visible(root: unknown): unknown {
@@ -134,4 +152,104 @@ for (const failure of ['jadwal', 'bukti'] as const) test(`kegagalan ${failure} p
   assert.match(text(tree), /koneksi[\s\S]*coba lagi/i);
   assert.ok(find(tree, node => node.type === 'a' && node.props?.href === `/sopir${path.slice(1, -9)}`));
 });
+}
+
+function links(root: unknown): Element[] {
+  const result: Element[] = [];
+  find(root, node => { if (node.type === 'a') result.push(node); return false; });
+  return result;
+}
+
+for (const [url, selected] of [
+  ['/sopir', '/sopir'],
+  ['/sopir?tab=jadwal', '/sopir?tab=jadwal'],
+  ['/sopir?tab=mulai', '/sopir/perjalanan'],
+  ['/sopir/perjalanan', '/sopir/perjalanan'],
+  ['/sopir/perjalanan/bukti', '/sopir/perjalanan'],
+  ['/sopir/perjalanan/akhiri', '/sopir/perjalanan'],
+] as const) test(`navigasi tiga tab menandai halaman aktif dengan tepat pada ${url}`, () => {
+  const route = new URL(url, 'https://silapor.example');
+  const { SopirNav } = loadTs<{ SopirNav: (props: unknown) => Element }>(new URL('../../components/layout/SopirNav.tsx', import.meta.url), {
+    'next/link': { default: 'a' }, 'next/navigation': { usePathname: () => route.pathname, useSearchParams: () => route.searchParams },
+  });
+  for (const desktop of [false, true]) {
+    const navLinks = links(SopirNav({ desktop }));
+    assert.deepEqual(navLinks.map(node => text(node).trim().replace(/\s+/g, ' ')), ['Dashboard', 'Jadwal Saya', 'Perjalanan']);
+    assert.deepEqual(navLinks.filter(node => node.props?.['aria-current'] === 'page').map(node => node.props?.href), [selected]);
+  }
+});
+
+test('menu perjalanan tanpa perjalanan aktif membuka form mulai dan tetap mempertahankan alias lama', async () => {
+  const s = setup({ active: false });
+  await assert.rejects(s.render('./perjalanan/page.tsx'), /^Error: REDIRECT \/sopir\?tab=mulai$/);
+  const alias = await s.render('./page.tsx', { searchParams: Promise.resolve({ tab: 'mulai' }) });
+  assert.ok(find(alias, node => node.type === 'start-form'));
+});
+
+test('dashboard perjalanan aktif mengutamakan lanjutkan perjalanan', async () => {
+  const tree = await setup({ active: true, completed: true }).render('./page.tsx', { searchParams: Promise.resolve({}) });
+  assert.ok(links(tree).some(node => node.props?.href === '/sopir/perjalanan' && /Lanjutkan/i.test(text(node))));
+  assert.equal(links(tree).some(node => node.props?.href === '/sopir?tab=mulai'), false);
+});
+
+test('dashboard TPS selesai menampilkan keberhasilan dan jadwal hari berikutnya meski sesi masih aktif', async () => {
+  const tree = await setup({ active: false, completed: true }).render('./page.tsx', { searchParams: Promise.resolve({}) });
+  assert.match(text(tree), /tugas hari ini selesai/i);
+  assert.match(text(tree), /13 Desember 2026/);
+  assert.match(text(tree), /06\.00.*11\.00.*WIB/);
+  assert.doesNotMatch(text(tree), /12 Desember 2026/);
+  assert.equal(links(tree).some(node => node.props?.href === '/sopir?tab=mulai'), false);
+});
+
+test('dashboard hanya menawarkan mulai ketika sesi jadwal sedang aktif', async () => {
+  const tree = await setup({ active: false }).render('./page.tsx', { searchParams: Promise.resolve({}) });
+  assert.ok(links(tree).some(node => node.props?.href === '/sopir?tab=mulai' && /Mulai Perjalanan/i.test(text(node))));
+});
+
+test('dashboard di luar sesi menampilkan waktu berikutnya dan tautan jadwal tanpa tombol mulai', async () => {
+  const tree = await setup({ active: false, eligible: false }).render('./page.tsx', { searchParams: Promise.resolve({}) });
+  assert.match(text(tree), /12 Desember 2026/);
+  assert.match(text(tree), /11\.00.*16\.00.*WIB/);
+  assert.ok(links(tree).some(node => node.props?.href === '/sopir?tab=jadwal' && /Lihat jadwal/i.test(text(node))));
+  assert.equal(links(tree).some(node => node.props?.href === '/sopir?tab=mulai'), false);
+});
+
+for (const options of [{ assigned: false }, { eligible: false, next: false }]) test(`dashboard tanpa jadwal berikutnya tidak menawarkan mulai: ${JSON.stringify(options)}`, async () => {
+  const tree = await setup({ active: false, ...options }).render('./page.tsx', { searchParams: Promise.resolve({}) });
+  assert.equal(links(tree).some(node => node.props?.href === '/sopir?tab=mulai'), false);
+  assert.match(text(tree), /hubungi admin|belum ada jadwal berikutnya/i);
+});
+
+for (const [name, options, props, expectedHref] of [
+  ['sesi aktif', {}, {}, '/sopir?tab=mulai'],
+  ['di luar sesi', { eligible: false }, {}, null],
+  ['TPS selesai', {}, { semuaTpsSelesaiHariIni: true }, null],
+  ['perjalanan aktif tanpa penugasan', {}, { hasActiveTrip: true, jadwal: [] }, '/sopir/perjalanan'],
+] as const) test(`jadwal hanya menampilkan aksi perjalanan yang tersedia: ${name}`, () => {
+  const tree = setup(options).renderSchedule(props);
+  assert.deepEqual(links(tree).map(node => node.props?.href), expectedHref ? [expectedHref] : []);
+  if (!expectedHref) assert.equal(find(tree, node => node.type === 'button' && /Mulai Perjalanan/i.test(text(node))), undefined);
+});
+
+test('jadwal mempertahankan frekuensi mingguan dan hanya menampilkan armada bersama satu kali', () => {
+  const jadwal = [assignment, { ...assignment, id: 'jadwal-b', lokasi: 'TPS Terminal', senin: false, selasa: false, rabu: false, kamis: false }];
+  const tree = setup().renderSchedule({ jadwal });
+  assert.equal(text(tree).match(/E 100 A/g)?.length, 1);
+  assert.match(text(tree), /7 kali\/minggu/);
+  assert.match(text(tree), /3 kali\/minggu/);
+  const mixed = setup().renderSchedule({ jadwal: [jadwal[0], { ...jadwal[1], plat_nomor: 'E 200 B', jenis_armada: 'Arm Roll' }] });
+  for (const [lokasi, plat] of [['TPS Pasar', 'E 100 A'], ['TPS Terminal', 'E 200 B']]) {
+    const row = find(mixed, node => node.type === 'li' && text(node).includes(lokasi));
+    assert.ok(row);
+    assert.match(text(row), new RegExp(plat));
+  }
+});
+
+for (const [tab, expected] of [['dashboard', 'Dashboard Sopir'], ['jadwal', 'Jadwal Saya'], ['mulai', 'Mulai Perjalanan']] as const) {
+  test(`tampilan ${tab} memiliki satu judul utama yang jelas`, async () => {
+    const tree = await setup({ active: false }).render('./page.tsx', { searchParams: Promise.resolve({ tab }) });
+    const headings: Element[] = [];
+    find(tree, node => { if (/^h[1-6]$/.test(String(node.type))) headings.push(node); return false; });
+    assert.deepEqual(headings.map(node => [node.type, text(node).trim()]), [['h1', expected]]);
+  });
 }

@@ -2,7 +2,6 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
 import { TableCard, Column } from '@/components/ui/TableCard';
 import KabidRealtimeMapWrapper from '@/components/map/KabidRealtimeMapWrapper';
 import { KabidAutoRefresh } from './KabidAutoRefresh';
@@ -136,8 +135,7 @@ export default async function KabidDashboardPage() {
       key: 'durasi',
       header: 'Durasi',
       render: (item) => (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
-          <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+        <span className="text-sm font-medium text-primary-dark">
           {getDuration(item.mulai_at, nowMs)}
         </span>
       ),
@@ -146,137 +144,43 @@ export default async function KabidDashboardPage() {
       key: 'jumlah_bukti',
       header: 'Foto Bukti',
       render: (item) => (
-        <Badge status="info" size="sm">
-          {item.jumlah_bukti} Foto
-        </Badge>
+        <span className="text-sm text-gray-700">{item.jumlah_bukti} foto</span>
       ),
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <KabidAutoRefresh />
-      {/* Header Halaman */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Pemantauan Operasional DLH
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-bold text-primary-dark tracking-tight">
+          Pemantauan Operasional
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Pantau sebaran armada sampah, perjalanan pengangkutan aktif, dan status aduan masyarakat.
-        </p>
+        <Link href="/kabid/aduan?status=baru" className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Tanggapi aduan</Link>
       </div>
 
-      {/* Grid Statistik Ringkasan */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-        {/* 1. Beroperasi */}
-        <Card padding="none" className="min-w-0 p-4 sm:p-6 border-l-4 border-l-primary flex flex-col justify-between">
-          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            Beroperasi
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-extrabold text-primary">
-              {countBeroperasi}
-            </span>
-            <span className="text-xs font-medium text-gray-500">Unit</span>
-          </div>
-          <div className="mt-2 text-xs text-gray-500">Sedang jalan mengangkut</div>
-        </Card>
+      <dl className="grid grid-cols-2 gap-x-6 border-y border-primary/20 py-2 sm:grid-cols-3 lg:grid-cols-5 [&>div]:flex [&>div]:min-h-[44px] [&>div]:min-w-0 [&>div]:items-center [&>div]:justify-between [&>div]:gap-3 [&_dt]:text-sm [&_dt]:text-gray-600 [&_dd]:text-xl [&_dd]:font-bold [&_dd]:tabular-nums">
+        <div><dt>Beroperasi</dt><dd className="text-primary-dark">{countBeroperasi}</dd></div>
+        <div><dt>Di garasi</dt><dd>{countGarasi}</dd></div>
+        <div><dt>Perawatan</dt><dd>{countPerawatan}</dd></div>
+        <div><dt>Perjalanan hari ini</dt><dd>{countPerjalananHariIni}</dd></div>
+        <div className="col-span-2 sm:col-span-1"><dt>Aduan baru</dt><dd className="text-danger-text">{countAduanBaru}</dd></div>
+      </dl>
 
-        {/* 2. Di Garasi */}
-        <Card padding="none" className="min-w-0 p-4 sm:p-6 border-l-4 border-l-gray-400 flex flex-col justify-between">
-          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            Di Garasi
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-extrabold text-gray-700">
-              {countGarasi}
-            </span>
-            <span className="text-xs font-medium text-gray-500">Unit</span>
-          </div>
-          <div className="mt-2 text-xs text-gray-500">Siap ditugaskan</div>
-        </Card>
-
-        {/* 3. Perawatan */}
-        <Card padding="none" className="min-w-0 p-4 sm:p-6 border-l-4 border-l-warning flex flex-col justify-between">
-          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            Perawatan
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-extrabold text-warning">
-              {countPerawatan}
-            </span>
-            <span className="text-xs font-medium text-gray-500">Unit</span>
-          </div>
-          <div className="mt-2 text-xs text-gray-500">Dalam perbaikan/bengkel</div>
-        </Card>
-
-        {/* 4. Perjalanan Hari Ini */}
-        <Card padding="none" className="min-w-0 p-4 sm:p-6 border-l-4 border-l-blue-500 flex flex-col justify-between">
-          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            Perjalanan Hari Ini
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-extrabold text-blue-600">
-              {countPerjalananHariIni}
-            </span>
-            <span className="text-xs font-medium text-gray-500">Ritasi</span>
-          </div>
-          <div className="mt-2 text-xs text-gray-500">Total mulai sejak 00:00 WIB</div>
-        </Card>
-
-        {/* 5. Aduan Baru */}
-        <Card padding="none" className="min-w-0 p-4 sm:p-6 border-l-4 border-l-danger flex flex-col justify-between col-span-2 sm:col-span-2 lg:col-span-1">
-          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            Aduan Baru
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-extrabold text-danger">
-              {countAduanBaru}
-            </span>
-            <Link
-              href="/kabid/aduan?status=baru"
-              className="inline-flex min-h-[44px] items-center px-2 text-xs font-semibold text-danger hover:underline rounded-lg focus-visible:outline-2 focus-visible:outline-danger"
-            >
-              Lihat &rarr;
-            </Link>
-          </div>
-          <div className="mt-2 text-xs text-gray-500">Belum direspon petugas</div>
-        </Card>
-      </div>
-
-      {/* Peta Realtime Posisi Armada */}
-      <section className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-bold text-gray-900">
-              Peta Operasional Armada (Realtime)
-            </h2>
-            <p className="text-xs text-gray-500">
-              Posisi terhubung langsung dengan GPS pengemudi lewat Supabase Realtime.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-gray-600">
-            <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-            <span className="font-semibold text-emerald-700">Realtime Aktif</span>
-          </div>
-        </div>
-
-        <div className="min-w-0 [&>div>div:last-child]:p-4 sm:[&>div>div:last-child]:p-6 max-lg:[&>div>div:last-child]:max-h-none [&_.leaflet-control-zoom_a]:min-h-[44px] [&_.leaflet-control-zoom_a]:min-w-[44px] [&_.leaflet-control-zoom_a]:leading-[44px]">
-          <KabidRealtimeMapWrapper />
-        </div>
+      <section aria-label="Peta posisi armada" className="min-w-0 [&_.leaflet-control-zoom_a]:min-h-[44px] [&_.leaflet-control-zoom_a]:min-w-[44px] [&_.leaflet-control-zoom_a]:leading-[44px]">
+        <KabidRealtimeMapWrapper />
       </section>
 
-      {/* Tabel / Daftar Perjalanan Aktif */}
-      <section className="space-y-3 pt-2">
+      <section className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="min-w-0 text-lg font-bold text-gray-900">
-            Armada Sedang Bertugas ({activeItems.length})
+            Perjalanan aktif ({activeItems.length})
           </h2>
           <Link
             href="/kabid/galeri"
             className="inline-flex min-h-[44px] items-center self-start text-sm sm:text-xs font-semibold text-primary hover:underline rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
           >
-            Lihat Semua Foto Bukti &rarr;
+            Periksa foto bukti
           </Link>
         </div>
 
@@ -286,7 +190,7 @@ export default async function KabidDashboardPage() {
           keyExtractor={(item) => item.id}
           emptyMessage="Tidak ada armada yang sedang melakukan perjalanan saat ini."
           renderCard={(item) => (
-            <Card padding="none" className="min-w-0 p-4 sm:p-6 space-y-3 border border-gray-200">
+            <Card padding="none" className="min-w-0 p-4 space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <span className="font-bold text-base text-gray-900 tracking-wider block">
@@ -294,35 +198,31 @@ export default async function KabidDashboardPage() {
                   </span>
                   <span className="text-xs text-gray-500">{item.jenis}</span>
                 </div>
-                <Badge status="beroperasi" size="sm">
-                  Aktif
-                </Badge>
+                <span className="shrink-0 text-sm text-gray-600">{item.jumlah_bukti} foto</span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-sm text-gray-600 pt-2 border-t border-gray-100">
+              <div className="grid grid-cols-2 gap-3 text-sm text-gray-600">
                 <div>
-                  <span className="text-gray-500 block text-xs">Sopir:</span>
+                  <span className="text-gray-500 block text-xs">Sopir</span>
                   <span className="font-medium text-gray-800">{item.sopir_nama}</span>
                 </div>
                 <div>
-                  <span className="text-gray-500 block text-xs">Durasi Berjalan:</span>
-                  <span className="font-semibold text-primary flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                  <span className="text-gray-500 block text-xs">Durasi</span>
+                  <span className="font-semibold text-primary-dark">
                     {getDuration(item.mulai_at, nowMs)}
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs">
-                <span className="text-gray-500">Mulai: {formatWIB(item.mulai_at)}</span>
-                <Badge status="info" size="sm">
-                  {item.jumlah_bukti} Foto
-                </Badge>
-              </div>
+              <p className="text-xs text-gray-500">Mulai: {formatWIB(item.mulai_at)}</p>
             </Card>
           )}
         />
       </section>
+      <details className="border-t border-primary/20 text-sm text-gray-700">
+        <summary className="min-h-[44px] cursor-pointer rounded py-3 font-semibold focus-visible:outline-2 focus-visible:outline-primary">Petunjuk pemantauan</summary>
+        <p className="pb-3 leading-relaxed">Pilih armada pada daftar peta untuk mengikuti posisinya. Pilih tanggal untuk melihat rute sebelumnya. Periksa foto bukti sebelum menindaklanjuti aduan warga.</p>
+      </details>
     </div>
   );
 }

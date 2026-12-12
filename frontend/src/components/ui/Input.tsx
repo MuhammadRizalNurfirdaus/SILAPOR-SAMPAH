@@ -56,7 +56,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                 : undefined
             }
             className={`
-              w-full rounded-lg border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-gray-900
+              w-full rounded-lg border bg-surface px-3.5 py-2.5 text-base text-gray-900
               min-h-[44px] transition-colors
               placeholder:text-gray-400
               focus:outline-none focus:ring-2 focus:ring-offset-1
@@ -77,8 +77,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
               title={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 text-gray-400 hover:text-gray-700 focus:outline-none focus-visible:text-primary rounded-md min-w-[36px] min-h-[36px] flex items-center justify-center transition-colors cursor-pointer"
-              tabIndex={-1}
+              className="absolute right-0 top-1/2 -translate-y-1/2 p-2 text-gray-500 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-primary rounded-md min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors cursor-pointer"
             >
               {showPassword ? (
                 /* Ikon Tutup / Sembunyikan Kata Sandi (Eye Slash) */

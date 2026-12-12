@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
 import { DurasiPerjalanan } from './DurasiPerjalanan';
 import { formatWIB, getTodayJadwalColumnWib } from '@/lib/format/date';
 import { formatSesiLabel } from '@/lib/jadwal';
@@ -25,7 +24,7 @@ export default async function PerjalananAktifPage() {
 
   if (tripError) return <SopirQueryError message="Gagal memuat perjalanan aktif." href="/sopir/perjalanan" />;
   if (!trip) {
-    redirect('/sopir');
+    redirect('/sopir?tab=mulai');
   }
 
   // Helper typing for joined armada
@@ -60,96 +59,75 @@ export default async function PerjalananAktifPage() {
   );
 
   return (
-    <div className="space-y-6">
-      {/* Header Halaman */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
-            Perjalanan Aktif
-          </h1>
-          <p className="text-sm text-gray-600">
-            Armada sedang beroperasi di lapangan
-          </p>
-        </div>
-        <Badge status="beroperasi" size="md">
-          Beroperasi
-        </Badge>
+    <div className="space-y-5">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold text-primary-dark tracking-tight">Perjalanan Aktif</h1>
+        <p className="text-base text-gray-600">Armada sedang beroperasi di lapangan.</p>
       </div>
 
-      {/* Kartu Status Kendaraan & Durasi */}
-      <Card padding="none" className="p-4 sm:p-6 shadow-sm border-gray-200 space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-100 pb-5">
+      <Card padding="none" className="p-4 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-200 pb-4">
           <div className="min-w-0">
-            <span className="text-xs text-gray-500 uppercase font-semibold">Unit Kendaraan</span>
-            <div className="break-words text-2xl sm:text-3xl font-mono font-extrabold text-gray-900">
+            <div className="break-words text-2xl font-bold text-gray-900">
               {armada?.plat_nomor}
             </div>
-            <div className="text-sm text-gray-600">
+            <div className="text-base text-gray-600">
               {armada?.jenis} &bull; Wilayah {armada?.wilayah || 'Kuningan'}
             </div>
           </div>
 
           <div className="min-w-0 text-left sm:text-right">
-            <span className="text-xs text-gray-500 uppercase font-semibold">Durasi Bertugas</span>
+            <span className="text-sm text-gray-600">Durasi bertugas</span>
             <DurasiPerjalanan mulaiAt={trip.mulai_at} />
-            <div className="text-xs text-gray-500">
+            <div className="text-sm text-gray-600">
               Mulai: {formatWIB(trip.mulai_at)}
             </div>
           </div>
         </div>
 
-        {/* Counter Bukti Foto */}
-        <div className="bg-gray-50 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 border border-gray-100">
-          <div className="min-w-0 space-y-0.5">
-            <span className="text-sm font-semibold text-gray-700">Foto Bukti Terunggah</span>
-            <p className="text-sm leading-relaxed text-gray-600">
-              Minimal 1 foto wajib diunggah sebelum mengakhiri perjalanan
-            </p>
-          </div>
-          <div className="shrink-0 text-xl font-bold font-mono text-primary bg-white px-3 py-1 rounded-lg border border-gray-200">
-            {jumlahBukti ?? 0} Foto
-          </div>
+        <div className="space-y-1">
+          <p className="text-base font-semibold text-primary-dark">{jumlahBukti} foto bukti terunggah</p>
+          <p className="text-sm text-gray-600">Minimal satu foto sebelum mengakhiri perjalanan.</p>
         </div>
 
-        {/* Checklist Lokasi Jadwal Hari Ini */}
         {jadwalHariIni.length > 0 && (
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-bold text-gray-700">
-                Lokasi Jadwal Hari {today.label} ({jadwalHariIni.length} titik)
+              <span className="text-base font-semibold text-gray-900">
+                TPS hari {today.label}
               </span>
-              <span className="text-xs font-semibold text-emerald-700">
+              <span className="text-sm font-semibold text-primary-dark">
                 {jadwalHariIni.filter((j) => buktiLokasi.has(normalisasiLokasi(j.lokasi))).length}
                 /{jadwalHariIni.length} Diunggah
               </span>
             </div>
-            <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+            <ul className="divide-y divide-gray-200 border-t border-gray-200">
               {jadwalHariIni.map((j, idx) => {
                 const done = buktiLokasi.has(normalisasiLokasi(j.lokasi));
                 return (
                   <li
                     key={j.id}
-                    className="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm"
+                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-base"
                   >
                     <div className="min-w-0">
                       <p className="break-words font-semibold text-gray-900">
                         {idx + 1}. {j.lokasi}
                       </p>
                       {j.keterangan && (
-                        <p className="mt-1 text-xs text-amber-700">
+                        <p className="mt-1 text-sm text-gray-600">
                           Sesi: {[j.keterangan, j.sesi_2].filter(Boolean).map(formatSesiLabel).join(' / ')}
                         </p>
                       )}
                     </div>
                     <Link
                       href={`/sopir/perjalanan/bukti?lokasi=${encodeURIComponent(j.lokasi)}`}
-                      className={`flex min-h-[48px] w-full sm:w-auto shrink-0 items-center justify-center px-4 py-2.5 rounded-lg text-center font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
-                        done
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      className={`flex min-h-[56px] w-full sm:w-auto shrink-0 items-center justify-center px-4 py-2.5 rounded-lg text-center font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                         done
+                          ? 'border border-primary/20 text-primary-dark hover:bg-primary-light'
                           : 'bg-primary text-white hover:bg-primary-dark'
                       }`}
                     >
-                      {done ? 'Sudah ✓' : 'Unggah Foto'}
+                      {done ? 'Bukti tersimpan ✓' : 'Unggah Foto'}
                     </Link>
                   </li>
                 );
@@ -158,7 +136,6 @@ export default async function PerjalananAktifPage() {
           </div>
         )}
 
-        {/* Tombol Aksi Sentuh Ramah HP (≥ 56 px) */}
         <div className="space-y-3 pt-2">
           <Link href="/sopir/perjalanan/akhiri" className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-surface px-4 py-3 text-center text-base font-bold text-gray-700 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
             <svg aria-hidden="true" className="w-5 h-5 shrink-0 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">

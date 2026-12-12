@@ -69,8 +69,8 @@ export default function JadwalPublik({ tanggal }: { tanggal: string }) {
           <TableCard data={hasil.jadwal} columns={columns} keyExtractor={(item) => item.key} className="min-w-0"
             emptyMessage="Tidak ada jadwal pengangkutan pada tanggal ini. Pilih tanggal lain."
             renderCard={(item) => (
-              <Card padding="none" className="min-w-0 p-4 sm:p-6 space-y-3 [overflow-wrap:anywhere]">
-                <h3 className="text-sm sm:text-base font-semibold text-gray-900">{item.lokasi}</h3>
+              <Card padding="none" className="min-w-0 p-4 space-y-3 [overflow-wrap:anywhere]">
+                <h3 className="text-base font-semibold text-gray-900">{item.lokasi}</h3>
                 <dl className="space-y-2 text-sm">
                   <div><dt className="text-gray-600">Jenis Armada</dt><dd className="text-gray-900">{item.jenis_armada}</dd></div>
                   <div><dt className="text-gray-600">Sesi</dt><dd className="text-gray-900">{[item.keterangan, item.sesi_2].filter(Boolean).map(formatSesiLabel).join(' dan ') || 'Belum ditentukan'}</dd></div>

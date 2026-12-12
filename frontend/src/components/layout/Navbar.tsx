@@ -42,10 +42,10 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
 
   const publicLinks = [
     { href: "/", label: "Beranda" },
+    { href: "/aduan/baru", label: "Buat Aduan" },
+    { href: "/cek-status", label: "Cek Status Aduan" },
     { href: "/peta", label: "Peta Armada" },
     { href: "/jadwal", label: "Jadwal Armada" },
-    { href: "/aduan/baru", label: "Buat Aduan" },
-    { href: "/cek-status", label: "Melihat Aduan" },
   ];
 
   const staffLinks =
@@ -57,9 +57,9 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
       : role === "kabid" || role === "admin"
       ? [
           { href: "/kabid", label: "Pemantauan" },
-          { href: "/kabid/galeri", label: "Galeri Bukti" },
+          { href: "/kabid/galeri", label: "Bukti Pengangkutan" },
           { href: "/kabid/aduan", label: "Daftar Aduan" },
-          { href: "/kabid/laporan", label: "Laporan Excel" },
+          { href: "/kabid/laporan", label: "Laporan Operasional" },
           ...(role === "admin"
             ? [
                 { href: "/admin/armada", label: "Kelola Armada" },
@@ -73,7 +73,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
 
   return (
     <nav aria-label="Navigasi utama" className={`w-full bg-surface border-b border-gray-200 sticky top-0 z-40 ${className}`}>
-      <div className="w-full px-4 sm:px-8 md:px-10 lg:px-12 xl:px-16 max-lg:[padding-left:max(1rem,env(safe-area-inset-left))] max-lg:[padding-right:max(1rem,env(safe-area-inset-right))]">
+      <div className="w-full max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 max-lg:[padding-left:max(1rem,env(safe-area-inset-left))] max-lg:[padding-right:max(1rem,env(safe-area-inset-right))]">
         <div className="flex items-center justify-between h-14 sm:h-16">
           {/* Logo / Brand Name */}
           <Link
@@ -121,9 +121,9 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
             ) : (
               <Link
                 href="/login"
-                 className="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-xs transition-colors min-h-[44px] flex items-center"
+                className="min-h-[44px] flex items-center rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-primary"
               >
-                Masuk
+                Masuk Staf
               </Link>
             )}
           </div>
@@ -208,11 +208,11 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
             style={{ paddingTop: "max(1rem, env(safe-area-inset-top))", paddingBottom: "max(1rem, env(safe-area-inset-bottom))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}
           >
             <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
-              <h2 id="judul-menu-navigasi" className="font-bold text-primary text-base">Menu Navigasi</h2>
+              <h2 id="judul-menu-navigasi" className="font-bold text-primary-dark text-base">Menu</h2>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-2 text-gray-500 hover:text-gray-900 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center"
+                className="p-2 text-gray-500 hover:text-gray-900 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-primary"
                 aria-label="Tutup menu"
               >
                 <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -230,7 +230,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => setIsOpen(false)}
-                    className={`px-4 py-3 rounded-lg text-base font-medium transition-colors min-h-[48px] flex items-center ${
+                    className={`px-4 py-3 rounded-lg text-base font-medium transition-colors min-h-[48px] flex items-center focus-visible:outline-2 focus-visible:outline-primary ${
                       isActive
                         ? "bg-primary-light text-primary-dark font-semibold"
                         : "text-gray-800 hover:bg-gray-100"
@@ -258,9 +258,10 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
               ) : (
                 <Link
                   href="/login"
-                  className="w-full text-center bg-primary text-white font-semibold py-2.5 rounded-lg shadow-xs min-h-[44px] flex items-center justify-center"
+                  onClick={() => setIsOpen(false)}
+                  className="w-full text-center border border-gray-300 text-primary-dark font-semibold py-2.5 rounded-lg min-h-[44px] flex items-center justify-center hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  Masuk Sistem
+                  Masuk Staf
                 </Link>
               )}
             </div>

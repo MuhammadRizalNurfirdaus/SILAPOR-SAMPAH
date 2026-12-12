@@ -69,6 +69,7 @@ export function Dialog({
   return (
     <dialog
       ref={dialogRef}
+      aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
         onCloseRef.current();
@@ -100,8 +101,8 @@ export function Dialog({
         {/* Mobile handle indicator */}
         <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mt-3 sm:hidden" />
 
-        <div className="p-5 sm:p-6 flex items-start justify-between border-b border-gray-100">
-          <div>
+        <div className="p-5 sm:p-6 flex items-start justify-between gap-3 border-b border-gray-100">
+          <div className="min-w-0 break-words">
             <h3 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
               {title}
             </h3>
@@ -113,7 +114,7 @@ export function Dialog({
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer transition-colors"
+            className="p-1.5 text-gray-500 hover:text-gray-700 rounded-lg min-w-[44px] min-h-[44px] shrink-0 flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-primary"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

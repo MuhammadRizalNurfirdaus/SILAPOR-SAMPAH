@@ -32,18 +32,18 @@ try {
   }
   poorAccuracy = false;
   await filter.fill('2026-12-11');
-  await page.getByRole('heading', { name: 'Riwayat Rute (1)' }).waitFor();
+  await page.getByRole('heading', { name: 'Riwayat rute (1)' }).waitFor();
   await page.waitForFunction(() => document.querySelectorAll('.leaflet-overlay-pane path[stroke-width="4"]').length > 0);
-  await page.getByRole('button', { name: 'Live', exact: true }).click();
-  await page.getByRole('heading', { name: 'Armada Bertugas (1)' }).waitFor();
+  await page.getByRole('button', { name: 'Hari ini', exact: true }).click();
+  await page.getByRole('heading', { name: 'Armada di peta (1)' }).waitFor();
   try {
     await page.waitForFunction(() => document.querySelectorAll('.leaflet-overlay-pane path[stroke-width="4"]').length > 0, undefined, { timeout: 3000 }).catch(() => {});
-    assert.equal(await lines.count(), 1, 'Kembali ke Live harus mengikuti ID armada yang tersedia dan menampilkan garis');
+    assert.equal(await lines.count(), 1, 'Kembali ke hari ini harus mengikuti ID armada yang tersedia dan menampilkan garis');
   } catch (error) {
     failures.push(error.message);
   }
   assert.deepEqual(failures, []);
-  console.log('LULUS: peta memakai metadata GPS dari API dan mempertahankan garis setelah riwayat kembali ke Live.');
+  console.log('LULUS: peta memakai metadata GPS dari API dan mempertahankan garis setelah riwayat kembali ke hari ini.');
 } finally {
   await browser.close();
 }

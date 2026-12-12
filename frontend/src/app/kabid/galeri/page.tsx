@@ -6,7 +6,7 @@ import { resolveTanggalFilter } from '@/lib/format/date';
 import { keteranganDenganLokasi } from '@/lib/sopir/bukti';
 
 export const metadata: Metadata = {
-  title: 'Galeri Bukti Pengangkutan | SILAPOR SAMPAH DLH Kuningan',
+  title: 'Bukti Pengangkutan | SILAPOR SAMPAH DLH Kuningan',
   description: 'Dokumentasi foto bukti pengangkutan sampah oleh armada DLH Kuningan.',
 };
 
@@ -177,15 +177,10 @@ export default async function KabidGaleriPage({ searchParams }: PageProps) {
   );
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Galeri Bukti Pengangkutan
-        </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Dokumentasi visual foto hasil kerja pengangkutan sampah oleh armada DLH Kuningan.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <h1 className="text-2xl font-bold text-primary-dark tracking-tight">
+        Bukti Pengangkutan
+      </h1>
 
       <GaleriClient
         items={items}

@@ -7,8 +7,8 @@ const KabidRealtimeMapClient = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-[60dvh] lg:h-[65vh] rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-center text-sm text-gray-500 font-medium">
-        Menghubungkan peta operasional Realtime...
+      <div className="w-full h-[60dvh] lg:h-[65vh] min-h-[320px] rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-center text-sm text-gray-500 font-medium">
+        Memuat peta armada...
       </div>
     ),
   }

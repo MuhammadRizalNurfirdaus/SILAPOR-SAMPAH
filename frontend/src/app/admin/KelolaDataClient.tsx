@@ -498,24 +498,7 @@ export function KelolaDataClient({
   // ==========================================
   // TABEL COLUMNS & RENDER
   // ==========================================
-  const formatArmadaStatus = (status: 'garasi' | 'beroperasi' | 'perawatan') => {
-    switch (status) {
-      case 'beroperasi':
-        return { label: 'Dalam Operasional', tone: 'success' as const };
-      case 'garasi':
-        return { label: 'Di Garasi', tone: 'neutral' as const };
-      case 'perawatan':
-        return { label: 'Dalam Perawatan', tone: 'warning' as const };
-    }
-  };
-
   const armadaColumns: Column<ArmadaItem>[] = [
-    {
-      key: 'no',
-      header: 'No',
-      className: 'w-16 text-center',
-      render: (_, index) => <span className="text-sm text-gray-600">{(index ?? 0) + 1}</span>,
-    },
     {
       key: 'plat_nomor',
       header: (
@@ -523,7 +506,7 @@ export function KelolaDataClient({
           type="button"
           onClick={() => setArmadaSort((current) => current === 'desc' ? 'asc' : 'desc')}
           aria-label={`Urutkan nomor plat ${armadaSort === 'desc' ? 'kecil ke besar' : 'besar ke kecil'}`}
-          className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+          className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
         >
           No. Plat
           {armadaSort !== 'default' && (
@@ -539,7 +522,7 @@ export function KelolaDataClient({
       ),
       sortDirection: armadaSort === 'default' ? undefined : armadaSort === 'asc' ? 'ascending' : 'descending',
       render: (item) => (
-        <span className="font-mono font-bold text-sm text-gray-900">
+        <span className="font-semibold text-sm text-gray-900">
           {item.plat_nomor}
         </span>
       ),
@@ -547,36 +530,22 @@ export function KelolaDataClient({
     {
       key: 'jenis',
       header: 'Jenis Kendaraan',
+      isSecondary: true,
       render: (item) => <span className="text-sm text-gray-900">{item.jenis}</span>,
     },
     {
       key: 'is_active',
       header: 'Aktivasi',
       render: (item) => (
-        <Badge status={item.is_active ? 'success' : 'gray'} size="sm">
+        <span className="text-sm text-gray-700">
           {item.is_active ? 'Aktif' : 'Nonaktif'}
-        </Badge>
+        </span>
       ),
     },
     {
       key: 'status',
       header: 'Status',
-      render: (item) => {
-        const s = formatArmadaStatus(item.status);
-        return (
-          <span
-            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
-              s.tone === 'success'
-                ? 'bg-[#dcfce7] text-[#166534]'
-                : s.tone === 'warning'
-                ? 'bg-[#fef3c7] text-[#92400e]'
-                : 'bg-[#e5e7eb] text-[#374151]'
-            }`}
-          >
-            {s.label}
-          </span>
-        );
-      },
+      render: (item) => <Badge status={item.status} size="sm" />,
     },
     {
       key: 'aksi',
@@ -587,7 +556,7 @@ export function KelolaDataClient({
           <button
             type="button"
             onClick={() => openEditArmada(item)}
-            className="text-primary hover:underline cursor-pointer"
+            className="min-h-[44px] min-w-[44px] rounded px-2 text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
           >
             Ubah
           </button>
@@ -597,7 +566,7 @@ export function KelolaDataClient({
               setDeletingArmada(item);
               setDeleteArmadaError(null);
             }}
-            className="text-danger hover:underline cursor-pointer"
+            className="min-h-[44px] min-w-[44px] rounded px-2 text-danger hover:underline focus-visible:outline-2 focus-visible:outline-danger cursor-pointer"
           >
             Hapus
           </button>
@@ -619,19 +588,13 @@ export function KelolaDataClient({
 
   const penggunaColumns: Column<ProfileItem>[] = [
     {
-      key: 'no',
-      header: 'No',
-      className: 'w-16 text-center',
-      render: (_, index) => <span className="text-sm text-gray-600">{(index ?? 0) + 1}</span>,
-    },
-    {
       key: 'nama_lengkap',
       header: (
         <button
           type="button"
           onClick={() => setUserSort((current) => current === 'asc' ? 'desc' : 'asc')}
           aria-label={`Urutkan nama lengkap ${userSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
-          className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+          className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
         >
           Nama Lengkap
           <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
@@ -654,7 +617,7 @@ export function KelolaDataClient({
       key: 'username',
       header: 'Username',
       render: (user) => (
-        <span className="text-sm text-gray-800 font-mono">
+        <span className="text-sm text-gray-800 break-all">
           {user.username}
         </span>
       ),
@@ -662,19 +625,21 @@ export function KelolaDataClient({
     {
       key: 'password_plain',
       header: 'Password',
+      isSecondary: true,
       render: (user) => (
-        <span className="text-xs text-gray-700 font-mono bg-gray-100 px-2 py-0.5 rounded">
+        <span className="text-sm text-gray-700 break-all">
           {user.password_plain || '-'}
         </span>
       ),
     },
     {
       key: 'role',
-      header: 'Role',
+      header: 'Peran',
+      isSecondary: true,
       render: (user) => (
-        <Badge status={user.role === 'admin' ? 'danger' : user.role === 'kabid' ? 'primary' : 'gray'} size="sm">
+        <span className="text-sm text-gray-700">
           {formatRoleLabel(user.role)}
-        </Badge>
+        </span>
       ),
     },
     {
@@ -697,7 +662,7 @@ export function KelolaDataClient({
             <button
               type="button"
               onClick={() => openEditUser(user)}
-              className="text-primary hover:underline cursor-pointer"
+              className="min-h-[44px] min-w-[44px] rounded px-2 text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
             >
               Ubah
             </button>
@@ -708,7 +673,7 @@ export function KelolaDataClient({
                   setDeletingUser(user);
                   setDeleteUserError(null);
                 }}
-                className="text-danger hover:underline cursor-pointer"
+                className="min-h-[44px] min-w-[44px] rounded px-2 text-danger hover:underline focus-visible:outline-2 focus-visible:outline-danger cursor-pointer"
               >
                 Hapus
               </button>
@@ -720,22 +685,18 @@ export function KelolaDataClient({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5">
       {/* Judul Halaman */}
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
-          Kelola Data Armada, TPS, Pengguna, Sopir dan Jadwal Armada
-        </h1>
-      </div>
+      <h1 className="text-2xl font-bold text-primary-dark tracking-tight">Kelola Data</h1>
 
       {flashMessage && (
-        <Alert type="success" title="Informasi Sistem">
+        <Alert type="success" className="[&>div]:min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span>{flashMessage}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{flashMessage}</span>
             <button
               type="button"
               onClick={() => setFlashMessage(null)}
-              className="text-xs underline font-semibold text-emerald-800 cursor-pointer"
+              className="min-h-[44px] min-w-[44px] shrink-0 rounded px-2 text-sm underline font-semibold text-primary-dark focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
             >
               Tutup
             </button>
@@ -744,22 +705,23 @@ export function KelolaDataClient({
       )}
 
       {/* Tab Switcher & Action Button */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200/90 pb-3">
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div className="flex flex-col gap-3 border-b border-gray-200 pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div role="group" aria-label="Pilih data" className="flex min-w-0 flex-wrap items-center gap-2">
           {(
             [
               ['armada', 'Armada'],
               ['tps', 'TPS'],
               ['pengguna', 'Pengguna'],
               ['sopir', 'Sopir'],
-              ['jadwal', 'Jadwal Armada'],
+              ['jadwal', 'Jadwal'],
             ] as const
           ).map(([tabKey, tabLabel]) => (
             <button
               key={tabKey}
               type="button"
               onClick={() => setActiveTab(tabKey)}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer min-h-[40px] flex items-center ${
+              aria-pressed={activeTab === tabKey}
+              className={`flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary ${
                 activeTab === tabKey
                   ? 'bg-primary-light text-primary-dark font-bold'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
@@ -779,9 +741,9 @@ export function KelolaDataClient({
               setIsAddArmadaOpen(true);
               setAddArmadaError(null);
             }}
-            className="font-semibold shadow-xs min-h-[42px]"
+            className="w-full sm:w-auto"
           >
-            + Tambah Armada
+            Tambah Armada
           </Button>
         ) : activeTab === 'tps' ? (
           <Button
@@ -793,9 +755,9 @@ export function KelolaDataClient({
               setAddTpsActive(true);
               setTpsError(null);
             }}
-            className="font-semibold shadow-xs min-h-[42px]"
+            className="w-full sm:w-auto"
           >
-            + Tambah TPS
+            Tambah TPS
           </Button>
         ) : activeTab === 'pengguna' ? (
           <Button
@@ -805,9 +767,9 @@ export function KelolaDataClient({
               setIsAddUserOpen(true);
               setAddUserError(null);
             }}
-            className="font-semibold shadow-xs min-h-[42px]"
+            className="w-full sm:w-auto"
           >
-            + Tambah Pengguna
+            Tambah Pengguna
           </Button>
         ) : activeTab === 'sopir' ? (
           <Button
@@ -825,9 +787,9 @@ export function KelolaDataClient({
               setSopirError(null);
               setIsSopirModalOpen(true);
             }}
-            className="font-semibold shadow-xs min-h-[42px]"
+            className="w-full sm:w-auto"
           >
-            + Tambah Sopir
+            Tambah Sopir
           </Button>
         ) : (
           <Button
@@ -868,9 +830,9 @@ export function KelolaDataClient({
               setJadwalError(null);
               setIsAddJadwalOpen(true);
             }}
-            className="font-semibold shadow-xs min-h-[42px]"
+            className="w-full sm:w-auto"
           >
-            + Tambah Jadwal Armada
+            Tambah Jadwal
           </Button>
         )}
       </div>
@@ -922,14 +884,16 @@ export function KelolaDataClient({
                 type="search"
                 value={armadaSearch}
                 onChange={(e) => setArmadaSearch(e.target.value)}
+                aria-label="Cari armada"
                 placeholder="Cari no. plat atau jenis kendaraan..."
-                className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base sm:text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
               />
               <div className="w-full sm:w-56 shrink-0">
                 <Select
                   value={armadaFilterJenis}
                   onChange={(e) => setArmadaFilterJenis(e.target.value)}
-                  className="text-sm"
+                  aria-label="Filter armada"
+                  className="text-base sm:text-base"
                 >
                   <option value="">Semua Armada ({initialArmada.length})</option>
                   <option value="Dump Truck">Dump Truck</option>
@@ -944,44 +908,30 @@ export function KelolaDataClient({
             </div>
 
             <TableCard
+            className="min-w-0 [&_td]:py-2 [&_th]:normal-case [&_th]:tracking-normal"
             data={filteredArmada}
             columns={armadaColumns}
             keyExtractor={(item) => item.id}
             emptyMessage="Belum ada data armada yang sesuai."
             renderCard={(item) => (
-              <Card className="p-4 space-y-3 border border-gray-200 shadow-2xs">
+              <Card padding="none" className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="font-mono font-bold text-base text-gray-900 tracking-wide block">
+                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    <span className="font-bold text-base text-gray-900 block">
                       {item.plat_nomor}
                     </span>
-                    <span className="text-xs text-gray-500">{item.jenis}</span>
+                    <p className="text-sm text-gray-600">{item.jenis} · {item.is_active ? 'Aktif' : 'Nonaktif'}</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge status={item.is_active ? 'success' : 'gray'} size="sm">
-                      {item.is_active ? 'Aktif' : 'Nonaktif'}
-                    </Badge>
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
-                        item.status === 'beroperasi'
-                          ? 'bg-[#dcfce7] text-[#166534]'
-                          : item.status === 'perawatan'
-                          ? 'bg-[#fef3c7] text-[#92400e]'
-                          : 'bg-[#e5e7eb] text-[#374151]'
-                      }`}
-                    >
-                      {formatArmadaStatus(item.status).label}
-                    </span>
-                  </div>
+                  <Badge status={item.status} size="sm" className="shrink-0" />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                <div className="grid grid-cols-2 gap-2">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => openEditArmada(item)}
-                    className="w-full min-h-[40px]"
+                    className="w-full"
                   >
                     Ubah
                   </Button>
@@ -993,7 +943,7 @@ export function KelolaDataClient({
                       setDeletingArmada(item);
                       setDeleteArmadaError(null);
                     }}
-                    className="w-full min-h-[40px]"
+                    className="w-full"
                   >
                     Hapus
                   </Button>
@@ -1025,33 +975,30 @@ export function KelolaDataClient({
 
         const tpsColumns: Column<TpsItem>[] = [
           {
-            key: 'no',
-            header: 'No',
-            className: 'w-14 text-center',
-            render: (_, index) => <span className="text-sm text-gray-600">{(index ?? 0) + 1}</span>,
-          },
-          {
             key: 'nama',
             header: (
               <button
                 type="button"
                 onClick={() => setTpsSort((current) => current === 'asc' ? 'desc' : 'asc')}
                 aria-label={`Urutkan nama TPS ${tpsSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
-                className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+                className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
               >
                 Nama TPS <span aria-hidden="true">{tpsSort === 'asc' ? '↑' : '↓'}</span>
               </button>
             ),
             sortDirection: tpsSort === 'asc' ? 'ascending' : 'descending',
+            className: 'font-semibold [overflow-wrap:anywhere]',
           },
           {
             key: 'is_container',
             header: 'Jenis TPS',
+            isSecondary: true,
             render: (t) => t.is_container ? 'Container' : '—',
           },
           {
             key: 'alamat',
             header: 'Alamat',
+            isSecondary: true,
             render: (t) => t.alamat || '-',
             className: 'max-w-xs break-words',
           },
@@ -1080,7 +1027,7 @@ export function KelolaDataClient({
                     setEditTpsContainer(t.is_container);
                     setTpsError(null);
                   }}
-                  className="text-primary hover:underline cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] rounded px-2 text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
                 >
                   Ubah
                 </button>
@@ -1090,7 +1037,7 @@ export function KelolaDataClient({
                     setDeletingTps(t);
                     setTpsError(null);
                   }}
-                  className="text-danger hover:underline cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] rounded px-2 text-danger hover:underline focus-visible:outline-2 focus-visible:outline-danger cursor-pointer"
                 >
                   Hapus
                 </button>
@@ -1112,15 +1059,16 @@ export function KelolaDataClient({
                   type="search"
                   value={tpsSearch}
                   onChange={(e) => setTpsSearch(e.target.value)}
+                  aria-label="Cari TPS"
                   placeholder="Cari nama TPS atau alamat..."
-                  className="flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                 />
                 <div className="w-full sm:w-56 shrink-0">
                   <Select
                     value={tpsFilter}
                     onChange={(e) => setTpsFilter(e.target.value)}
                     aria-label="Filter TPS"
-                    className="text-sm"
+                    className="text-base sm:text-base"
                   >
                     <option value="">Semua TPS ({initialTps.length})</option>
                     <option value="container">Jenis: Container</option>
@@ -1140,23 +1088,24 @@ export function KelolaDataClient({
                 Nama TPS: {tpsSort === 'asc' ? 'A–Z ↑' : 'Z–A ↓'}
               </button>
               <TableCard
+                className="min-w-0 [&_td]:py-2 [&_th]:normal-case [&_th]:tracking-normal"
                 data={filteredTps}
                 columns={tpsColumns}
                 keyExtractor={(t) => t.id}
                 emptyMessage="Belum ada data TPS yang sesuai."
                 renderCard={(t) => (
-                  <Card className="p-4 space-y-2 border border-gray-200">
+                  <Card padding="none" className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                         <p className="font-semibold text-gray-900">{t.nama}</p>
-                        {t.alamat && <p className="text-xs text-gray-500">{t.alamat}</p>}
-                        <p className="text-xs text-gray-600">Jenis TPS: {t.is_container ? 'Container' : '—'}</p>
+                        {t.alamat && <p className="text-sm text-gray-600">{t.alamat}</p>}
+                        {t.is_container && <p className="text-sm text-gray-600">Container</p>}
                       </div>
-                      <Badge status={t.is_active ? 'success' : 'gray'} size="sm">
+                      <Badge status={t.is_active ? 'success' : 'gray'} size="sm" className="shrink-0">
                         {t.is_active ? 'Aktif' : 'Nonaktif'}
                       </Badge>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                    <div className="grid grid-cols-2 gap-2">
                       <Button
                         type="button"
                         variant="outline"
@@ -1219,16 +1168,18 @@ export function KelolaDataClient({
                 type="search"
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
+                aria-label="Cari pengguna"
                 placeholder="Cari nama lengkap atau username..."
-                className="flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
               />
               <div className="w-full sm:w-56 shrink-0">
                 <Select
                   value={userFilterRole}
                   onChange={(e) => setUserFilterRole(e.target.value)}
-                  className="text-sm"
+                  aria-label="Filter peran pengguna"
+                  className="text-base sm:text-base"
                 >
-                  <option value="">Semua Role ({initialUsers.length})</option>
+                  <option value="">Semua Peran ({initialUsers.length})</option>
                   <option value="sopir">Sopir</option>
                   <option value="kabid">Kepala Bidang Pengelolaan Sampah</option>
                   <option value="admin">Admin</option>
@@ -1245,6 +1196,7 @@ export function KelolaDataClient({
               Nama Lengkap: {userSort === 'asc' ? 'A–Z' : 'Z–A'}
             </button>
             <TableCard
+            className="min-w-0 [&_td]:py-2 [&_th]:normal-case [&_th]:tracking-normal"
             data={filteredUsers}
             columns={penggunaColumns}
             keyExtractor={(user) => user.id}
@@ -1252,47 +1204,35 @@ export function KelolaDataClient({
             renderCard={(user) => {
               const isSelf = user.id === currentAdminId;
               return (
-                <Card className="p-4 space-y-3 border border-gray-200 shadow-2xs">
+                <Card padding="none" className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       <span className="font-bold text-base text-gray-900 block">
                         {user.nama_lengkap}
                       </span>
-                      <span className="text-xs text-gray-500 font-mono">
+                      <span className="text-sm text-gray-600">
                         @{user.username}
                       </span>
+                      <p className="text-sm text-gray-600">{formatRoleLabel(user.role)}</p>
                     </div>
-                    <div>
-                      <Badge
-                        status={user.role === 'admin' ? 'danger' : user.role === 'kabid' ? 'primary' : 'gray'}
-                        size="sm"
-                      >
-                        {formatRoleLabel(user.role)}
-                      </Badge>
-                    </div>
-                  </div>
-
-                  <div className="pt-1 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-gray-600">Password</span>
-                    <span className="font-mono text-gray-800 bg-gray-100 px-2 py-0.5 rounded">
-                      {user.password_plain || '-'}
-                    </span>
-                  </div>
-
-                  <div className="pt-1 border-t border-gray-100 flex items-center justify-between gap-2">
-                    <span className="text-xs text-gray-600">Status akun</span>
-                    <Badge status={user.is_active ? 'success' : 'gray'} size="sm">
+                    <Badge status={user.is_active ? 'success' : 'gray'} size="sm" className="shrink-0">
                       {user.is_active ? 'Aktif' : 'Nonaktif'}
                     </Badge>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                  <p className="text-sm text-gray-600 [overflow-wrap:anywhere]">
+                    Password: <span className="text-gray-800">
+                      {user.password_plain || '-'}
+                    </span>
+                  </p>
+
+                  <div className="grid grid-cols-2 gap-2">
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={() => openEditUser(user)}
-                      className="w-full min-h-[40px]"
+                      className="w-full"
                     >
                       Ubah
                     </Button>
@@ -1305,7 +1245,7 @@ export function KelolaDataClient({
                           setDeletingUser(user);
                           setDeleteUserError(null);
                         }}
-                        className="w-full min-h-[40px]"
+                        className="w-full"
                       >
                         Hapus
                       </Button>
@@ -1326,9 +1266,9 @@ export function KelolaDataClient({
       <Dialog
         isOpen={isAddArmadaOpen}
         onClose={() => setIsAddArmadaOpen(false)}
-        title="Tambah Data Armada"
+        title="Tambah Armada"
       >
-        <form onSubmit={handleTambahArmada} noValidate className="p-5 sm:p-6 space-y-4">
+        <form onSubmit={handleTambahArmada} noValidate className="space-y-4">
           {addArmadaError && (
             <Alert type="error" title="Gagal Menyimpan">
               {addArmadaError}
@@ -1336,36 +1276,38 @@ export function KelolaDataClient({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="add-armada-plat" className="block text-sm font-semibold text-gray-800 mb-1.5">
               No. Plat
             </label>
             <Input
+              id="add-armada-plat"
               type="text"
               placeholder="Contoh: E 1234 AB"
               value={addPlat}
               onChange={(e) => setAddPlat(e.target.value.toUpperCase())}
               disabled={addArmadaLoading}
-              className="text-sm font-mono uppercase"
+              className="text-base sm:text-base uppercase"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="add-armada-jenis" className="block text-sm font-semibold text-gray-800 mb-1.5">
               Jenis Kendaraan
             </label>
             <Select
+              id="add-armada-jenis"
               value={addJenis}
               onChange={(e) => setAddJenis(e.target.value)}
               disabled={addArmadaLoading}
-              className="text-sm"
+              className="text-base sm:text-base"
             >
               <option value="Dump Truck">Dump Truck</option>
               <option value="Arm Roll Truck">Arm Roll Truck</option>
             </Select>
           </div>
 
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
@@ -1393,10 +1335,9 @@ export function KelolaDataClient({
       <Dialog
         isOpen={Boolean(editingArmada)}
         onClose={() => setEditingArmada(null)}
-        title="Ubah Data Armada"
-        description={`Data yang diubah : ${editingArmada?.plat_nomor || ''}`}
+        title="Ubah Armada"
       >
-        <form onSubmit={handleUbahArmada} noValidate className="p-5 sm:p-6 space-y-4">
+        <form onSubmit={handleUbahArmada} noValidate className="space-y-4">
           {editArmadaError && (
             <Alert type="error" title="Gagal Memperbarui">
               {editArmadaError}
@@ -1404,28 +1345,30 @@ export function KelolaDataClient({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="edit-armada-plat" className="block text-sm font-semibold text-gray-800 mb-1.5">
               No. Plat
             </label>
             <Input
+              id="edit-armada-plat"
               type="text"
               value={editPlat}
               onChange={(e) => setEditPlat(e.target.value.toUpperCase())}
               disabled={editArmadaLoading}
-              className="text-sm font-mono uppercase"
+              className="text-base sm:text-base uppercase"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="edit-armada-jenis" className="block text-sm font-semibold text-gray-800 mb-1.5">
               Jenis Kendaraan
             </label>
             <Select
+              id="edit-armada-jenis"
               value={editJenis}
               onChange={(e) => setEditJenis(e.target.value)}
               disabled={editArmadaLoading}
-              className="text-sm"
+              className="text-base sm:text-base"
             >
               <option value="Dump Truck">Dump Truck</option>
               <option value="Arm Roll Truck">Arm Roll Truck</option>
@@ -1436,14 +1379,15 @@ export function KelolaDataClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="edit-armada-status" className="block text-sm font-semibold text-gray-800 mb-1.5">
               Status Operasional
             </label>
             <Select
+              id="edit-armada-status"
               value={editStatus}
               onChange={(e) => setEditStatus(e.target.value as 'garasi' | 'beroperasi' | 'perawatan')}
               disabled={editArmadaLoading}
-              className="text-sm"
+              className="text-base sm:text-base"
             >
               <option value="beroperasi">Dalam Operasional</option>
               <option value="garasi">Di Garasi</option>
@@ -1453,7 +1397,8 @@ export function KelolaDataClient({
 
           <Select
             id="edit-armada-aktif"
-            label="Status Akun Armada"
+            label="Status Armada"
+            className="text-base sm:text-base"
             value={editArmadaActive ? 'aktif' : 'nonaktif'}
             onChange={(e) => setEditArmadaActive(e.target.value === 'aktif')}
             disabled={editArmadaLoading}
@@ -1462,7 +1407,7 @@ export function KelolaDataClient({
             <option value="nonaktif">Nonaktif</option>
           </Select>
 
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
@@ -1490,9 +1435,9 @@ export function KelolaDataClient({
       <Dialog
         isOpen={Boolean(deletingArmada)}
         onClose={() => setDeletingArmada(null)}
-        title="Konfirmasi Hapus Data"
+        title="Hapus Armada"
       >
-        <div className="p-5 sm:p-6 space-y-4">
+        <div className="space-y-4">
           {deleteArmadaError && (
             <Alert type="error" title="Gagal Menghapus">
               {deleteArmadaError}
@@ -1508,7 +1453,7 @@ export function KelolaDataClient({
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
@@ -1537,9 +1482,9 @@ export function KelolaDataClient({
       <Dialog
         isOpen={isAddUserOpen}
         onClose={() => setIsAddUserOpen(false)}
-        title="Tambah Akun Pengguna"
+        title="Tambah Pengguna"
       >
-        <form onSubmit={handleTambahPengguna} noValidate className="p-5 sm:p-6 space-y-4">
+        <form onSubmit={handleTambahPengguna} noValidate className="space-y-4">
           {addUserError && (
             <Alert type="error" title="Gagal Menyimpan">
               {addUserError}
@@ -1547,59 +1492,63 @@ export function KelolaDataClient({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="add-pengguna-nama" className="block text-sm font-semibold text-gray-800 mb-1.5">
               Nama Lengkap
             </label>
             <Input
+              id="add-pengguna-nama"
               type="text"
               placeholder="Nama lengkap petugas"
               value={addNama}
               onChange={(e) => setAddNama(e.target.value)}
               disabled={addUserLoading}
-              className="text-sm"
+              className="text-base sm:text-base"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="add-pengguna-username" className="block text-sm font-semibold text-gray-800 mb-1.5">
               Username
             </label>
             <Input
+              id="add-pengguna-username"
               type="text"
               placeholder="Username login"
               value={addUsername}
               onChange={(e) => setAddUsername(e.target.value.toLowerCase())}
               disabled={addUserLoading}
-              className="text-sm font-mono lowercase"
+              className="text-base sm:text-base lowercase"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="add-pengguna-password" className="block text-sm font-semibold text-gray-800 mb-1.5">
               Password
             </label>
             <Input
+              id="add-pengguna-password"
               type="password"
               placeholder="••••••••"
               value={addPassword}
               onChange={(e) => setAddPassword(e.target.value)}
               disabled={addUserLoading}
-              className="text-sm"
+              className="text-base sm:text-base"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Role
+            <label htmlFor="add-pengguna-role" className="block text-sm font-semibold text-gray-800 mb-1.5">
+              Peran
             </label>
             <Select
+              id="add-pengguna-role"
               value={addRole}
               onChange={(e) => setAddRole(e.target.value as 'sopir' | 'kabid' | 'admin')}
               disabled={addUserLoading}
-              className="text-sm"
+              className="text-base sm:text-base"
             >
               <option value="sopir">Sopir</option>
               <option value="kabid">Kepala Bidang Pengelolaan Sampah</option>
@@ -1607,7 +1556,7 @@ export function KelolaDataClient({
             </Select>
           </div>
 
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
@@ -1635,10 +1584,9 @@ export function KelolaDataClient({
       <Dialog
         isOpen={Boolean(editingUser)}
         onClose={() => setEditingUser(null)}
-        title="Ubah Akun Pengguna"
-        description={`Akun yang diubah : ${editingUser?.username || ''}`}
+        title="Ubah Pengguna"
       >
-        <form onSubmit={handleUbahPengguna} noValidate className="p-5 sm:p-6 space-y-4">
+        <form onSubmit={handleUbahPengguna} noValidate className="space-y-4">
           {editUserError && (
             <Alert type="error" title="Gagal Memperbarui">
               {editUserError}
@@ -1646,15 +1594,16 @@ export function KelolaDataClient({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="edit-pengguna-nama" className="block text-sm font-semibold text-gray-800 mb-1.5">
               Nama Lengkap
             </label>
             <Input
+              id="edit-pengguna-nama"
               type="text"
               value={editNama}
               onChange={(e) => setEditNama(e.target.value)}
               disabled={editUserLoading}
-              className="text-sm"
+              className="text-base sm:text-base"
               required
             />
           </div>
@@ -1668,34 +1617,36 @@ export function KelolaDataClient({
             maxLength={30}
             autoCapitalize="none"
             spellCheck={false}
-            className="text-sm font-mono"
+            className="text-base sm:text-base"
             helperText="3–30 karakter: huruf, angka, titik, underscore, atau minus. Gunakan username baru untuk login setelah disimpan."
             required
           />
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="edit-pengguna-password" className="block text-sm font-semibold text-gray-800 mb-1.5">
               Password
             </label>
             <Input
+              id="edit-pengguna-password"
               type="password"
               placeholder="Kosongkan jika tidak diubah"
               value={editUserPassword}
               onChange={(e) => setEditUserPassword(e.target.value)}
               disabled={editUserLoading}
-              className="text-sm"
+              className="text-base sm:text-base"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Role
+            <label htmlFor="edit-pengguna-role" className="block text-sm font-semibold text-gray-800 mb-1.5">
+              Peran
             </label>
             <Select
+              id="edit-pengguna-role"
               value={editUserRole}
               onChange={(e) => setEditUserRole(e.target.value as 'sopir' | 'kabid' | 'admin')}
               disabled={editUserLoading || editingUser?.id === currentAdminId}
-              className="text-sm"
+              className="text-base sm:text-base"
             >
               <option value="sopir">Sopir</option>
               <option value="kabid">Kepala Bidang Pengelolaan Sampah</option>
@@ -1706,6 +1657,7 @@ export function KelolaDataClient({
           <Select
             id="edit-pengguna-aktif"
             label="Status Akun"
+            className="text-base sm:text-base"
             value={editUserActive ? 'aktif' : 'nonaktif'}
             onChange={(e) => setEditUserActive(e.target.value === 'aktif')}
             disabled={editUserLoading || editingUser?.id === currentAdminId}
@@ -1714,7 +1666,7 @@ export function KelolaDataClient({
             <option value="nonaktif">Nonaktif</option>
           </Select>
 
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
@@ -1742,9 +1694,9 @@ export function KelolaDataClient({
       <Dialog
         isOpen={Boolean(deletingUser)}
         onClose={() => setDeletingUser(null)}
-        title="Konfirmasi Hapus Data"
+        title="Hapus Pengguna"
       >
-        <div className="p-5 sm:p-6 space-y-4">
+        <div className="space-y-4">
           {deleteUserError && (
             <Alert type="error" title="Gagal Menghapus">
               {deleteUserError}
@@ -1760,7 +1712,7 @@ export function KelolaDataClient({
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
@@ -1859,19 +1811,13 @@ export function KelolaDataClient({
 
         const jadwalColumns: Column<JadwalItem>[] = [
           {
-            key: 'no',
-            header: 'No',
-            className: 'w-12 text-center',
-            render: (_, idx) => <span className="text-xs text-gray-600">{(idx ?? 0) + 1}</span>,
-          },
-          {
             key: 'plat_nomor',
             header: (
               <button
                 type="button"
                 onClick={() => setJadwalSort((current) => (current === 'asc' ? 'desc' : 'asc'))}
                 aria-label={`Urutkan armada ${jadwalSort === 'asc' ? 'besar ke kecil' : 'kecil ke besar'}`}
-                className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+                className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
               >
                 Armada
                 <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
@@ -1886,8 +1832,8 @@ export function KelolaDataClient({
             sortDirection: jadwalSort === 'asc' ? 'ascending' : 'descending',
             render: (j) => (
               <div>
-                <span className="font-mono font-bold text-xs text-gray-900 block">{j.plat_nomor}</span>
-                <span className="text-[11px] text-gray-500">{j.jenis_armada}</span>
+                  <span className="font-semibold text-sm text-gray-900 block">{j.plat_nomor}</span>
+                  <span className="text-xs text-gray-600">{j.jenis_armada}</span>
               </div>
             ),
           },
@@ -1896,9 +1842,9 @@ export function KelolaDataClient({
             header: 'Sopir',
             render: (j) => (
               <div>
-                <span className="font-semibold text-xs text-gray-900 block">{j.pengemudi}</span>
+                  <span className="font-semibold text-sm text-gray-900 block">{j.pengemudi}</span>
                 {j.pengangkut && (
-                  <span className="text-[11px] text-gray-500 block max-w-[200px] truncate" title={j.pengangkut}>
+                    <span className="hidden max-w-[200px] text-xs text-gray-600 lg:block [overflow-wrap:anywhere]">
                     Personil: {j.pengangkut}
                   </span>
                 )}
@@ -1909,38 +1855,34 @@ export function KelolaDataClient({
             key: 'lokasi',
             header: 'TPS / Lokasi Diangkut',
             render: (j) => (
-              <span className="text-xs font-medium text-gray-900">{j.lokasi}</span>
+              <span className="text-sm font-medium text-gray-900 [overflow-wrap:anywhere]">{j.lokasi}</span>
             ),
           },
           {
             key: 'hari',
             header: 'Hari Pengangkutan',
+            isSecondary: true,
             render: (j) => (
-              <div className="flex flex-wrap gap-1">
-                {dayLabels(j).map((d) => (
-                  <span key={d} className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-semibold">
-                    {d}
-                  </span>
-                ))}
-              </div>
+              <span className="text-sm text-gray-700">{dayLabels(j).join(', ')}</span>
             ),
           },
           {
             key: 'sesi',
             header: 'Sesi',
+            isSecondary: true,
             render: (j) => {
               if (!j.keterangan && !j.sesi_2) {
-                return <span className="text-xs text-gray-400">Belum diatur</span>;
+                return <span className="text-sm text-gray-600">Belum diatur</span>;
               }
               return (
-                <div className="flex flex-wrap gap-1">
+                <div className="space-y-1 text-sm text-gray-700">
                   {j.keterangan && (
-                    <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-semibold">
+                    <span className="block">
                       Sesi 1: {formatSesiLabel(j.keterangan)}
                     </span>
                   )}
                   {j.sesi_2 && (
-                    <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-semibold">
+                    <span className="block">
                       Sesi 2: {formatSesiLabel(j.sesi_2)}
                     </span>
                   )}
@@ -1953,8 +1895,8 @@ export function KelolaDataClient({
             header: 'Aksi',
             className: 'text-right',
             render: (j) => (
-              <div className="flex items-center justify-end gap-3 text-xs font-medium">
-                <button type="button" onClick={() => openEditJadwal(j)} className="text-primary hover:underline cursor-pointer">
+              <div className="flex items-center justify-end gap-3 text-sm font-medium">
+                <button type="button" onClick={() => openEditJadwal(j)} className="min-h-[44px] min-w-[44px] rounded px-2 text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary cursor-pointer">
                   Ubah
                 </button>
                 <button
@@ -1963,7 +1905,7 @@ export function KelolaDataClient({
                     setDeletingJadwal(j);
                     setJadwalError(null);
                   }}
-                  className="text-danger hover:underline cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] rounded px-2 text-danger hover:underline focus-visible:outline-2 focus-visible:outline-danger cursor-pointer"
                 >
                   Hapus
                 </button>
@@ -1990,15 +1932,16 @@ export function KelolaDataClient({
                 type="search"
                 value={jadwalSearch}
                 onChange={(e) => setJadwalSearch(e.target.value)}
+                aria-label="Cari jadwal"
                 placeholder="Cari sopir, plat nomor, atau lokasi TPS..."
-                className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base sm:text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
               />
               <div className="w-full sm:w-64 shrink-0">
                 <Select
                   value={jadwalFilterPlat}
                   onChange={(e) => setJadwalFilterPlat(e.target.value)}
                   aria-label="Filter jadwal armada"
-                  className="text-sm"
+                  className="text-base sm:text-base"
                 >
                   <option value="">Semua Jadwal Armada ({initialJadwal.length})</option>
                   <optgroup label="Sesi">
@@ -2023,33 +1966,29 @@ export function KelolaDataClient({
             </div>
 
             <TableCard
+              className="min-w-0 [&_td]:py-2 [&_th]:normal-case [&_th]:tracking-normal"
               data={filteredJadwal}
               columns={jadwalColumns}
               keyExtractor={(j) => j.id}
               emptyMessage="Belum ada data jadwal pengangkutan."
               renderCard={(j) => (
-                <Card className="p-4 space-y-2 border border-gray-200">
+                <Card padding="none" className="p-4 space-y-3 [overflow-wrap:anywhere]">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="font-mono font-bold text-sm text-gray-900">{j.plat_nomor}</span>
-                      <span className="text-xs text-gray-500 ml-1.5">({j.jenis_armada})</span>
-                      <p className="text-xs font-semibold text-gray-800">{j.pengemudi}</p>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-base text-gray-900">{j.lokasi}</p>
+                      <p className="text-sm text-gray-700">{j.plat_nomor} · {j.jenis_armada}</p>
+                      <p className="text-sm text-gray-700">{j.pengemudi}</p>
                     </div>
-                    <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full">
-                      {hitungPengangkutanMingguan(j)}x/mgg
+                    <span className="shrink-0 text-xs text-gray-600">
+                      {hitungPengangkutanMingguan(j)}×/minggu
                     </span>
                   </div>
-                  <p className="text-xs text-gray-900 font-medium">{j.lokasi}</p>
-                  {j.keterangan && <p className="text-xs text-amber-700">Sesi 1: {formatSesiLabel(j.keterangan)}</p>}
-                  {j.sesi_2 && <p className="text-xs text-amber-700">Sesi 2: {formatSesiLabel(j.sesi_2)}</p>}
-                  <div className="flex flex-wrap gap-1">
-                    {dayLabels(j).map((d) => (
-                      <span key={d} className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-semibold">
-                        {d}
-                      </span>
-                    ))}
+                  <div className="space-y-1 text-sm text-gray-600">
+                    <p>{dayLabels(j).join(', ')}</p>
+                    {j.keterangan && <p>Sesi 1: {formatSesiLabel(j.keterangan)}</p>}
+                    {j.sesi_2 && <p>Sesi 2: {formatSesiLabel(j.sesi_2)}</p>}
                   </div>
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                  <div className="grid grid-cols-2 gap-2">
                     <Button type="button" variant="outline" size="sm" onClick={() => openEditJadwal(j)}>
                       Ubah
                     </Button>
@@ -2077,7 +2016,7 @@ export function KelolaDataClient({
       <Dialog
         isOpen={isAddJadwalOpen}
         onClose={() => setIsAddJadwalOpen(false)}
-        title={editingJadwal ? 'Ubah Jadwal Armada' : 'Tambah Jadwal Armada'}
+        title={editingJadwal ? 'Ubah Jadwal' : 'Tambah Jadwal'}
       >
         <form
           onSubmit={async (e) => {
@@ -2153,8 +2092,8 @@ export function KelolaDataClient({
         >
           {jadwalError && <Alert type="error" title="Gagal">{jadwalError}</Alert>}
 
-          <div>
-            <label htmlFor="jadwal-pilih-sopir" className="block text-xs font-semibold text-gray-700 mb-1">
+          <div className="[&_input]:min-h-[44px] [&_input]:text-base [&_button]:min-h-[44px]">
+            <label htmlFor="jadwal-pilih-sopir" className="block text-sm font-semibold text-gray-800 mb-1.5">
               Pilih Sopir <span className="text-danger">*</span>
             </label>
             <SearchableSelect
@@ -2201,13 +2140,13 @@ export function KelolaDataClient({
           {(() => {
             const selectedArmada = initialArmada.find((a) => a.id === jadwalArmadaId);
             return (
-              <div className="rounded-lg border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-gray-500">Armada Otomatis:</span>
+              <div className="space-y-1 text-sm [overflow-wrap:anywhere]">
+                <div className="space-y-1">
+                  <span className="text-gray-600">Armada dari data sopir</span>
                   {selectedArmada ? (
-                    <span className="font-mono font-bold text-gray-900">
+                    <p className="font-semibold text-gray-900">
                       {selectedArmada.plat_nomor} — {selectedArmada.jenis}
-                    </span>
+                    </p>
                   ) : (
                     <span className="text-amber-700 font-medium">
                       Sopir belum memiliki armada (atur di tab Sopir)
@@ -2215,20 +2154,22 @@ export function KelolaDataClient({
                   )}
                 </div>
                 {jadwalPengangkut && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-gray-500">Personil:</span>
-                    <span className="text-gray-800 font-medium text-right">{jadwalPengangkut}</span>
+                  <div>
+                    <span className="text-gray-600">Personil: </span>
+                    <span className="text-gray-800">{jadwalPengangkut}</span>
                   </div>
                 )}
               </div>
             );
           })()}
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-gray-700">
+          <div className="space-y-1.5 [&_input]:min-h-[44px] [&_input]:text-base [&_button]:min-h-[44px]">
+            <label htmlFor="jadwal-pilih-tps" className="block text-sm font-semibold text-gray-800">
               TPS / Lokasi yang Diangkut <span className="text-danger">*</span>
             </label>
             <SearchableSelect
+              id="jadwal-pilih-tps"
+              ariaLabel="TPS / Lokasi yang Diangkut"
               value={editingJadwal ? (jadwalTpsItems[0]?.lokasi || '') : ''}
               onChange={(val) => {
                 if (jadwalLoading) return;
@@ -2312,14 +2253,14 @@ export function KelolaDataClient({
                   return (
                     <div
                       key={item.lokasi}
-                      className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-3 space-y-2.5"
+                      className="border-t border-gray-200 pt-3 space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <span className="text-xs font-bold text-primary-dark break-words block">
+                          <span className="text-sm font-semibold text-gray-900 [overflow-wrap:anywhere] block">
                             {item.lokasi}
                           </span>
-                          <span className="text-[11px] text-gray-600">
+                          <span className="text-xs text-gray-600">
                             {itemDays} kali per minggu
                           </span>
                         </div>
@@ -2333,14 +2274,14 @@ export function KelolaDataClient({
                                 prev.filter((_, idx) => idx !== itemIdx)
                               )
                             }
-                            className="min-h-[36px] min-w-[36px] shrink-0 flex items-center justify-center rounded-full text-gray-500 hover:text-danger cursor-pointer disabled:opacity-50"
+                            className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-lg text-gray-500 hover:text-danger focus-visible:outline-2 focus-visible:outline-danger cursor-pointer disabled:opacity-50"
                           >
                             <span aria-hidden="true" className="text-base leading-none">×</span>
                           </button>
                         )}
                       </div>
 
-                      <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+                      <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
                         {(
                           [
                             ['senin', 'Sen'],
@@ -2354,7 +2295,7 @@ export function KelolaDataClient({
                         ).map(([key, label]) => (
                           <label
                             key={key}
-                            className={`flex items-center justify-center px-1.5 py-1.5 rounded-md border text-[11px] font-medium cursor-pointer select-none ${
+                            className={`flex min-h-[44px] items-center justify-center gap-1 px-1 py-2 rounded-md border text-sm font-medium cursor-pointer select-none ${
                               item[key]
                                 ? 'bg-white border-primary text-primary-dark font-semibold'
                                 : 'bg-white/70 border-gray-200 text-gray-600'
@@ -2370,7 +2311,7 @@ export function KelolaDataClient({
                                   )
                                 )
                               }
-                              className="sr-only"
+                              className="h-4 w-4 accent-primary focus-visible:outline-2 focus-visible:outline-primary"
                             />
                             <span>{label}</span>
                           </label>
@@ -2379,6 +2320,7 @@ export function KelolaDataClient({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <Select
+                          id={`jadwal-tps-${itemIdx}-sesi-1`}
                           label="Sesi 1"
                           required
                           requiredIndicator
@@ -2398,7 +2340,7 @@ export function KelolaDataClient({
                             );
                           }}
                           disabled={jadwalLoading}
-                          className="text-xs"
+                          className="text-base sm:text-base"
                         >
                           <option value="">Pilih sesi</option>
                           <option value="Pagi">Pagi (06.00–11.00 WIB)</option>
@@ -2406,6 +2348,7 @@ export function KelolaDataClient({
                         </Select>
 
                         <Select
+                          id={`jadwal-tps-${itemIdx}-sesi-2`}
                           label="Sesi 2 (opsional)"
                           value={item.sesi_2}
                           onChange={(e) => {
@@ -2417,7 +2360,7 @@ export function KelolaDataClient({
                             );
                           }}
                           disabled={jadwalLoading}
-                          className="text-xs"
+                          className="text-base sm:text-base"
                         >
                           <option value="">Tidak ada sesi kedua</option>
                           <option value="Pagi" disabled={item.keterangan === 'Pagi'}>
@@ -2435,7 +2378,7 @@ export function KelolaDataClient({
             )}
             <div className="space-y-1">
               {!editingJadwal && (
-                <p className="text-[11px] text-gray-500">
+                <p className="text-xs text-gray-600">
                   Bisa pilih lebih dari satu TPS. Hari dan sesi dapat diatur masing-masing per TPS.
                 </p>
               )}
@@ -2459,7 +2402,7 @@ export function KelolaDataClient({
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => setIsAddJadwalOpen(false)}>
               Batal
             </Button>
@@ -2474,15 +2417,15 @@ export function KelolaDataClient({
       <Dialog
         isOpen={Boolean(deletingJadwal)}
         onClose={() => setDeletingJadwal(null)}
-        title="Hapus Jadwal Armada"
+        title="Hapus Jadwal"
       >
-        <div className="p-5 sm:p-6 space-y-4">
+        <div className="space-y-4">
           {jadwalError && <Alert type="error" title="Gagal">{jadwalError}</Alert>}
           <p className="text-sm text-gray-700">
             Hapus jadwal pengangkutan <strong>{deletingJadwal?.lokasi}</strong> untuk armada{' '}
-            <span className="font-mono font-bold">{deletingJadwal?.plat_nomor}</span>?
+            <span className="font-semibold">{deletingJadwal?.plat_nomor}</span>?
           </p>
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => setDeletingJadwal(null)}>
               Batal
             </Button>
@@ -2547,19 +2490,13 @@ export function KelolaDataClient({
 
         const sopirColumns: Column<SopirItem>[] = [
           {
-            key: 'no',
-            header: 'No',
-            className: 'w-14 text-center',
-            render: (_, idx) => <span className="text-sm text-gray-600">{(idx ?? 0) + 1}</span>,
-          },
-          {
             key: 'nama',
             header: (
               <button
                 type="button"
                 onClick={() => setSopirSort((current) => (current === 'asc' ? 'desc' : 'asc'))}
                 aria-label={`Urutkan nama sopir ${sopirSort === 'asc' ? 'Z ke A' : 'A ke Z'}`}
-                className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+                className="-my-3.5 flex min-h-[44px] items-center gap-2 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
               >
                 Nama Sopir
                 <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
@@ -2586,11 +2523,11 @@ export function KelolaDataClient({
             header: 'Armada',
             render: (s) => {
               const arm = s.armada_id ? armadaById.get(s.armada_id) : undefined;
-              if (!arm) return <span className="text-xs text-gray-400">Belum dipilih</span>;
+              if (!arm) return <span className="text-sm text-gray-600">Belum dipilih</span>;
               return (
                 <div>
-                  <span className="font-mono font-bold text-xs text-gray-900 block">{arm.plat_nomor}</span>
-                  <span className="text-[11px] text-gray-500">{arm.jenis}</span>
+                  <span className="font-semibold text-sm text-gray-900 block">{arm.plat_nomor}</span>
+                  <span className="text-xs text-gray-600">{arm.jenis}</span>
                 </div>
               );
             },
@@ -2598,29 +2535,24 @@ export function KelolaDataClient({
           {
             key: 'no_hp',
             header: 'Nomor HP',
-            render: (s) => <span className="text-sm text-gray-800 font-mono">{s.no_hp || '-'}</span>,
+            isSecondary: true,
+            render: (s) => <span className="text-sm text-gray-800">{s.no_hp || '-'}</span>,
           },
           {
             key: 'personil',
             header: 'Personil',
+            isSecondary: true,
             render: (s) => {
               const arm = s.armada_id ? armadaById.get(s.armada_id) : undefined;
               const isDumpTruck = arm ? !arm.jenis.toLowerCase().includes('arm') : false;
-              if (!isDumpTruck) return <span className="text-xs text-gray-400">-</span>;
+              if (!isDumpTruck) return <span className="text-sm text-gray-600">-</span>;
               if (!s.personil || s.personil.length === 0) {
-                return <span className="text-xs text-gray-400">Belum ada personil</span>;
+                return <span className="text-sm text-gray-600">Belum ada personil</span>;
               }
               return (
-                <div className="flex flex-wrap gap-1 max-w-[260px]">
-                  {s.personil.map((p, idx) => (
-                    <span
-                      key={`${p}-${idx}`}
-                      className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[11px] font-medium"
-                    >
-                      {p}
-                    </span>
-                  ))}
-                </div>
+                <span className="block max-w-[260px] text-sm text-gray-700 [overflow-wrap:anywhere]">
+                  {s.personil.join(', ')}
+                </span>
               );
             },
           },
@@ -2642,7 +2574,7 @@ export function KelolaDataClient({
                 <button
                   type="button"
                   onClick={() => openEditSopir(s)}
-                  className="text-primary hover:underline cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] rounded px-2 text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
                 >
                   Ubah
                 </button>
@@ -2652,7 +2584,7 @@ export function KelolaDataClient({
                     setDeletingSopir(s);
                     setSopirError(null);
                   }}
-                  className="text-danger hover:underline cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] rounded px-2 text-danger hover:underline focus-visible:outline-2 focus-visible:outline-danger cursor-pointer"
                 >
                   Hapus
                 </button>
@@ -2674,14 +2606,16 @@ export function KelolaDataClient({
                   type="search"
                   value={sopirSearch}
                   onChange={(e) => setSopirSearch(e.target.value)}
+                  aria-label="Cari sopir"
                   placeholder="Cari nama sopir, nomor HP, plat armada, atau personil..."
-                  className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base sm:text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                 />
                 <div className="w-full sm:w-56 shrink-0">
                   <Select
                     value={sopirFilterArmada}
                     onChange={(e) => setSopirFilterArmada(e.target.value)}
-                    className="text-sm"
+                    aria-label="Filter armada sopir"
+                    className="text-base sm:text-base"
                   >
                     <option value="">Semua Armada ({initialSopir.length})</option>
                     <option value="Dump Truck">Dump Truck</option>
@@ -2691,6 +2625,7 @@ export function KelolaDataClient({
               </div>
 
               <TableCard
+                className="min-w-0 [&_td]:py-2 [&_th]:normal-case [&_th]:tracking-normal"
                 data={filteredSopir}
                 columns={sopirColumns}
                 keyExtractor={(s) => s.id}
@@ -2699,31 +2634,30 @@ export function KelolaDataClient({
                   const arm = s.armada_id ? armadaById.get(s.armada_id) : undefined;
                   const isDumpTruck = arm ? !arm.jenis.toLowerCase().includes('arm') : false;
                   return (
-                    <Card className="p-4 space-y-2 border border-gray-200">
+                    <Card padding="none" className="p-4 space-y-3 [overflow-wrap:anywhere]">
                       <div className="flex items-start justify-between gap-2">
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <p className="font-semibold text-gray-900">{s.nama}</p>
-                          <p className="text-xs text-gray-600 font-mono">{s.no_hp || 'No. HP belum diisi'}</p>
                         </div>
-                        <Badge status={s.is_active ? 'success' : 'gray'} size="sm">
+                        <Badge status={s.is_active ? 'success' : 'gray'} size="sm" className="shrink-0">
                           {s.is_active ? 'Aktif' : 'Nonaktif'}
                         </Badge>
                       </div>
-                      <div className="text-xs text-gray-700 pt-1 border-t border-gray-100">
-                        <span className="text-gray-500">Armada: </span>
+                      <div className="space-y-1 text-sm text-gray-700">
                         {arm ? (
-                          <span className="font-mono font-semibold">{arm.plat_nomor} ({arm.jenis})</span>
+                          <p>{arm.plat_nomor} · {arm.jenis}</p>
                         ) : (
-                          <span className="text-gray-400">Belum dipilih</span>
+                          <p className="text-gray-600">Armada belum dipilih</p>
                         )}
+                        <p className="text-gray-600">{s.no_hp || 'No. HP belum diisi'}</p>
                       </div>
                       {isDumpTruck && s.personil.length > 0 && (
-                        <div className="text-xs text-gray-700">
+                        <div className="text-sm text-gray-700">
                           <span className="text-gray-500">Personil: </span>
                           <span>{s.personil.join(', ')}</span>
                         </div>
                       )}
-                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                      <div className="grid grid-cols-2 gap-2">
                         <Button type="button" variant="outline" size="sm" onClick={() => openEditSopir(s)}>
                           Ubah
                         </Button>
@@ -2754,8 +2688,7 @@ export function KelolaDataClient({
       <Dialog
         isOpen={isAddTpsOpen}
         onClose={() => setIsAddTpsOpen(false)}
-        title="Tambah Data TPS"
-        description="Daftarkan lokasi TPS baru ke dalam sistem DLH Kabupaten Kuningan."
+        title="Tambah TPS"
       >
         <form
           onSubmit={async (e) => {
@@ -2781,11 +2714,13 @@ export function KelolaDataClient({
               router.refresh();
             }
           }}
-          className="p-5 sm:p-6 space-y-4"
+          className="space-y-4"
         >
           {tpsError && <Alert type="error" title="Gagal">{tpsError}</Alert>}
           <Input
+            id="add-tps-nama"
             label="Nama TPS / Lokasi"
+            className="text-base sm:text-base"
             value={addTpsNama}
             onChange={(e) => setAddTpsNama(e.target.value)}
             placeholder="Contoh: Pasar Baru Kuningan"
@@ -2793,7 +2728,9 @@ export function KelolaDataClient({
             required
           />
           <Input
+            id="add-tps-alamat"
             label="Alamat"
+            className="text-base sm:text-base"
             value={addTpsAlamat}
             onChange={(e) => setAddTpsAlamat(e.target.value)}
             placeholder="Contoh: Jl. Siliwangi dekat terminal"
@@ -2815,6 +2752,7 @@ export function KelolaDataClient({
           <Select
             id="add-tps-aktif"
             label="Status TPS"
+            className="text-base sm:text-base"
             value={addTpsActive ? 'aktif' : 'nonaktif'}
             onChange={(e) => setAddTpsActive(e.target.value === 'aktif')}
             disabled={addTpsLoading}
@@ -2822,7 +2760,7 @@ export function KelolaDataClient({
             <option value="aktif">Aktif</option>
             <option value="nonaktif">Nonaktif</option>
           </Select>
-          <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => setIsAddTpsOpen(false)}>
               Batal
             </Button>
@@ -2836,7 +2774,7 @@ export function KelolaDataClient({
       <Dialog
         isOpen={Boolean(editingTps)}
         onClose={() => setEditingTps(null)}
-        title="Ubah Data TPS"
+        title="Ubah TPS"
       >
         <form
           onSubmit={async (e) => {
@@ -2859,11 +2797,13 @@ export function KelolaDataClient({
               router.refresh();
             }
           }}
-          className="p-5 sm:p-6 space-y-4"
+          className="space-y-4"
         >
           {tpsError && <Alert type="error" title="Gagal">{tpsError}</Alert>}
           <Input
+            id="edit-tps-nama"
             label="Nama TPS / Lokasi"
+            className="text-base sm:text-base"
             value={editTpsNama}
             onChange={(e) => setEditTpsNama(e.target.value)}
             placeholder="Contoh: Pasar Baru Kuningan"
@@ -2871,7 +2811,9 @@ export function KelolaDataClient({
             required
           />
           <Input
+            id="edit-tps-alamat"
             label="Alamat"
+            className="text-base sm:text-base"
             value={editTpsAlamat}
             onChange={(e) => setEditTpsAlamat(e.target.value)}
             placeholder="Contoh: Jl. Siliwangi dekat terminal"
@@ -2893,6 +2835,7 @@ export function KelolaDataClient({
           <Select
             id="edit-tps-aktif"
             label="Status TPS"
+            className="text-base sm:text-base"
             value={editTpsAktif ? 'aktif' : 'nonaktif'}
             onChange={(e) => setEditTpsAktif(e.target.value === 'aktif')}
             disabled={editTpsLoading}
@@ -2900,7 +2843,7 @@ export function KelolaDataClient({
             <option value="aktif">Aktif</option>
             <option value="nonaktif">Nonaktif</option>
           </Select>
-          <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => setEditingTps(null)}>
               Batal
             </Button>
@@ -2914,15 +2857,15 @@ export function KelolaDataClient({
       <Dialog
         isOpen={Boolean(deletingTps)}
         onClose={() => setDeletingTps(null)}
-        title="Hapus Data TPS"
+        title="Hapus TPS"
       >
-        <div className="p-5 sm:p-6 space-y-4">
+        <div className="space-y-4">
           {tpsError && <Alert type="error" title="Gagal">{tpsError}</Alert>}
           <p className="text-sm text-gray-700">
             Hapus TPS <strong>{deletingTps?.nama}</strong>?
             Jika TPS sudah terhubung dengan riwayat aduan, statusnya akan dinonaktifkan.
           </p>
-          <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => setDeletingTps(null)}>
               Batal
             </Button>
@@ -2956,7 +2899,7 @@ export function KelolaDataClient({
       <Dialog
         isOpen={isSopirModalOpen}
         onClose={() => setIsSopirModalOpen(false)}
-        title={editingSopir ? 'Ubah Data Sopir' : 'Tambah Data Sopir'}
+        title={editingSopir ? 'Ubah Sopir' : 'Tambah Sopir'}
       >
         <form
           onSubmit={async (e) => {
@@ -3018,11 +2961,11 @@ export function KelolaDataClient({
               setSopirLoading(false);
             }
           }}
-          className="p-5 sm:p-6 space-y-4"
+          className="space-y-4"
         >
           {sopirError && <Alert type="error" title="Gagal">{sopirError}</Alert>}
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 [&_input]:min-h-[44px] [&_input]:text-base [&_button]:min-h-[44px]">
           <label htmlFor="sopir-akun-login" className="block text-sm font-semibold text-gray-800">
             Akun Login Sopir <span className="text-danger">*</span>
           </label>
@@ -3059,7 +3002,9 @@ export function KelolaDataClient({
           </div>
 
           <Input
+            id="sopir-nama"
             label="Nama Sopir"
+            className="text-base sm:text-base"
             requiredIndicator
             value={sopirNama}
             onChange={(e) => setSopirNama(e.target.value)}
@@ -3067,8 +3012,8 @@ export function KelolaDataClient({
             required
           />
 
-          <div className="space-y-1.5">
-            <label htmlFor="sopir-armada" className="block text-xs font-semibold text-gray-700">
+          <div className="space-y-1.5 [&_input]:min-h-[44px] [&_input]:text-base [&_button]:min-h-[44px]">
+            <label htmlFor="sopir-armada" className="block text-sm font-semibold text-gray-800">
               Armada yang Dipakai <span className="text-danger">*</span>
             </label>
             <SearchableSelect
@@ -3104,7 +3049,9 @@ export function KelolaDataClient({
           </div>
 
           <Input
+            id="sopir-nomor-hp"
             label="Nomor HP (opsional)"
+            className="text-base sm:text-base"
             type="tel"
             inputMode="numeric"
             value={sopirNoHp}
@@ -3130,12 +3077,13 @@ export function KelolaDataClient({
             };
 
             return (
-              <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
-                <label className="block text-xs font-semibold text-gray-800">
+              <div className="space-y-2">
+                <label htmlFor="sopir-personil" className="block text-sm font-semibold text-gray-800">
                   Personil / Kru (Khusus Dump Truck)
                 </label>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <Input
+                    id="sopir-personil"
                     value={sopirPersonilInput}
                     onChange={(e) => setSopirPersonilInput(e.target.value)}
                     onKeyDown={(e) => {
@@ -3145,7 +3093,7 @@ export function KelolaDataClient({
                       }
                     }}
                     placeholder="Masukkan nama personil..."
-                    className="text-sm"
+                    className="text-base sm:text-base"
                   />
                   <Button
                     type="button"
@@ -3153,23 +3101,23 @@ export function KelolaDataClient({
                     onClick={addPersonil}
                     className="shrink-0"
                   >
-                    + Tambah
+                    Tambah personil
                   </Button>
                 </div>
                 {sopirPersonilList.length > 0 && (
-                  <ul className="flex flex-wrap gap-1.5 pt-1">
+                  <ul className="divide-y divide-gray-100">
                     {sopirPersonilList.map((p, idx) => (
                       <li
                         key={`${p}-${idx}`}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-xs font-medium text-gray-800"
+                        className="flex items-center justify-between gap-2 text-sm text-gray-800"
                       >
-                        <span>{p}</span>
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{p}</span>
                         <button
                           type="button"
                           onClick={() =>
                             setSopirPersonilList((prev) => prev.filter((_, i) => i !== idx))
                           }
-                          className="text-gray-400 hover:text-danger cursor-pointer font-bold"
+                          className="min-h-[44px] min-w-[44px] shrink-0 rounded-lg text-gray-500 hover:text-danger focus-visible:outline-2 focus-visible:outline-danger cursor-pointer font-bold"
                           aria-label={`Hapus personil ${p}`}
                         >
                           ×
@@ -3186,6 +3134,7 @@ export function KelolaDataClient({
             <Select
               id="edit-sopir-aktif"
               label="Status Sopir"
+              className="text-base sm:text-base"
               value={sopirActive ? 'aktif' : 'nonaktif'}
               onChange={(e) => setSopirActive(e.target.value === 'aktif')}
               disabled={sopirLoading}
@@ -3195,7 +3144,7 @@ export function KelolaDataClient({
             </Select>
           )}
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => setIsSopirModalOpen(false)}>
               Batal
             </Button>
@@ -3209,14 +3158,14 @@ export function KelolaDataClient({
       <Dialog
         isOpen={Boolean(deletingSopir)}
         onClose={() => setDeletingSopir(null)}
-        title="Hapus Data Sopir"
+        title="Hapus Sopir"
       >
-        <div className="p-5 sm:p-6 space-y-4">
+        <div className="space-y-4">
           {sopirError && <Alert type="error" title="Gagal">{sopirError}</Alert>}
           <p className="text-sm text-gray-700">
             Hapus data sopir <strong>{deletingSopir?.nama}</strong>?
           </p>
-          <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => setDeletingSopir(null)}>
               Batal
             </Button>

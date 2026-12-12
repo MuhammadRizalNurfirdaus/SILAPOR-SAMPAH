@@ -11,7 +11,7 @@ import {
 } from './InputLaporanOperasional';
 
 export const metadata: Metadata = {
-  title: 'Laporan & Ekspor Excel | SILAPOR SAMPAH DLH Kuningan',
+  title: 'Laporan Operasional | SILAPOR SAMPAH DLH Kuningan',
   description:
     'Input laporan operasional & biaya BBM oleh Kepala Bidang Pengelolaan Sampah serta verifikasi foto bukti pengangkutan dari Sopir.',
 };
@@ -174,14 +174,12 @@ export default async function KabidLaporanPage() {
 
 
   return (
-    <div className="min-w-0 space-y-6 sm:space-y-8 break-words">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Laporan Operasional, Biaya BBM &amp; Ekspor Excel
+    <div className="min-w-0 space-y-5 break-words">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-bold text-primary-dark tracking-tight">
+          Laporan Operasional
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Verifikasi foto bukti pengangkutan dari Sopir serta input biaya BBM, personil, dan lokasi oleh Kepala Bidang.
-        </p>
+        <a href="#ekspor-laporan" className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary-dark hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Ekspor Excel</a>
       </div>
 
       <InputLaporanOperasional
@@ -201,20 +199,11 @@ export default async function KabidLaporanPage() {
       <FormLaporan sopirList={sopirRes.data || []} />
 
       {jadwalList.length > 0 && (
-        <section className="min-w-0 bg-surface rounded-xl border border-gray-200 shadow-2xs overflow-hidden">
-          <div className="p-4 sm:p-6 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-gray-900">
-                Jadwal Armada Tahun 2026
-              </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
-                No. 1–7 Arm Roll &bull; No. 8–22 Dump Truck ({jadwalList.length} titik lokasi terjadwal)
-              </p>
-            </div>
-          </div>
+        <details className="min-w-0 border-t border-primary/20">
+          <summary className="min-h-[44px] cursor-pointer rounded py-3 text-sm font-semibold text-gray-700 focus-visible:outline-2 focus-visible:outline-primary">Referensi jadwal armada ({jadwalList.length} lokasi)</summary>
           <div className="min-w-0 md:overflow-x-auto md:max-h-[520px] md:overflow-y-auto">
             <table className="block md:table w-full text-left text-sm md:text-xs text-gray-700 border-collapse max-md:[&_td]:px-0 max-md:[&_td]:py-1 max-md:[&_td]:whitespace-normal max-md:[&_td]:text-left max-md:[&_td]:before:block max-md:[&_td]:before:mb-1 max-md:[&_td]:before:text-xs max-md:[&_td]:before:font-normal max-md:[&_td]:before:text-gray-500 max-md:[&_td]:before:content-[attr(data-label)]">
-              <thead className="sr-only md:not-sr-only bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-600 uppercase md:sticky md:top-0 z-10">
+              <thead className="sr-only md:not-sr-only bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-600 md:sticky md:top-0 z-10">
                 <tr>
                   <th className="px-3 py-2.5 text-center">No</th>
                   <th className="px-3 py-2.5">Pengemudi</th>
@@ -241,11 +230,7 @@ export default async function KabidLaporanPage() {
                     <td data-label="Pengangkut / Kru" className="min-w-0 px-3 py-2 text-gray-600 md:max-w-[200px]">{j.pengangkut || '-'}</td>
                     <td data-label="Armada" className="min-w-0 px-3 py-2 font-mono font-bold text-gray-900 whitespace-nowrap">{j.plat_nomor}</td>
                     <td data-label="Jenis" className="px-3 py-2 whitespace-nowrap">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                        j.jenis_armada === 'Arm Roll'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-blue-50 text-blue-700'
-                      }`}>
+                      <span className="text-xs font-medium">
                         {j.jenis_armada}
                       </span>
                     </td>
@@ -264,7 +249,7 @@ export default async function KabidLaporanPage() {
               </tbody>
             </table>
           </div>
-        </section>
+        </details>
       )}
     </div>
   );

@@ -107,7 +107,7 @@ test('pembaruan gagal mempertahankan posisi terakhir dengan peringatan', async (
   assert.match(alertText(tree), /posisi terakhir|data terakhir/i);
   assert.deepEqual(find(tree, node => node.type === 'test-marker')?.props?.position, [-6.9, 108.4]);
   assert.match(text(tree), /truck-a/);
-  assert.doesNotMatch(text(tree), /Realtime Terhubung/);
+  assert.doesNotMatch(text(tree), /Posisi terhubung/);
 });
 
 for (const failure of ['network', 'malformed']) {

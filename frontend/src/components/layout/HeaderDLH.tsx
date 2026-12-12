@@ -23,9 +23,9 @@ export default function HeaderDLH({ className = "" }: HeaderDLHProps) {
 
         {/* Tengah: Teks Nama Instansi (DINAS LINGKUNGAN HIDUP KABUPATEN KUNINGAN) */}
         <div className="flex flex-col items-center justify-center text-center flex-1 min-w-0 sm:px-6">
-          <h1 className="font-black text-gray-900 tracking-tight sm:tracking-normal uppercase text-xs sm:text-base md:text-xl lg:text-2xl xl:text-[26px] leading-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.04)]">
+          <p className="font-black text-gray-900 tracking-tight sm:tracking-normal uppercase text-xs sm:text-base md:text-xl lg:text-2xl xl:text-[26px] leading-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.04)]">
             DINAS LINGKUNGAN HIDUP
-          </h1>
+          </p>
           <p className="font-extrabold text-emerald-800 sm:tracking-widest uppercase text-xs md:text-sm lg:text-base xl:text-lg leading-tight mt-0.5 sm:mt-1">
             KABUPATEN KUNINGAN
           </p>

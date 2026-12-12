@@ -8,10 +8,11 @@ export function AdminNav() {
   const isAdminPanel = pathname.startsWith('/admin');
 
   return (
-    <nav className="flex items-center gap-1.5 sm:gap-2">
+    <nav aria-label="Navigasi Admin" className="flex items-center">
       <Link
         href="/admin"
-        className={`px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors min-h-[38px] flex items-center ${
+        aria-current={isAdminPanel ? 'page' : undefined}
+        className={`flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
           isAdminPanel
             ? 'bg-primary-light text-primary-dark font-semibold'
             : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'

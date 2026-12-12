@@ -5,8 +5,6 @@ import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap 
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { createClient } from '@/lib/supabase/client';
-import { Badge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { formatWIBShort } from '@/lib/format/date';
@@ -235,8 +233,8 @@ export default function KabidRealtimeMapClient() {
 
   if (!isMounted) {
     return (
-      <div className="w-full h-[60dvh] md:h-[65vh] rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-center text-sm text-gray-500 font-medium">
-        Memuat peta operasional Realtime...
+      <div className="w-full h-[60dvh] md:h-[65vh] min-h-[320px] rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-center text-sm text-gray-500 font-medium">
+        Memuat peta armada...
       </div>
     );
   }
@@ -244,39 +242,28 @@ export default function KabidRealtimeMapClient() {
   const truckIcon = L.divIcon({
     className: 'kabid-truck-pin',
     html: `
-      <div style="background-color: #15803D; color: white; border-radius: 9999px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.15), 0 2px 4px -2px rgba(0,0,0,0.1); border: 2px solid white;">
+      <div style="background-color: #15803D; color: white; border-radius: 9999px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid white;">
         <svg style="width: 22px; height: 22px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h2" />
         </svg>
       </div>
     `,
-    iconSize: [38, 38],
-    iconAnchor: [19, 19],
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
     popupAnchor: [0, -22],
   });
 
   const followedArmada = armadaList.find((a) => a.id === followedId);
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 w-full">
+    <div className="flex min-w-0 w-full flex-col gap-4 lg:flex-row">
       {/* Peta Interaktif Leaflet Realtime */}
-      <div className="flex-none lg:flex-1 min-w-0 rounded-2xl overflow-hidden border border-gray-200 shadow-sm relative h-[60dvh] md:h-[65vh] min-h-[320px]">
+      <div className="flex-none lg:flex-1 min-w-0 rounded-xl overflow-hidden border border-gray-200 relative h-[60dvh] md:h-[65vh] min-h-[320px]">
         {/* Indikator Realtime Status */}
-        <div className="absolute top-3 right-3 z-[1000] bg-surface/90 backdrop-blur-xs px-3 py-1.5 rounded-full border border-gray-200 shadow-xs flex items-center gap-2 text-xs font-semibold text-gray-800">
-          <span className="relative flex h-2.5 w-2.5">
-            <span
-              className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                realtimeActive && !fetchError ? 'bg-emerald-400' : 'bg-amber-400'
-              }`}
-            ></span>
-            <span
-              className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                realtimeActive && !fetchError ? 'bg-emerald-600' : 'bg-amber-600'
-              }`}
-            ></span>
-          </span>
-          <span>{selectedDate ? 'Mode Riwayat' : fetchError ? 'Pembaruan Gagal' : realtimeActive ? 'Realtime Terhubung' : 'Sinkronisasi...'}</span>
+        <div role="status" className="absolute top-3 right-3 z-[1000] bg-surface/95 px-3 py-2 rounded-lg border border-gray-200 flex items-center gap-2 text-xs font-semibold text-gray-800">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${realtimeActive && !fetchError ? 'bg-primary' : 'bg-amber-600'}`} aria-hidden="true" />
+          <span>{selectedDate ? 'Mode Riwayat' : fetchError ? 'Pembaruan Gagal' : realtimeActive ? 'Posisi terhubung' : 'Menghubungkan...'}</span>
         </div>
 
         {isLoading && (
@@ -351,10 +338,10 @@ export default function KabidRealtimeMapClient() {
                       <div className="space-y-1 p-1">
                         <div className="font-mono font-bold text-sm text-gray-900">{a.plat_nomor}</div>
                         <div className="text-xs text-gray-600">{a.jenis}</div>
-                        <div className="text-[10px] text-gray-500 pt-1 border-t border-gray-100">
+                        <div className="text-xs text-gray-500 pt-1 border-t border-gray-100">
                           Posisi terakhir: {formatWIBShort(a.direkam_at)}
                         </div>
-                        <div className="text-[10px] text-emerald-700 font-medium">
+                        <div className="text-xs text-emerald-700 font-medium">
                           Jarak: {a.distanceM >= 1000 ? `${(a.distanceM / 1000).toFixed(2)} km` : `${Math.round(a.distanceM)} m`}
                           {a.currentSpeedMps !== null && ` · ${Math.round(a.currentSpeedMps * 3.6)} km/j`}
                         </div>
@@ -369,33 +356,35 @@ export default function KabidRealtimeMapClient() {
       </div>
 
       {/* Panel Daftar Armada Aktif (Samping pada desktop, Bawah pada mobile) */}
-      <Card className="w-full lg:w-80 p-5 shrink-0 flex flex-col gap-4 max-h-[65vh] overflow-y-auto">
-        <div className="border-b border-gray-100 pb-3 space-y-2.5">
+      <aside aria-label="Armada pada peta" className="min-w-0 w-full shrink-0 space-y-3 lg:w-72 lg:max-h-[65vh] lg:overflow-y-auto">
+        <div className="space-y-3">
           <div>
             <h2 className="text-base font-bold text-gray-900">
-              {selectedDate ? `Riwayat Rute (${armadaList.length})` : `Armada Bertugas (${armadaList.length})`}
+              {selectedDate ? `Riwayat rute (${armadaList.length})` : `Armada di peta (${armadaList.length})`}
             </h2>
             <p className="text-xs text-gray-500">
               {selectedDate
-                ? 'Menampilkan lintasan GPS (LineString) pada tanggal terpilih'
-                : 'Diperbarui seketika (Supabase Realtime)'}
+                ? 'Rute pada tanggal yang dipilih.'
+                : 'Pilih armada untuk mengikuti posisinya.'}
             </p>
           </div>
+          <label htmlFor="tanggal-rute" className="block text-sm font-medium text-gray-700">Riwayat per tanggal</label>
           <div className="flex items-center gap-2">
             <input
+              id="tanggal-rute"
               type="date"
               value={selectedDate}
               onChange={(e) => changeDate(e.target.value)}
               aria-label="Filter riwayat rute berdasarkan tanggal"
-              className="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+              className="flex-1 min-w-0 min-h-[44px] px-3 py-2 text-base bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
             />
             {selectedDate && (
               <button
                 type="button"
                 onClick={() => changeDate('')}
-                className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-primary-dark hover:bg-emerald-100 cursor-pointer shrink-0"
+                className="min-h-[44px] px-3 py-2 text-sm font-semibold rounded-lg bg-surface text-primary-dark hover:bg-primary-light shrink-0 focus-visible:outline-2 focus-visible:outline-primary"
               >
-                Live
+                Hari ini
               </button>
             )}
           </div>
@@ -428,52 +417,48 @@ export default function KabidRealtimeMapClient() {
             {selectedDate ? 'Tidak ada riwayat perjalanan pada tanggal ini.' : 'Tidak ada armada yang sedang melakukan tugas perjalanan saat ini.'}
           </div>
         ) : (
-          <ul className="space-y-2.5">
+          <ul className="divide-y divide-primary/15">
             {armadaList.map((a, idx) => {
               const isFollowed = followedId === a.id;
               const color = TRAIL_COLORS[idx % TRAIL_COLORS.length];
               return (
-                <li
-                  key={a.id}
-                  onClick={() => setFollowedId(isFollowed ? null : a.id)}
-                  className={`p-3 rounded-lg border transition-colors flex flex-col gap-1.5 cursor-pointer ${
-                    isFollowed
-                      ? 'border-emerald-400 bg-emerald-50/70'
-                      : 'border-gray-100 bg-gray-50/70 hover:bg-emerald-50/50'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-bold text-sm text-gray-900 flex items-center gap-1.5">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: color }}
-                      />
-                      {a.plat_nomor}
+                <li key={a.id}>
+                  <button
+                    type="button"
+                    onClick={() => setFollowedId(isFollowed ? null : a.id)}
+                    aria-pressed={isFollowed}
+                    className={`w-full min-w-0 min-h-[44px] rounded-lg p-3 text-left transition-colors flex flex-col gap-1.5 focus-visible:outline-2 focus-visible:outline-primary ${
+                      isFollowed ? 'bg-primary-light' : 'hover:bg-surface'
+                    }`}
+                  >
+                    <span className="flex w-full items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-sm text-gray-900 flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                        {a.plat_nomor}
+                      </span>
+                      <span className="text-xs font-semibold text-primary-dark">{isFollowed ? 'Mengikuti' : 'Ikuti'}</span>
                     </span>
-                    <Badge status="beroperasi" size="sm">
-                      {isFollowed ? 'Mengikuti' : 'Ikuti'}
-                    </Badge>
-                  </div>
-                  <div className="text-xs text-gray-600 capitalize">
-                    {a.jenis}
-                    {a.trail.length > 1 ? ` · ${a.trail.length} titik GPS` : ''}
-                  </div>
-                  <div className="text-[11px] text-gray-600">
-                    {selectedDate
-                      ? `${formatWIBShort(a.mulai_at)} – ${a.selesai_at ? formatWIBShort(a.selesai_at) : 'belum selesai'}`
-                      : `Jarak: ${a.distanceM >= 1000 ? `${(a.distanceM / 1000).toFixed(2)} km` : `${Math.round(a.distanceM)} m}`}`}
-                  </div>
-                  <div className="text-[10px] text-gray-400">
-                    {selectedDate
-                      ? `Kecepatan rata-rata: ${a.averageSpeedMps === null ? '—' : `${Math.round(a.averageSpeedMps * 3.6)} km/j`} · Elevasi: ${a.elevationM === null ? '—' : `${Math.round(a.elevationM)} m`}`
-                      : `Update sinyal: ${formatWIBShort(a.direkam_at)}`}
-                  </div>
+                    <span className="text-xs text-gray-600 capitalize">
+                      {a.jenis}
+                      {a.trail.length > 1 ? ` · ${a.trail.length} titik GPS` : ''}
+                    </span>
+                    <span className="text-xs text-gray-600">
+                      {selectedDate
+                        ? `${formatWIBShort(a.mulai_at)} – ${a.selesai_at ? formatWIBShort(a.selesai_at) : 'belum selesai'}`
+                        : `Jarak: ${a.distanceM >= 1000 ? `${(a.distanceM / 1000).toFixed(2)} km` : `${Math.round(a.distanceM)} m`}`}
+                    </span>
+                    <span className="text-xs text-gray-600">
+                      {selectedDate
+                        ? `Kecepatan rata-rata: ${a.averageSpeedMps === null ? '—' : `${Math.round(a.averageSpeedMps * 3.6)} km/j`} · Elevasi: ${a.elevationM === null ? '—' : `${Math.round(a.elevationM)} m`}`
+                        : `Posisi terakhir: ${formatWIBShort(a.direkam_at)}`}
+                    </span>
+                  </button>
                 </li>
               );
             })}
           </ul>
         )}
-      </Card>
+      </aside>
     </div>
   );
 }
