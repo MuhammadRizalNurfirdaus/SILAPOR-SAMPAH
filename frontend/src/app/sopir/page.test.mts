@@ -174,7 +174,7 @@ for (const [url, selected] of [
   });
   for (const desktop of [false, true]) {
     const navLinks = links(SopirNav({ desktop }));
-    assert.deepEqual(navLinks.map(node => text(node).trim().replace(/\s+/g, ' ')), ['Dashboard', 'Jadwal Saya', 'Perjalanan']);
+    assert.deepEqual(navLinks.map(node => text(node).trim().replace(/\s+/g, ' ')), ['Beranda', 'Jadwal Saya', 'Perjalanan']);
     assert.deepEqual(navLinks.filter(node => node.props?.['aria-current'] === 'page').map(node => node.props?.href), [selected]);
   }
 });
@@ -245,7 +245,7 @@ test('jadwal mempertahankan frekuensi mingguan dan hanya menampilkan armada bers
   }
 });
 
-for (const [tab, expected] of [['dashboard', 'Dashboard Sopir'], ['jadwal', 'Jadwal Saya'], ['mulai', 'Mulai Perjalanan']] as const) {
+for (const [tab, expected] of [['dashboard', 'Beranda Sopir'], ['jadwal', 'Jadwal Saya'], ['mulai', 'Mulai Perjalanan']] as const) {
   test(`tampilan ${tab} memiliki satu judul utama yang jelas`, async () => {
     const tree = await setup({ active: false }).render('./page.tsx', { searchParams: Promise.resolve({ tab }) });
     const headings: Element[] = [];

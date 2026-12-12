@@ -10,7 +10,7 @@ import { formatWIB } from '@/lib/format/date';
 import { FormResponAduan, VerifiedBuktiPreview } from './FormResponAduan';
 
 export const metadata: Metadata = {
-  title: 'Detail & Respon Aduan | SILAPOR SAMPAH DLH Kuningan',
+  title: 'Detail & Respons Aduan | SILAPOR SAMPAH DLH Kuningan',
   description: 'Tindak lanjut laporan aduan TPS yang belum diangkut masyarakat Kabupaten Kuningan.',
 };
 
@@ -180,9 +180,9 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
           </Card>
 
           <section aria-labelledby="riwayat-respon" className="space-y-4 border-t border-primary/20 pt-4">
-            <h2 id="riwayat-respon" className="text-base font-semibold text-gray-900">Riwayat respon ({responList.length})</h2>
+            <h2 id="riwayat-respon" className="text-base font-semibold text-gray-900">Riwayat respons ({responList.length})</h2>
             {responList.length === 0 ? (
-              <p className="text-sm text-gray-600">Belum ada respon. Berikan tindak lanjut melalui formulir di atas.</p>
+              <p className="text-sm text-gray-600">Belum ada respons. Berikan tindak lanjut melalui formulir di atas.</p>
             ) : (
               <ol className="divide-y divide-primary/15">
                 {responList.map((res) => (

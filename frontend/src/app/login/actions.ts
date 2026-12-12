@@ -19,7 +19,7 @@ export async function login(_prevState: LoginState | null, form: FormData): Prom
   const password = String(form.get('password') ?? '');
 
   if (!username || !password) {
-    return { error: 'Username atau password salah' };
+    return { error: 'Nama pengguna atau kata sandi salah' };
   }
 
   const supabase = await createClient();
@@ -30,7 +30,7 @@ export async function login(_prevState: LoginState | null, form: FormData): Prom
 
   // Layar 01b: pesan generik tanpa membocorkan apakah username atau password yang salah
   if (error || !data.user) {
-    return { error: 'Username atau password salah' };
+    return { error: 'Nama pengguna atau kata sandi salah' };
   }
 
   const { data: p } = await supabase
@@ -41,7 +41,7 @@ export async function login(_prevState: LoginState | null, form: FormData): Prom
 
   if (!p || !p.is_active) {
     await supabase.auth.signOut();
-    return { error: 'Username atau password salah' };
+    return { error: 'Nama pengguna atau kata sandi salah' };
   }
 
   const destination = HOME[p.role as keyof typeof HOME] ?? '/';

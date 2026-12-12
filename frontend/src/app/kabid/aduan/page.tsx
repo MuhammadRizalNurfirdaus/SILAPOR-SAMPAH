@@ -10,7 +10,7 @@ import { formatWIBShort, resolveTanggalFilter } from '@/lib/format/date';
 
 export const metadata: Metadata = {
   title: 'Daftar Aduan Masyarakat | SILAPOR SAMPAH DLH Kuningan',
-  description: 'Pengelolaan dan respon terhadap laporan TPS yang belum diangkut masyarakat Kabupaten Kuningan.',
+  description: 'Pengelolaan dan respons terhadap laporan TPS yang belum diangkut masyarakat Kabupaten Kuningan.',
 };
 
 export const dynamic = 'force-dynamic';
@@ -119,7 +119,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
   const columns: Column<AduanListItem>[] = [
     {
       key: 'kode_tiket',
-      header: 'Nomor Laporan',
+      header: 'Nomor Aduan',
       render: (item) => (
         <span className="font-mono font-bold text-gray-900 tracking-wide">
           {item.kode_tiket}
@@ -181,7 +181,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
             href={`/kabid/aduan/${item.id}`}
             className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary-dark transition-colors min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Lihat &amp; Respon
+            Tanggapi Aduan
           </Link>
         </div>
       ),
@@ -252,7 +252,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
                 href={`/kabid/aduan/${item.id}`}
                 className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-primary hover:bg-primary-dark text-white text-sm font-semibold min-h-[44px] transition-colors shadow-xs text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                Lihat &amp; Respon
+                Tanggapi Aduan
               </Link>
             </div>
           </Card>

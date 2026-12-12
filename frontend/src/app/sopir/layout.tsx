@@ -10,7 +10,7 @@ import { PelacakGPS } from './perjalanan/PelacakGPS';
 
 export const metadata: Metadata = {
   title: 'Portal Sopir | SILAPOR SAMPAH DLH Kuningan',
-  description: 'Aplikasi operasional pengangkutan sampah untuk pengemudi armada DLH Kuningan.',
+  description: 'Aplikasi operasional pengangkutan sampah untuk sopir armada DLH Kuningan.',
 };
 
 export default async function SopirLayout({

@@ -106,7 +106,7 @@ export function CekStatusForm({
               aria-label="Cari aduan"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Nomor laporan, TPS, atau lokasi"
+              placeholder="Nomor aduan, TPS, atau lokasi"
               className="min-w-0"
             />
           </div>
@@ -144,7 +144,7 @@ export function CekStatusForm({
               }}
               className="min-h-[44px] px-2 text-sm text-primary font-semibold hover:underline cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-primary"
             >
-              Reset Filter
+              Atur Ulang Filter
             </button>
           </div>
         )}

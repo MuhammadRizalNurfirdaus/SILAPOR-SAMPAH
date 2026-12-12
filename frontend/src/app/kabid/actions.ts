@@ -71,7 +71,7 @@ export async function kirimResponAduanAction(input: unknown) {
       }
       return {
         success: false,
-        error: 'Gagal menyimpan respon aduan: ' + insertError.message,
+        error: 'Gagal menyimpan respons aduan: ' + insertError.message,
       };
     }
 
@@ -82,7 +82,7 @@ export async function kirimResponAduanAction(input: unknown) {
 
     return {
       success: true,
-      message: 'Respon aduan berhasil dikirim dan status aduan telah diperbarui.',
+      message: 'Respons aduan berhasil dikirim dan status aduan telah diperbarui.',
     };
   } catch (err: unknown) {
     if (err instanceof z.ZodError) {
@@ -91,7 +91,7 @@ export async function kirimResponAduanAction(input: unknown) {
         error: err.issues[0]?.message || 'Validasi input tidak sesuai',
       };
     }
-    const errorMsg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem saat memproses respon';
+    const errorMsg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem saat memproses respons';
     return {
       success: false,
       error: errorMsg,
@@ -105,8 +105,8 @@ const laporanOperasionalSchema = z.object({
   personil: z
     .string()
     .trim()
-    .min(2, 'Nama personil minimal 2 karakter')
-    .max(300, 'Nama personil maksimal 300 karakter'),
+    .min(2, 'Nama personel minimal 2 karakter')
+    .max(300, 'Nama personel maksimal 300 karakter'),
   lokasi: z
     .string()
     .trim()

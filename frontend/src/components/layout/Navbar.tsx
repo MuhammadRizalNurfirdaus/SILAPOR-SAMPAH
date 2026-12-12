@@ -51,7 +51,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
   const staffLinks =
     role === "sopir"
       ? [
-          { href: "/sopir", label: "Dashboard" },
+          { href: "/sopir", label: "Beranda" },
           { href: "/sopir/perjalanan", label: "Perjalanan Aktif" },
         ]
       : role === "kabid" || role === "admin"

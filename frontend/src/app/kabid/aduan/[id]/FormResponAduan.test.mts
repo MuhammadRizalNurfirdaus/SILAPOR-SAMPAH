@@ -23,7 +23,7 @@ for (const mode of ['throw', 'returned', 'prefixed']) {
       '@/app/kabid/actions': { kirimResponAduanAction: async (input: unknown) => {
         submissions.push(input);
         if (mode === 'throw') throw new TypeError('Failed to fetch');
-        return { success: false, error: mode === 'prefixed' ? 'Gagal menyimpan respon aduan: TypeError: fetch failed' : 'Failed to fetch' };
+        return { success: false, error: mode === 'prefixed' ? 'Gagal menyimpan respons aduan: TypeError: fetch failed' : 'Failed to fetch' };
       } },
     });
     const render = () => h.render(() => FormResponAduan({ aduanId: 'aduan-a', currentStatus: 'baru' }));

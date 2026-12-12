@@ -126,7 +126,7 @@ export function AduanFilterBar({
             className="min-h-[44px] sm:min-h-[44px] w-full sm:w-auto"
             onClick={() => apply(EMPTY)}
           >
-            Reset Filter
+            Atur Ulang Filter
           </Button>
         </div>
       )}

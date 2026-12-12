@@ -46,7 +46,7 @@ const penggunaSchema = z.object({
     .toLowerCase()
     .regex(
       /^[a-z0-9._-]{3,30}$/,
-      'Username harus 3-30 karakter berupa huruf kecil, angka, titik, underscore, atau minus'
+      'Nama pengguna harus 3-30 karakter berupa huruf kecil, angka, titik, garis bawah, atau minus'
     ),
   nama_lengkap: z
     .string()
@@ -58,7 +58,7 @@ const penggunaSchema = z.object({
   }),
   password: z
     .string()
-    .min(8, 'Password minimal 8 karakter'),
+    .min(8, 'Kata sandi minimal 8 karakter'),
 });
 
 const ubahPenggunaSchema = z.object({
@@ -68,7 +68,7 @@ const ubahPenggunaSchema = z.object({
   is_active: z.boolean(),
   password: z.preprocess(
     (value) => typeof value === 'string' && value.trim() === '' ? undefined : value,
-    z.string().trim().min(8, 'Password minimal 8 karakter').optional()
+    z.string().trim().min(8, 'Kata sandi minimal 8 karakter').optional()
   ),
 });
 
@@ -366,13 +366,13 @@ export async function tambahPenggunaAction(input: unknown) {
       .maybeSingle();
 
     if (lookupError) {
-      return { success: false, error: `Gagal memeriksa username: ${lookupError.message}` };
+      return { success: false, error: `Gagal memeriksa nama pengguna: ${lookupError.message}` };
     }
 
     if (existing) {
       return {
         success: false,
-        error: `Username "${v.username}" sudah digunakan oleh akun lain.`,
+        error: `Nama pengguna "${v.username}" sudah digunakan oleh akun lain.`,
       };
     }
 
@@ -387,7 +387,7 @@ export async function tambahPenggunaAction(input: unknown) {
     if (authErr || !authUser.user) {
       return {
         success: false,
-        error: 'Gagal membuat akun auth: ' + (authErr?.message || 'Username mungkin sudah ada'),
+        error: 'Gagal membuat akun: ' + (authErr?.message || 'Nama pengguna mungkin sudah ada'),
       };
     }
 
@@ -470,10 +470,10 @@ export async function ubahPenggunaAction(id: string, input: unknown) {
         .neq('id', validId)
         .maybeSingle();
       if (lookupError) {
-        return { success: false, error: `Gagal memeriksa username: ${lookupError.message}` };
+        return { success: false, error: `Gagal memeriksa nama pengguna: ${lookupError.message}` };
       }
       if (duplicate) {
-        return { success: false, error: `Username "${username}" sudah digunakan oleh akun lain.` };
+        return { success: false, error: `Nama pengguna "${username}" sudah digunakan oleh akun lain.` };
       }
     }
 
@@ -490,8 +490,8 @@ export async function ubahPenggunaAction(id: string, input: unknown) {
         return {
           success: false,
           error: authError.code === 'email_exists' || authError.code === 'user_already_exists'
-            ? `Username "${username}" sudah digunakan oleh akun lain.`
-            : 'Gagal memperbarui akun login: ' + authError.message,
+            ? `Nama pengguna "${username}" sudah digunakan oleh akun lain.`
+            : 'Gagal memperbarui akun: ' + authError.message,
         };
       }
     }
@@ -528,15 +528,15 @@ export async function ubahPenggunaAction(id: string, input: unknown) {
           user_metadata: { username: target.username },
         });
         recoveryMessage = rollbackError
-          ? ` Pemulihan username login gagal; login saat ini memakai @${username}. Hubungi administrator.`
-          : ` Username login tetap @${target.username}.`;
+          ? ` Pemulihan nama pengguna untuk masuk gagal; saat ini masuk memakai @${username}. Hubungi administrator.`
+          : ` Nama pengguna untuk masuk tetap @${target.username}.`;
       }
       const detail = profErr?.code === '23505'
-        ? `Username "${username}" sudah digunakan oleh akun lain.`
+        ? `Nama pengguna "${username}" sudah digunakan oleh akun lain.`
         : profErr?.message || 'Pengguna tidak ditemukan.';
       return {
         success: false,
-        error: `Gagal memperbarui profil: ${detail}${recoveryMessage}${v.password ? ' Password Auth sudah berhasil diganti.' : ''}`,
+        error: `Gagal memperbarui profil: ${detail}${recoveryMessage}${v.password ? ' Kata sandi akun sudah berhasil diganti.' : ''}`,
       };
     }
 
@@ -906,7 +906,7 @@ async function resolveJadwalArmadaAndSopir(v: { sopir_id: string }) {
   if (!sopir) return { error: 'Data sopir tidak ditemukan.' as const };
   if (!sopir.is_active) return { error: 'Sopir yang dipilih sudah nonaktif.' as const };
   if (!sopir.profile_id || sopir.akun?.role !== 'sopir' || !sopir.akun.is_active) {
-    return { error: 'Hubungkan sopir ke akun login Sopir yang aktif melalui tab Sopir terlebih dahulu.' as const };
+    return { error: 'Hubungkan sopir ke akun Sopir yang aktif melalui tab Sopir terlebih dahulu.' as const };
   }
   if (!sopir.armada_id) return { error: 'Sopir ini belum memiliki armada yang ditugaskan.' as const };
 
@@ -1201,7 +1201,7 @@ export async function hapusJadwalAction(id: string) {
 // ==========================================
 
 const sopirSchema = z.object({
-  profile_id: z.string().uuid('Akun login sopir wajib dipilih'),
+  profile_id: z.string().uuid('Akun Sopir wajib dipilih'),
   nama: z.string().trim().min(2, 'Nama sopir minimal 2 karakter').max(100, 'Nama sopir maksimal 100 karakter'),
   armada_id: z.string().uuid('Armada yang dipakai wajib dipilih'),
   no_hp: z.preprocess(
@@ -1285,7 +1285,7 @@ export async function tambahSopirAction(input: unknown) {
       .single();
 
     if (error || !data) {
-      if (error?.code === '23505') return { success: false, error: 'Akun login ini sudah terhubung ke sopir lain.' };
+      if (error?.code === '23505') return { success: false, error: 'Akun ini sudah terhubung ke sopir lain.' };
       return { success: false, error: 'Gagal menambahkan sopir: ' + (error?.message || 'Data tidak tersimpan.') };
     }
 
@@ -1351,7 +1351,7 @@ export async function ubahSopirAction(id: string, input: unknown) {
       .single();
 
     if (error || !data) {
-      if (error?.code === '23505') return { success: false, error: 'Akun login ini sudah terhubung ke sopir lain.' };
+      if (error?.code === '23505') return { success: false, error: 'Akun ini sudah terhubung ke sopir lain.' };
       return { success: false, error: 'Gagal memperbarui sopir: ' + (error?.message || 'Data tidak tersimpan.') };
     }
 

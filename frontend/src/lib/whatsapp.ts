@@ -78,8 +78,8 @@ export function generateWhatsAppAduanUrl({
   pesan += `*Dinas Lingkungan Hidup Kabupaten Kuningan*\n\n`;
   pesan += `Halo Bpk/Ibu *${namaPelapor || 'Masyarakat'}*,\n\n`;
   pesan += `Terima kasih atas laporan aduan TPS yang belum diangkut yang Anda sampaikan. Berikut adalah pembaruan status terbaru dari Kepala Bidang Pengelolaan Sampah:\n\n`;
-  pesan += `🎫 *Nomor Laporan Aduan:* \`${kodeTiket}\`\n`;
-  pesan += `📊 *Status Laporan:* *${statusLabel}*\n`;
+  pesan += `🎫 *Nomor Aduan:* \`${kodeTiket}\`\n`;
+  pesan += `📊 *Status Aduan:* *${statusLabel}*\n`;
 
   if (catatan && catatan.trim().length > 0) {
     pesan += `💬 *Tindak Lanjut / Catatan Petugas:*\n"${catatan.trim()}"\n`;

@@ -52,7 +52,7 @@ export default async function JadwalArmadaPage({
       <div><span className="font-semibold text-gray-900">{item.plat_nomor}</span>
         <span className="block text-xs text-gray-600">{item.jenis_armada}</span></div>
     ) },
-    { key: 'pengemudi', header: 'Pengemudi', className: 'break-words' },
+    { key: 'pengemudi', header: 'Sopir', className: 'break-words' },
     { key: 'sesi', header: 'Sesi', render: (item) =>
       [item.keterangan, item.sesi_2].filter(Boolean).map(formatSesiLabel).join(' dan ') || 'Belum ditentukan' },
   ];
@@ -111,7 +111,7 @@ export default async function JadwalArmadaPage({
                   <h3 className="font-semibold text-gray-900">{item.lokasi}</h3>
                   <dl className="space-y-2 text-sm">
                     <div><dt className="text-gray-600">Armada</dt><dd className="font-medium text-gray-900">{item.plat_nomor} ({item.jenis_armada})</dd></div>
-                    <div><dt className="text-gray-600">Pengemudi</dt><dd className="text-gray-900">{item.pengemudi}</dd></div>
+                    <div><dt className="text-gray-600">Sopir</dt><dd className="text-gray-900">{item.pengemudi}</dd></div>
                     <div><dt className="text-gray-600">Sesi</dt><dd className="text-gray-900">{[item.keterangan, item.sesi_2].filter(Boolean).map(formatSesiLabel).join(' dan ') || 'Belum ditentukan'}</dd></div>
                   </dl>
                 </Card>

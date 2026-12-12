@@ -31,14 +31,14 @@ export function ClientSuccessCard({ kode }: ClientSuccessCardProps) {
           Aduan Berhasil Dikirim
         </h1>
         <p className="text-base text-gray-700 leading-relaxed">
-          Simpan nomor laporan untuk melihat perkembangan penanganan aduan.
+          Simpan nomor aduan untuk melihat perkembangan penanganan aduan.
         </p>
       </div>
 
       {/* Box Nomor Laporan Aduan */}
       <div className="min-w-0 border-y border-gray-200 py-4 space-y-2">
         <p className="text-sm text-gray-600">
-          Nomor Laporan Aduan
+          Nomor Aduan
         </p>
         <p className="text-xl sm:text-2xl font-bold font-mono text-gray-900 [overflow-wrap:anywhere] select-all">
           {kode}
@@ -49,11 +49,11 @@ export function ClientSuccessCard({ kode }: ClientSuccessCardProps) {
             onClick={handleCopy}
             className="inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-dark transition-colors py-2 px-2 sm:px-3 rounded-md hover:bg-emerald-100 min-h-[44px] focus-visible:outline-2 focus-visible:outline-primary"
           >
-            <span aria-live="polite">{copied ? 'Nomor Laporan Tersalin' : 'Salin Nomor Laporan'}</span>
+            <span aria-live="polite">{copied ? 'Nomor Aduan Tersalin' : 'Salin Nomor Aduan'}</span>
           </button>
           {copyError && (
             <p role="alert" className="mt-2 text-sm text-danger">
-              Nomor laporan gagal disalin. Pilih nomor laporan di atas, lalu salin secara manual.
+              Nomor aduan gagal disalin. Pilih nomor aduan di atas, lalu salin secara manual.
             </p>
           )}
         </div>

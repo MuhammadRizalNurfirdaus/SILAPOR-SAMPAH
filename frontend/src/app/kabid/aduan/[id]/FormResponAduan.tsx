@@ -24,7 +24,7 @@ interface FormResponAduanProps {
   verifiedBukti?: VerifiedBuktiPreview | null;
 }
 
-const NETWORK_ERROR_MESSAGE = 'Status pengiriman respon belum dapat dipastikan. Periksa koneksi internet dan riwayat respon sebelum mencoba lagi.';
+const NETWORK_ERROR_MESSAGE = 'Status pengiriman respons belum dapat dipastikan. Periksa koneksi internet dan riwayat respons sebelum mencoba lagi.';
 
 export function FormResponAduan({
   aduanId,
@@ -68,9 +68,9 @@ export function FormResponAduan({
 
       if (!res.success) {
         setError(/failed to fetch|fetch failed|networkerror|load failed/i.test(res.error || '')
-          ? NETWORK_ERROR_MESSAGE : res.error || 'Gagal mengirim respon aduan.');
+          ? NETWORK_ERROR_MESSAGE : res.error || 'Gagal mengirim respons aduan.');
       } else {
-        setSuccess('Respon berhasil dicatat dan status aduan diperbarui.');
+        setSuccess('Respons berhasil dicatat dan status aduan diperbarui.');
         setCatatan('');
         router.refresh();
       }
@@ -90,7 +90,7 @@ export function FormResponAduan({
       )}
 
       {success && (
-        <Alert type="success" title="Respon Berhasil Disimpan">
+        <Alert type="success" title="Respons Berhasil Disimpan">
           <p className="text-sm text-emerald-800 pt-1">{success}</p>
         </Alert>
       )}
@@ -121,7 +121,7 @@ export function FormResponAduan({
             </span>
             {verifiedBukti && (
               <span className="text-xs font-medium text-emerald-700">
-                Disertakan dalam respon
+                Disertakan dalam respons
               </span>
             )}
           </div>
@@ -190,7 +190,7 @@ export function FormResponAduan({
             Tampilkan kepada warga
           </strong>
           <span className="text-gray-500 text-xs">
-            Warga dapat membaca catatan dan melihat foto respon melalui cek status aduan.
+            Warga dapat membaca catatan dan melihat foto respons melalui cek status aduan.
           </span>
         </label>
       </div>
@@ -202,7 +202,7 @@ export function FormResponAduan({
           isLoading={isLoading}
           className="w-full min-h-[48px] text-base font-semibold"
         >
-          Kirim respon
+          Kirim Respons
         </Button>
       </div>
     </form>

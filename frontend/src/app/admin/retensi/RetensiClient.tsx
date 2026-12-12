@@ -59,7 +59,7 @@ export default function RetensiClient({
 
       {/* Retensi ditahan sampai ada kebijakan resmi */}
       <Alert type="warning" title="Pembersihan retensi dinonaktifkan sementara">
-        Kebijakan penyimpanan aduan masih menunggu keputusan DLH. Data aduan, foto, respon,
+        Kebijakan penyimpanan aduan masih menunggu keputusan DLH. Data aduan, foto, respons,
         dan riwayat audit dipertahankan sampai kebijakan ditetapkan.
       </Alert>
 

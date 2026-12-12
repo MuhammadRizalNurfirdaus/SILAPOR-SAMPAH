@@ -10,7 +10,7 @@ const sizes = [[320, 640], [360, 800], [390, 844], [412, 915], [768, 1024], [844
 const routes = {
   publik: [['/', /^Layanan Sampah Kuningan$/], ['/peta', /^Peta Armada$/], ['/jadwal', /^Jadwal Armada$/],
     ['/aduan/baru', /^Buat Aduan$/], ['/cek-status', /^Cek Status Aduan$/], ['/login', /Masuk Staf/]],
-  sopir: [['/sopir', /^Dashboard Sopir$/], ['/sopir?tab=jadwal', /^Jadwal Saya$/], ['/sopir?tab=mulai', /^Mulai Perjalanan$/]],
+  sopir: [['/sopir', /^Beranda Sopir$/], ['/sopir?tab=jadwal', /^Jadwal Saya$/], ['/sopir?tab=mulai', /^Mulai Perjalanan$/]],
   kabid: [['/kabid', /Pemantauan Operasional/], ['/kabid/jadwal', /^Jadwal Armada$/], ['/kabid/galeri', /Bukti Pengangkutan/],
     ['/kabid/aduan', /Daftar Aduan/], ['/kabid/laporan', /Laporan Operasional/]],
   admin: [['/admin', /^Kelola Data$/], ['/admin/armada', /^Kelola Data$/], ['/admin/pengguna', /^Kelola Data$/],

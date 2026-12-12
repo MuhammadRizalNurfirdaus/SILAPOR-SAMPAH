@@ -102,7 +102,7 @@ async function testLogin(username, password) {
   });
 
   if (error || !data.user) {
-    return { ok: false, error: 'Username atau password salah' };
+    return { ok: false, error: 'Nama pengguna atau kata sandi salah' };
   }
 
   // Ambil profil
@@ -115,7 +115,7 @@ async function testLogin(username, password) {
   await anonClient.auth.signOut();
 
   if (!p || !p.is_active) {
-    return { ok: false, error: 'Username atau password salah' };
+    return { ok: false, error: 'Nama pengguna atau kata sandi salah' };
   }
 
   return { ok: true, role: p.role };
@@ -141,7 +141,7 @@ async function run() {
 
   console.log('\n--- UJI KREDENSIAL TIDAK VALID (Layar 01b) ---');
   const wrongPass = await testLogin('admin', 'wrong_pass');
-  if (!wrongPass.ok && wrongPass.error === 'Username atau password salah') {
+  if (!wrongPass.ok && wrongPass.error === 'Nama pengguna atau kata sandi salah') {
     console.log(`[PASS] Password salah menghasilkan pesan generik: "${wrongPass.error}"`);
   } else {
     console.error(`[FAIL] Respon password salah tidak sesuai:`, wrongPass);
@@ -149,7 +149,7 @@ async function run() {
   }
 
   const wrongUser = await testLogin('usernametidakada', TEST_PASSWORD);
-  if (!wrongUser.ok && wrongUser.error === 'Username atau password salah') {
+  if (!wrongUser.ok && wrongUser.error === 'Nama pengguna atau kata sandi salah') {
     console.log(`[PASS] Username tidak ada menghasilkan pesan generik: "${wrongUser.error}"`);
   } else {
     console.error(`[FAIL] Respon username tidak ada tidak sesuai:`, wrongUser);

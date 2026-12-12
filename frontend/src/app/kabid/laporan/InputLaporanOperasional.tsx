@@ -357,7 +357,7 @@ export function InputLaporanOperasional({
       return;
     }
     if (!personil.trim()) {
-      setErrorMsg('Silakan pilih nama sopir pada Personil Bertugas.');
+      setErrorMsg('Silakan pilih Sopir Bertugas.');
       return;
     }
     if (!biayaBbm || Number(biayaBbm) <= 0) {
@@ -552,7 +552,7 @@ export function InputLaporanOperasional({
 
             <div className="sm:col-span-2 lg:col-span-1">
               <label htmlFor="operasional-personil" className="block text-sm font-semibold text-gray-700 mb-1.5">
-                Personil Bertugas (Sopir) <span className="text-danger">*</span>
+                Sopir Bertugas <span className="text-danger">*</span>
               </label>
               <SearchableDropdown
                 id="operasional-personil"
@@ -777,7 +777,7 @@ export function InputLaporanOperasional({
                       <span className="font-semibold">Lokasi:</span> {item.lokasi}
                     </p>
                     <p className="text-gray-700 break-words">
-                      <span className="font-semibold">Personil:</span> {item.personil}
+                      <span className="font-semibold">Personel:</span> {item.personil}
                     </p>
                     <p className="text-gray-500 break-words">
                       {formatWIBShort(item.tanggal_operasional)} • Diinput oleh {item.pembuat_nama}
@@ -847,7 +847,7 @@ export function InputLaporanOperasional({
                 <dd className="font-medium text-gray-900 break-words">{deletingLog?.lokasi}</dd>
               </div>
               <div>
-                <dt className="text-xs text-gray-500">Personil</dt>
+                <dt className="text-xs text-gray-500">Personel</dt>
                 <dd className="font-medium text-gray-900 break-words">{deletingLog?.personil}</dd>
               </div>
             </dl>

@@ -207,7 +207,7 @@ test('ekspor sopir terpilih menerapkan filter personil serta batas waktu WIB', a
 
 for (const [kind, names] of [
   ['operasional', ['Operasional & BBM']], ['aduan', ['Aduan']], ['perjalanan', ['Perjalanan & Bukti']],
-  ['jadwal', ['Jadwal Armada 2026']], ['supir', ['Ringkasan Per Supir', 'Sopir Fixture']],
+  ['jadwal', ['Jadwal Armada 2026']], ['supir', ['Ringkasan Per Sopir', 'Sopir Fixture']],
   ['semua', ['Operasional & BBM', 'Aduan', 'Perjalanan & Bukti', 'Jadwal Armada 2026']],
 ] as const) test(`ekspor ${kind} sukses dan buffer XLSX dapat dibaca kembali`, async () => {
   const response = await setup().GET(`jenis=${kind}&from=2026-12-12&to=2026-12-12`);
@@ -344,9 +344,9 @@ test('ekspor per supir mempertahankan nama kru pada baris operasional dan bukti'
   assert.equal(response.status, 200);
   const wb = await readWorkbook(response);
   const ws = wb.getWorksheet('Sopir Fixture')!;
-  assert.equal(ws.getRow(5).getCell(2).value, 'Sopir Fixture (Personil: Kru Fixture)');
-  assert.equal(ws.getRow(6).getCell(2).value, 'Sopir Fixture (Personil: Kru Fixture)');
-  assert.equal(wb.getWorksheet('Ringkasan Per Supir')!.getRow(2).getCell(4).value, 150000);
+  assert.equal(ws.getRow(5).getCell(2).value, 'Sopir Fixture (Personel: Kru Fixture)');
+  assert.equal(ws.getRow(6).getCell(2).value, 'Sopir Fixture (Personel: Kru Fixture)');
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(4).value, 150000);
 });
 
 function repeatRows(row: Row, count: number): Row[] {
@@ -362,7 +362,7 @@ for (const jenis of ['operasional', 'supir']) test(`ekspor ${jenis} membaca 1.50
   const ws = wb.getWorksheet(jenis === 'supir' ? 'Sopir Fixture' : 'Operasional & BBM')!;
   assert.equal(ws.rowCount, jenis === 'supir' ? 1505 : 1502);
   assert.equal(ws.lastRow!.getCell(6).value, 200000);
-  if (jenis === 'supir') assert.equal(wb.getWorksheet('Ringkasan Per Supir')!.getRow(2).getCell(3).value, 1500);
+  if (jenis === 'supir') assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(3).value, 1500);
   const pages = s.hits.filter((hit) => hit.table === 'laporan_operasional');
   assert.deepEqual(pages.map(({ url }) => url.searchParams.get('offset')), ['0', '1000']);
   for (const { url } of pages) {
@@ -398,7 +398,7 @@ test('ekspor per supir membaca seluruh halaman bukti dengan filter sopir dan val
   assert.equal(response.status, 200);
   const wb = await readWorkbook(response);
   assert.equal(wb.getWorksheet('Sopir Fixture')!.rowCount, 1505);
-  assert.equal(wb.getWorksheet('Ringkasan Per Supir')!.getRow(2).getCell(3).value, 1500);
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(3).value, 1500);
   const pages = s.hits.filter((hit) => hit.table === 'bukti_pengangkutan');
   assert.deepEqual(pages.map(({ url }) => url.searchParams.get('offset')), ['0', '1000']);
   for (const { url } of pages) {
@@ -414,7 +414,7 @@ test('ekspor per supir menemukan kru yang baru tersedia pada halaman kedua jadwa
   const s = setup({ rows: { jadwal_pengangkutan: rows } });
   const response = await s.GET('jenis=supir&from=2026-12-12&to=2026-12-12');
   assert.equal(response.status, 200);
-  assert.equal((await readWorkbook(response)).getWorksheet('Sopir Fixture')!.getRow(5).getCell(2).value, 'Sopir Fixture (Personil: Kru Halaman Kedua)');
+  assert.equal((await readWorkbook(response)).getWorksheet('Sopir Fixture')!.getRow(5).getCell(2).value, 'Sopir Fixture (Personel: Kru Halaman Kedua)');
   const pages = s.hits.filter((hit) => hit.table === 'jadwal_pengangkutan');
   assert.deepEqual(pages.map(({ url }) => url.searchParams.get('offset')), ['0', '1000']);
   assert.ok(pages.every(({ url }) => url.searchParams.get('order') === 'id.asc'));
@@ -427,7 +427,7 @@ test('ekspor per supir menyertakan sopir aktif pada halaman kedua profil', async
   const response = await s.GET('jenis=supir&from=2026-12-12&to=2026-12-12');
   assert.equal(response.status, 200);
   const wb = await readWorkbook(response);
-  assert.equal(wb.getWorksheet('Ringkasan Per Supir')!.rowCount, 1501);
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.rowCount, 1501);
   assert.equal(wb.getWorksheet('Z Sopir Fixture')!.getRow(5).getCell(6).value, 150000);
   const pages = s.hits.filter((hit) => hit.table === 'profiles' && hit.url.searchParams.has('role'));
   assert.deepEqual(pages.map(({ url }) => url.searchParams.get('offset')), ['0', '1000']);

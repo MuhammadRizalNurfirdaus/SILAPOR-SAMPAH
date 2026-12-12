@@ -615,7 +615,7 @@ export function KelolaDataClient({
     },
     {
       key: 'username',
-      header: 'Username',
+      header: 'Nama Pengguna',
       render: (user) => (
         <span className="text-sm text-gray-800 break-all">
           {user.username}
@@ -624,7 +624,7 @@ export function KelolaDataClient({
     },
     {
       key: 'password_plain',
-      header: 'Password',
+      header: 'Kata Sandi',
       isSecondary: true,
       render: (user) => (
         <span className="text-sm text-gray-700 break-all">
@@ -1169,7 +1169,7 @@ export function KelolaDataClient({
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
                 aria-label="Cari pengguna"
-                placeholder="Cari nama lengkap atau username..."
+                placeholder="Cari nama lengkap atau nama pengguna..."
                 className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
               />
               <div className="w-full sm:w-56 shrink-0">
@@ -1221,7 +1221,7 @@ export function KelolaDataClient({
                   </div>
 
                   <p className="text-sm text-gray-600 [overflow-wrap:anywhere]">
-                    Password: <span className="text-gray-800">
+                    Kata Sandi: <span className="text-gray-800">
                       {user.password_plain || '-'}
                     </span>
                   </p>
@@ -1509,12 +1509,12 @@ export function KelolaDataClient({
 
           <div>
             <label htmlFor="add-pengguna-username" className="block text-sm font-semibold text-gray-800 mb-1.5">
-              Username
+              Nama Pengguna
             </label>
             <Input
               id="add-pengguna-username"
               type="text"
-              placeholder="Username login"
+              placeholder="Nama pengguna untuk masuk"
               value={addUsername}
               onChange={(e) => setAddUsername(e.target.value.toLowerCase())}
               disabled={addUserLoading}
@@ -1525,7 +1525,7 @@ export function KelolaDataClient({
 
           <div>
             <label htmlFor="add-pengguna-password" className="block text-sm font-semibold text-gray-800 mb-1.5">
-              Password
+              Kata Sandi
             </label>
             <Input
               id="add-pengguna-password"
@@ -1610,7 +1610,7 @@ export function KelolaDataClient({
 
           <Input
             id="edit-pengguna-username"
-            label="Username"
+            label="Nama Pengguna"
             value={editUsername}
             onChange={(e) => setEditUsername(e.target.value)}
             disabled={editUserLoading}
@@ -1618,13 +1618,13 @@ export function KelolaDataClient({
             autoCapitalize="none"
             spellCheck={false}
             className="text-base sm:text-base"
-            helperText="3–30 karakter: huruf, angka, titik, underscore, atau minus. Gunakan username baru untuk login setelah disimpan."
+            helperText="3–30 karakter: huruf, angka, titik, garis bawah, atau minus. Gunakan nama pengguna baru untuk masuk setelah disimpan."
             required
           />
 
           <div>
             <label htmlFor="edit-pengguna-password" className="block text-sm font-semibold text-gray-800 mb-1.5">
-              Password
+              Kata Sandi
             </label>
             <Input
               id="edit-pengguna-password"
@@ -1845,7 +1845,7 @@ export function KelolaDataClient({
                   <span className="font-semibold text-sm text-gray-900 block">{j.pengemudi}</span>
                 {j.pengangkut && (
                     <span className="hidden max-w-[200px] text-xs text-gray-600 lg:block [overflow-wrap:anywhere]">
-                    Personil: {j.pengangkut}
+                    Personel: {j.pengangkut}
                   </span>
                 )}
               </div>
@@ -2126,7 +2126,7 @@ export function KelolaDataClient({
                     const arm = initialArmada.find((a) => a.id === s.armada_id);
                     return {
                       value: s.id,
-                      label: `${s.nama}${arm ? ` (${arm.plat_nomor} — ${arm.jenis})` : ' (Belum ada armada)'}${s.profile_id ? '' : ' — Belum terhubung ke akun login'}`,
+                      label: `${s.nama}${arm ? ` (${arm.plat_nomor} — ${arm.jenis})` : ' (Belum ada armada)'}${s.profile_id ? '' : ' — Belum terhubung ke akun'}`,
                     };
                   }),
               ]}
@@ -2155,7 +2155,7 @@ export function KelolaDataClient({
                 </div>
                 {jadwalPengangkut && (
                   <div>
-                    <span className="text-gray-600">Personil: </span>
+                    <span className="text-gray-600">Personel: </span>
                     <span className="text-gray-800">{jadwalPengangkut}</span>
                   </div>
                 )}
@@ -2513,7 +2513,7 @@ export function KelolaDataClient({
               <div>
                 <span className="font-semibold text-sm text-gray-900">{s.nama}</span>
                 <p className="text-xs text-gray-600">
-                  {initialUsers.find((u) => u.id === s.profile_id)?.username || 'Belum terhubung ke akun login'}
+                  {initialUsers.find((u) => u.id === s.profile_id)?.username || 'Belum terhubung ke akun'}
                 </p>
               </div>
             ),
@@ -2540,14 +2540,14 @@ export function KelolaDataClient({
           },
           {
             key: 'personil',
-            header: 'Personil',
+            header: 'Personel',
             isSecondary: true,
             render: (s) => {
               const arm = s.armada_id ? armadaById.get(s.armada_id) : undefined;
               const isDumpTruck = arm ? !arm.jenis.toLowerCase().includes('arm') : false;
               if (!isDumpTruck) return <span className="text-sm text-gray-600">-</span>;
               if (!s.personil || s.personil.length === 0) {
-                return <span className="text-sm text-gray-600">Belum ada personil</span>;
+                return <span className="text-sm text-gray-600">Belum ada personel</span>;
               }
               return (
                 <span className="block max-w-[260px] text-sm text-gray-700 [overflow-wrap:anywhere]">
@@ -2607,7 +2607,7 @@ export function KelolaDataClient({
                   value={sopirSearch}
                   onChange={(e) => setSopirSearch(e.target.value)}
                   aria-label="Cari sopir"
-                  placeholder="Cari nama sopir, nomor HP, plat armada, atau personil..."
+                  placeholder="Cari nama sopir, nomor HP, plat armada, atau personel..."
                   className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 text-base bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                 />
                 <div className="w-full sm:w-56 shrink-0">
@@ -2653,7 +2653,7 @@ export function KelolaDataClient({
                       </div>
                       {isDumpTruck && s.personil.length > 0 && (
                         <div className="text-sm text-gray-700">
-                          <span className="text-gray-500">Personil: </span>
+                          <span className="text-gray-500">Personel: </span>
                           <span>{s.personil.join(', ')}</span>
                         </div>
                       )}
@@ -2906,7 +2906,7 @@ export function KelolaDataClient({
             e.preventDefault();
             setSopirError(null);
             if (!sopirProfileId) {
-              setSopirError('Akun Login Sopir wajib dipilih.');
+              setSopirError('Akun Sopir wajib dipilih.');
               return;
             }
             if (!sopirNama.trim() || sopirNama.trim().length < 2) {
@@ -2967,11 +2967,11 @@ export function KelolaDataClient({
 
           <div className="space-y-1.5 [&_input]:min-h-[44px] [&_input]:text-base [&_button]:min-h-[44px]">
           <label htmlFor="sopir-akun-login" className="block text-sm font-semibold text-gray-800">
-            Akun Login Sopir <span className="text-danger">*</span>
+            Akun Sopir <span className="text-danger">*</span>
           </label>
           <SearchableSelect
             id="sopir-akun-login"
-            ariaLabel="Akun Login Sopir"
+            ariaLabel="Akun Sopir"
             value={sopirProfileId}
             onChange={(profileId) => {
               setSopirProfileId(profileId);
@@ -2980,7 +2980,7 @@ export function KelolaDataClient({
             }}
             disabled={sopirLoading}
             options={[
-              { value: '', label: '-- Pilih Akun Login Sopir --' },
+              { value: '', label: '-- Pilih Akun Sopir --' },
               ...initialUsers
                 .filter(
                   (u) =>
@@ -2992,12 +2992,12 @@ export function KelolaDataClient({
                   label: `${u.nama_lengkap} (@${u.username})${u.is_active ? '' : ' — Nonaktif'}`,
                 })),
             ]}
-            placeholder="-- Pilih Akun Login Sopir --"
-            searchPlaceholder="Cari nama atau username sopir..."
+            placeholder="-- Pilih Akun Sopir --"
+            searchPlaceholder="Cari nama atau nama pengguna sopir..."
             emptyText="Akun sopir tidak ditemukan."
           />
           <p className="text-xs text-gray-500">
-            Pilih akun agar sopir dapat melihat jadwalnya setelah login. Buat akun melalui tab Pengguna jika belum ada.
+            Pilih akun agar sopir dapat melihat jadwalnya setelah masuk. Buat akun melalui tab Pengguna jika belum ada.
           </p>
           </div>
 
@@ -3079,7 +3079,7 @@ export function KelolaDataClient({
             return (
               <div className="space-y-2">
                 <label htmlFor="sopir-personil" className="block text-sm font-semibold text-gray-800">
-                  Personil / Kru (Khusus Dump Truck)
+                  Personel / Kru (Khusus Dump Truck)
                 </label>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Input
@@ -3092,7 +3092,7 @@ export function KelolaDataClient({
                         addPersonil();
                       }
                     }}
-                    placeholder="Masukkan nama personil..."
+                    placeholder="Masukkan nama personel..."
                     className="text-base sm:text-base"
                   />
                   <Button
@@ -3101,7 +3101,7 @@ export function KelolaDataClient({
                     onClick={addPersonil}
                     className="shrink-0"
                   >
-                    Tambah personil
+                    Tambah personel
                   </Button>
                 </div>
                 {sopirPersonilList.length > 0 && (
@@ -3118,7 +3118,7 @@ export function KelolaDataClient({
                             setSopirPersonilList((prev) => prev.filter((_, i) => i !== idx))
                           }
                           className="min-h-[44px] min-w-[44px] shrink-0 rounded-lg text-gray-500 hover:text-danger focus-visible:outline-2 focus-visible:outline-danger cursor-pointer font-bold"
-                          aria-label={`Hapus personil ${p}`}
+                          aria-label={`Hapus personel ${p}`}
                         >
                           ×
                         </button>

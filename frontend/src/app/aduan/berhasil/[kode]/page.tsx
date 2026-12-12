@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Konfirmasi Aduan | SILAPOR SAMPAH DLH Kuningan',
-  description: 'Periksa nomor laporan aduan TPS yang tercatat di sistem.',
+  description: 'Periksa nomor aduan TPS yang tercatat di sistem.',
 };
 
 type Props = {
@@ -39,7 +39,7 @@ export default async function AduanBerhasilPage({ params }: Props) {
           <div className="w-full max-w-lg space-y-5">
             <h1 className="text-2xl font-bold text-primary-dark tracking-tight">Konfirmasi Aduan</h1>
             <Alert type="error" title="Konfirmasi Belum Dapat Dimuat">
-              <p>Nomor laporan belum dapat diperiksa. Silakan coba lagi tanpa mengirim ulang aduan.</p>
+              <p>Nomor aduan belum dapat diperiksa. Silakan coba lagi tanpa mengirim ulang aduan.</p>
               <Link href={`/aduan/berhasil/${encodeURIComponent(kode)}`} className="inline-flex min-h-[44px] items-center rounded underline focus-visible:outline-2 focus-visible:outline-primary">
                 Coba Lagi
               </Link>

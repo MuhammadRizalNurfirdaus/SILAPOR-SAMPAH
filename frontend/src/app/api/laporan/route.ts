@@ -221,7 +221,7 @@ export async function GET(request: NextRequest) {
     }
 
     const makeUniqueSheetName = (workbook: ExcelJS.Workbook, rawName: string): string => {
-      const cleaned = rawName.replace(/[\\/?*[\]:]/g, ' ').trim() || 'Supir';
+      const cleaned = rawName.replace(/[\\/?*[\]:]/g, ' ').trim() || 'Sopir';
       let base = cleaned.slice(0, 31);
       if (!workbook.getWorksheet(base)) return base;
       let idx = 2;
@@ -231,7 +231,7 @@ export async function GET(request: NextRequest) {
         if (!workbook.getWorksheet(base)) return base;
         idx++;
       }
-      return `Supir-${Date.now()}`.slice(0, 31);
+      return `Sopir-${Date.now()}`.slice(0, 31);
     };
 
     const wb = new ExcelJS.Workbook();
@@ -325,7 +325,7 @@ export async function GET(request: NextRequest) {
           jadwalErr: jadwalRes.error,
         });
         return NextResponse.json(
-          { error: 'Gagal mengambil data laporan per supir dari database.' },
+          { error: 'Gagal mengambil data laporan per sopir dari database.' },
           { status: 500 }
         );
       }
@@ -369,10 +369,10 @@ export async function GET(request: NextRequest) {
       const buktiList = (buktiRes.data || []) as unknown as BuktiDriverRow[];
       const opsList = (opsRes.data || []) as unknown as OpsDriverRow[];
 
-      const wsSummary = wb.addWorksheet('Ringkasan Per Supir');
+      const wsSummary = wb.addWorksheet('Ringkasan Per Sopir');
       wsSummary.columns = [
         { header: 'No', key: 'no', width: 6 },
-        { header: 'Nama Supir', key: 'nama', width: 28 },
+        { header: 'Nama Sopir', key: 'nama', width: 28 },
         { header: 'Jumlah Pengangkutan', key: 'jumlah', width: 22 },
         { header: 'Total Biaya BBM (Rp)', key: 'bbm', width: 22 },
       ];
@@ -453,7 +453,7 @@ export async function GET(request: NextRequest) {
 
           const headerRow = wsDriver.addRow([
             'No',
-            'Nama Pengemudi dan Personil',
+            'Nama Sopir dan Personel',
             'Armada',
             'Lokasi',
             'Foto',
@@ -481,7 +481,7 @@ export async function GET(request: NextRequest) {
 
           const kru = kruByPengemudi.get(driverNameNorm);
           const pengemudiDanPersonil = kru
-            ? `${driver.nama_lengkap} (Personil: ${kru})`
+            ? `${driver.nama_lengkap} (Personel: ${kru})`
             : driver.nama_lengkap;
 
           for (const [idx, it] of items.entries()) {
@@ -578,7 +578,7 @@ export async function GET(request: NextRequest) {
       const wsOps = wb.addWorksheet('Operasional & BBM');
       wsOps.columns = [
         { header: 'No', key: 'no', width: 6 },
-        { header: 'Nama Pengemudi dan Personil', key: 'personil', width: 32 },
+        { header: 'Nama Sopir dan Personel', key: 'personil', width: 32 },
         { header: 'Armada Pengangkut', key: 'armada', width: 26 },
         { header: 'Lokasi', key: 'lokasi', width: 42 },
         { header: 'Foto', key: 'foto', width: 24 },
@@ -679,7 +679,7 @@ export async function GET(request: NextRequest) {
 
       const wsAduan = wb.addWorksheet('Aduan');
       wsAduan.columns = [
-        { header: 'Nomor Laporan Aduan', key: 'kode_tiket', width: 22 },
+        { header: 'Nomor Aduan', key: 'kode_tiket', width: 22 },
         { header: 'Tanggal (WIB)', key: 'created_at', width: 26 },
         { header: 'Pelapor', key: 'nama_pelapor', width: 24 },
         { header: 'Telepon', key: 'no_telepon', width: 18 },
@@ -759,7 +759,7 @@ export async function GET(request: NextRequest) {
       wsPerjalanan.columns = [
         { header: 'Plat Nomor', key: 'plat_nomor', width: 18 },
         { header: 'Jenis Armada', key: 'jenis', width: 18 },
-        { header: 'Sopir / Pengemudi', key: 'sopir', width: 24 },
+        { header: 'Sopir', key: 'sopir', width: 24 },
         { header: 'Waktu Mulai (WIB)', key: 'mulai_at', width: 26 },
         { header: 'Waktu Selesai (WIB)', key: 'selesai_at', width: 26 },
         { header: 'Status Perjalanan', key: 'status', width: 16 },
@@ -806,7 +806,7 @@ export async function GET(request: NextRequest) {
       const wsJadwal = wb.addWorksheet('Jadwal Armada 2026');
       wsJadwal.columns = [
         { header: 'No', key: 'no', width: 6 },
-        { header: 'Pengemudi', key: 'pengemudi', width: 22 },
+        { header: 'Sopir', key: 'pengemudi', width: 22 },
         { header: 'Pengangkut / Kru', key: 'pengangkut', width: 34 },
         { header: 'Armada', key: 'plat_nomor', width: 14 },
         { header: 'Jenis Armada', key: 'jenis_armada', width: 14 },

@@ -52,7 +52,7 @@ export default function Home() {
             </li>
             <li className="pl-1">
               <h3 className="font-semibold text-gray-900">Cek penanganan</h3>
-              <p className="mt-1 text-sm text-gray-700 leading-relaxed">Simpan nomor laporan dan lihat perkembangannya di Cek Status Aduan.</p>
+              <p className="mt-1 text-sm text-gray-700 leading-relaxed">Simpan nomor aduan dan lihat perkembangannya di Cek Status Aduan.</p>
             </li>
           </ol>
         </section>
@@ -71,7 +71,7 @@ export default function Home() {
               </details>
               <details className="py-1">
                 <summary className="min-h-[44px] cursor-pointer rounded py-3 font-semibold text-gray-900 focus-visible:outline-2 focus-visible:outline-primary">Bagaimana melihat tindak lanjut?</summary>
-                <p className="pb-3 text-sm text-gray-700 leading-relaxed">Buka Cek Status Aduan, lalu cari nomor laporan atau nama TPS untuk melihat status dan tanggapan publik petugas.</p>
+                <p className="pb-3 text-sm text-gray-700 leading-relaxed">Buka Cek Status Aduan, lalu cari nomor aduan atau nama TPS untuk melihat status dan tanggapan publik petugas.</p>
               </details>
             </div>
           </section>

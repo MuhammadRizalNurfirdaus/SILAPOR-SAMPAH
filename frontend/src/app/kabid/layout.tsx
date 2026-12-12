@@ -4,8 +4,8 @@ import HeaderDLH from '@/components/layout/HeaderDLH';
 import { KabidNav } from '@/components/layout/KabidNav';
 
 export const metadata: Metadata = {
-  title: 'Dashboard Pemantauan | SILAPOR SAMPAH DLH Kuningan',
-  description: 'Portal pemantauan operasional pengangkutan sampah dan respon aduan masyarakat untuk Kepala Bidang.',
+  title: 'Pemantauan Operasional | SILAPOR SAMPAH DLH Kuningan',
+  description: 'Portal pemantauan operasional pengangkutan sampah dan respons aduan masyarakat untuk Kepala Bidang.',
 };
 
 export default async function KabidLayout({

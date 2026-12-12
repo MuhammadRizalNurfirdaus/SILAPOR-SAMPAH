@@ -177,7 +177,7 @@ export function KelolaPenggunaClient({
   const columns: Column<ProfileItem>[] = [
     {
       key: 'username',
-      header: 'Username',
+      header: 'Nama Pengguna',
       render: (u) => (
         <span className="font-mono font-bold text-gray-900 tracking-tight">
           @{u.username}
@@ -366,7 +366,7 @@ export function KelolaPenggunaClient({
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Username <span className="text-danger">*</span>
+              Nama Pengguna <span className="text-danger">*</span>
             </label>
             <Input
               type="text"
@@ -378,7 +378,7 @@ export function KelolaPenggunaClient({
               required
             />
             <span className="text-[11px] text-gray-400 block mt-1">
-              3-30 karakter huruf kecil, angka, titik, underscore, atau minus.
+              3-30 karakter huruf kecil, angka, titik, garis bawah, atau minus.
             </span>
           </div>
 
@@ -408,7 +408,7 @@ export function KelolaPenggunaClient({
                 disabled={addLoading}
                 className="text-sm"
               >
-                <option value="sopir">Sopir (Pengemudi Armada)</option>
+                <option value="sopir">Sopir Armada</option>
                 <option value="kabid">Kabid (Kepala Bidang)</option>
                 <option value="admin">Admin (Administrator)</option>
               </Select>
@@ -416,7 +416,7 @@ export function KelolaPenggunaClient({
 
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Password Awal <span className="text-danger">*</span>
+                Kata Sandi Awal <span className="text-danger">*</span>
               </label>
               <Input
                 type="password"
@@ -458,7 +458,7 @@ export function KelolaPenggunaClient({
         isOpen={Boolean(editingUser)}
         onClose={() => setEditingUser(null)}
         title="Ubah Data Pengguna (Layar 22)"
-        description={`Perbarui profil atau reset password untuk @${editingUser?.username || ''}.`}
+        description={`Perbarui profil atau atur ulang kata sandi untuk @${editingUser?.username || ''}.`}
       >
         <form onSubmit={handleUbah} className="p-5 sm:p-6 space-y-4">
           {editError && (
@@ -469,7 +469,7 @@ export function KelolaPenggunaClient({
 
           <Input
             id="edit-pengguna-username"
-            label="Username"
+            label="Nama Pengguna"
             value={editUsername}
             onChange={(e) => setEditUsername(e.target.value)}
             disabled={editLoading}
@@ -477,7 +477,7 @@ export function KelolaPenggunaClient({
             autoCapitalize="none"
             spellCheck={false}
             className="text-sm font-mono"
-            helperText="3–30 karakter: huruf, angka, titik, underscore, atau minus. Gunakan username baru untuk login setelah disimpan."
+            helperText="3–30 karakter: huruf, angka, titik, garis bawah, atau minus. Gunakan nama pengguna baru untuk masuk setelah disimpan."
             required
           />
 
@@ -519,7 +519,7 @@ export function KelolaPenggunaClient({
 
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Ganti Password Baru
+                Ganti Kata Sandi Baru
               </label>
               <Input
                 type="password"
@@ -531,7 +531,7 @@ export function KelolaPenggunaClient({
                 autoComplete="new-password"
               />
               <span className="text-[11px] text-gray-400 block mt-1">
-                Isi minimal 8 karakter untuk mengganti password.
+                Isi minimal 8 karakter untuk mengganti kata sandi.
               </span>
             </div>
           </div>
@@ -544,7 +544,7 @@ export function KelolaPenggunaClient({
             disabled={editLoading || editingUser?.id === currentAdminId}
             helperText={editingUser?.id === currentAdminId
               ? 'Anda tidak dapat menonaktifkan akun Anda sendiri.'
-              : 'Jika dinonaktifkan, akun tidak dapat login dan sesi aktif akan segera diputus.'}
+              : 'Jika dinonaktifkan, akun tidak dapat masuk dan sesi aktif akan segera diputus.'}
           >
             <option value="aktif">Aktif</option>
             <option value="nonaktif">Nonaktif</option>
@@ -594,7 +594,7 @@ export function KelolaPenggunaClient({
             <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1">
               <strong className="block font-semibold">Ketentuan Integritas Data:</strong>
               <p>
-                Jika akun pengguna ini telah memiliki riwayat operasional (seperti perjalanan armada, unggahan bukti foto, atau respon aduan), akun akan <strong>dinonaktifkan (arsip)</strong> dan sesi langsung dicabut demi menjaga jejak audit sistem.
+                Jika akun pengguna ini telah memiliki riwayat operasional (seperti perjalanan armada, unggahan bukti foto, atau respons aduan), akun akan <strong>dinonaktifkan (arsip)</strong> dan sesi langsung dicabut demi menjaga jejak audit sistem.
               </p>
             </div>
           )}

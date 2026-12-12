@@ -98,7 +98,7 @@ export default async function SopirDashboardPage({
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-bold text-primary-dark tracking-tight">
-        {activeTab === 'jadwal' ? 'Jadwal Saya' : activeTab === 'mulai' ? 'Mulai Perjalanan' : 'Dashboard Sopir'}
+        {activeTab === 'jadwal' ? 'Jadwal Saya' : activeTab === 'mulai' ? 'Mulai Perjalanan' : 'Beranda Sopir'}
       </h1>
 
       {activeTab !== 'jadwal' && activeTrip && (

@@ -206,7 +206,7 @@ export default async function KabidLaporanPage() {
               <thead className="sr-only md:not-sr-only bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-600 md:sticky md:top-0 z-10">
                 <tr>
                   <th className="px-3 py-2.5 text-center">No</th>
-                  <th className="px-3 py-2.5">Pengemudi</th>
+                  <th className="px-3 py-2.5">Sopir</th>
                   <th className="px-3 py-2.5">Pengangkut / Kru</th>
                   <th className="px-3 py-2.5">Armada</th>
                   <th className="px-3 py-2.5">Jenis</th>
@@ -226,7 +226,7 @@ export default async function KabidLaporanPage() {
                 {jadwalList.map((j) => (
                   <tr key={j.id} className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-gray-200 p-3 md:table-row md:rounded-none md:border-0 md:p-0 hover:bg-gray-50/80">
                     <td data-label="No" className="px-3 py-2 text-center font-semibold text-gray-600">{j.nomor_urut}</td>
-                    <td data-label="Pengemudi" className="min-w-0 px-3 py-2 font-semibold text-gray-900 whitespace-nowrap">{j.pengemudi}</td>
+                    <td data-label="Sopir" className="min-w-0 px-3 py-2 font-semibold text-gray-900 whitespace-nowrap">{j.pengemudi}</td>
                     <td data-label="Pengangkut / Kru" className="min-w-0 px-3 py-2 text-gray-600 md:max-w-[200px]">{j.pengangkut || '-'}</td>
                     <td data-label="Armada" className="min-w-0 px-3 py-2 font-mono font-bold text-gray-900 whitespace-nowrap">{j.plat_nomor}</td>
                     <td data-label="Jenis" className="px-3 py-2 whitespace-nowrap">

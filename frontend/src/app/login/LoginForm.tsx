@@ -23,7 +23,7 @@ export function LoginForm() {
 
       <div>
         <Input
-          label="Username"
+          label="Nama Pengguna"
           id="username"
           name="username"
           type="text"
@@ -33,7 +33,7 @@ export function LoginForm() {
           spellCheck={false}
           requiredIndicator
           required
-          placeholder="Masukkan username staf"
+          placeholder="Masukkan nama pengguna staf"
           disabled={isPending}
         />
       </div>

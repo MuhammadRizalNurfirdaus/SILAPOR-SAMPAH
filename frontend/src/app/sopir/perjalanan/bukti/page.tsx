@@ -80,7 +80,7 @@ export default async function UnggahBuktiPage({
       {/* Breadcrumb ringkas */}
       <nav aria-label="Jejak halaman" className="text-xs text-gray-500 flex flex-wrap items-center gap-x-2">
         <Link href="/sopir" className="inline-flex min-h-[44px] items-center hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
-          Dashboard
+          Beranda
         </Link>
         <span>/</span>
         <Link href="/sopir/perjalanan" className="inline-flex min-h-[44px] items-center hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">

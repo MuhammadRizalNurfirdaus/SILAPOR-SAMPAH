@@ -95,7 +95,7 @@ export default async function KabidDashboardPage() {
     mulai_at: p.mulai_at,
     plat_nomor: p.armada?.plat_nomor || '-',
     jenis: p.armada?.jenis || 'Truk',
-    sopir_nama: p.sopir?.nama_lengkap || 'Pengemudi',
+    sopir_nama: p.sopir?.nama_lengkap || 'Sopir',
     jumlah_bukti: Array.isArray(p.bukti_pengangkutan) ? p.bukti_pengangkutan.length : 0,
   }));
 
@@ -118,7 +118,7 @@ export default async function KabidDashboardPage() {
     },
     {
       key: 'sopir_nama',
-      header: 'Sopir / Pengemudi',
+      header: 'Sopir',
       render: (item) => (
         <span className="font-medium text-gray-800">{item.sopir_nama}</span>
       ),
