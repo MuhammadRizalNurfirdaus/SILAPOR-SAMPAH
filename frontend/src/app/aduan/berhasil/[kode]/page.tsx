@@ -26,7 +26,7 @@ export default function AduanBerhasilPage({ params }: Props) {
       <HeaderDLH />
       <Navbar />
 
-      <main className="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16 flex-1 w-full flex items-center justify-center">
+      <main className="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-16 flex-1 w-full min-w-0 flex items-start sm:items-center justify-center">
         <Suspense
           fallback={
             <div className="text-center text-sm text-gray-500">

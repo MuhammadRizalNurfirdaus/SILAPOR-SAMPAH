@@ -64,10 +64,8 @@ export function FormAkhiriPerjalanan({ perjalananId, jumlahBukti }: FormAkhiriPr
             Sistem mewajibkan minimal 1 foto bukti pengangkutan sampah terunggah sebelum tugas perjalanan dapat diselesaikan.
           </p>
           <div className="pt-3">
-            <Link href="/sopir/perjalanan/bukti">
-              <Button size="sm" variant="primary">
-                + Unggah Foto Bukti Sekarang
-              </Button>
+            <Link href="/sopir/perjalanan/bukti" className="flex min-h-[48px] w-full items-center justify-center rounded-lg bg-primary px-3 py-2.5 text-center text-sm font-semibold text-white shadow-xs transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+              + Unggah Foto Bukti Sekarang
             </Link>
           </div>
         </Alert>
@@ -85,6 +83,7 @@ export function FormAkhiriPerjalanan({ perjalananId, jumlahBukti }: FormAkhiriPr
           maxLength={500}
           disabled={isLoading}
           helperText="Catatan ini akan tersimpan pada riwayat operasional armada"
+          style={{ fontSize: '1rem' }}
         />
       </div>
 
@@ -101,18 +100,15 @@ export function FormAkhiriPerjalanan({ perjalananId, jumlahBukti }: FormAkhiriPr
           {isLoading ? 'Menyelesaikan Perjalanan...' : 'Konfirmasi Selesai & Kembali ke Garasi'}
         </Button>
 
-        <Link href="/sopir/perjalanan" className="block w-full">
-          <Button
-            type="button"
-            variant="outline"
-            fullWidth
-            size="md"
-            className="min-h-[44px]"
-            disabled={isLoading}
-          >
+        {isLoading ? (
+          <Button type="button" variant="outline" fullWidth disabled className="min-h-[48px]">
             Batal
           </Button>
-        </Link>
+        ) : (
+          <Link href="/sopir/perjalanan" className="flex min-h-[48px] w-full items-center justify-center rounded-lg border border-gray-300 bg-surface px-4 py-2.5 text-center text-sm sm:text-base font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            Batal
+          </Link>
+        )}
       </div>
     </form>
   );

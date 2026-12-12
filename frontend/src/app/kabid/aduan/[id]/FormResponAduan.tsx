@@ -94,14 +94,15 @@ export function FormResponAduan({
       )}
 
       <div>
-        <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+        <label htmlFor="status-respon-aduan" className="block text-sm font-semibold text-gray-700 mb-1.5">
           Ubah Status Aduan Menjadi <span className="text-danger">*</span>
         </label>
         <Select
+          id="status-respon-aduan"
           value={statusBaru}
           onChange={(e) => setStatusBaru(e.target.value as 'diproses' | 'selesai' | 'ditolak')}
           disabled={isLoading}
-          className="text-sm font-medium"
+          className="min-w-0 text-base sm:text-sm font-medium"
         >
           <option value="diproses">Diproses (Armada ditugaskan / dijadwalkan)</option>
           <option value="selesai">Selesai (Sampah telah diangkut &amp; bersih)</option>
@@ -112,7 +113,7 @@ export function FormResponAduan({
       {/* Otomatis tampilkan bukti foto terverifikasi saat memilih Selesai */}
       {statusBaru === 'selesai' && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-emerald-900">
               Bukti Foto TPS Terverifikasi
             </span>
@@ -134,7 +135,7 @@ export function FormResponAduan({
                   sizes="176px"
                 />
               </div>
-              <div className="text-xs text-emerald-900 space-y-1">
+              <div className="min-w-0 text-xs text-emerald-900 space-y-1 break-words">
                 <p className="font-medium">
                   {verifiedBukti.lokasi_nama || 'TPS Terkait'}
                 </p>
@@ -155,16 +156,17 @@ export function FormResponAduan({
       )}
 
       <div>
-        <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+        <label htmlFor="catatan-respon-aduan" className="block text-sm font-semibold text-gray-700 mb-1.5">
           Catatan Tindak Lanjut Petugas <span className="text-danger">*</span>
         </label>
         <Textarea
+          id="catatan-respon-aduan"
           rows={3}
           value={catatan}
           onChange={(e) => setCatatan(e.target.value)}
           placeholder="Tuliskan keterangan tindakan, estimasi waktu penjemputan, atau alasan penolakan..."
           disabled={isLoading}
-          className="text-sm"
+          className="text-base sm:text-sm"
           maxLength={1000}
           required
         />
@@ -175,20 +177,20 @@ export function FormResponAduan({
       </div>
 
       {/* Opsi tampil ke publik */}
-      <div className="flex items-start gap-2.5 pt-1">
+      <div className="flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
         <input
           type="checkbox"
           id="tampil_ke_publik"
           checked={tampilKePublik}
           onChange={(e) => setTampilKePublik(e.target.checked)}
           disabled={isLoading}
-          className="mt-0.5 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+          className="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
         />
-        <label htmlFor="tampil_ke_publik" className="text-xs text-gray-700 select-none cursor-pointer">
+        <label htmlFor="tampil_ke_publik" className="min-h-[44px] min-w-0 text-sm text-gray-700 select-none cursor-pointer">
           <strong className="block font-semibold text-gray-900">
             Tampilkan ke Publik (Melihat Aduan)
           </strong>
-          <span className="text-gray-500 text-[11px]">
+          <span className="text-gray-500 text-xs">
             Jika dicentang, warga dapat membaca catatan dan melihat bukti foto respon ini di halaman Melihat Aduan.
           </span>
         </label>

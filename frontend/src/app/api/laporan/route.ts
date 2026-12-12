@@ -749,7 +749,7 @@ export async function GET(request: NextRequest) {
       rapihkanWorksheet(wsPerjalanan, [1, 6, 7]);
     }
 
-    // 4b. Ambil data Jadwal Pengangkutan 2026 (Arm Roll 1-7 & Dump Truck 8-22)
+    // 4b. Ambil data Jadwal Armada 2026 (Arm Roll 1-7 & Dump Truck 8-22)
     if (jenis === 'jadwal' || jenis === 'semua') {
       const { data: jadwalRows, error: jadwalErr } = await supabase
         .from('jadwal_pengangkutan')
@@ -767,7 +767,7 @@ export async function GET(request: NextRequest) {
       const jRows = jadwalRows || [];
       totalRowsCount += jRows.length;
 
-      const wsJadwal = wb.addWorksheet('Jadwal Pengangkutan 2026');
+      const wsJadwal = wb.addWorksheet('Jadwal Armada 2026');
       wsJadwal.columns = [
         { header: 'No', key: 'no', width: 6 },
         { header: 'Pengemudi', key: 'pengemudi', width: 22 },

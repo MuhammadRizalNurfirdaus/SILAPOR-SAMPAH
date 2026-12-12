@@ -44,20 +44,20 @@ interface GaleriClientProps {
 function StatusValidasiBadge({ status }: { status: BuktiItem['status_validasi'] }) {
   if (status === 'valid') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-600 text-white shadow-xs">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-600 text-white shadow-xs">
         ✓ Valid
       </span>
     );
   }
   if (status === 'tidak_valid') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-600 text-white shadow-xs">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-600 text-white shadow-xs">
         ✕ Tidak Valid
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500 text-white shadow-xs">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500 text-white shadow-xs">
       Menunggu
     </span>
   );
@@ -226,13 +226,14 @@ export function GaleriClient({
   return (
     <div className="space-y-6">
       {/* Filter Bar Otomatis */}
-      <div className="bg-surface p-4 rounded-xl border border-gray-200 shadow-2xs space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="min-w-0 bg-surface p-4 sm:p-6 rounded-xl border border-gray-200 shadow-2xs space-y-3 [&_input]:text-base sm:[&_input]:text-sm [&_button]:min-h-[44px] [&_button]:text-sm [&_li_button_span]:whitespace-normal [&_li_button_span]:break-words [&_li_button_span]:text-left">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 [&>div]:min-w-0">
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label htmlFor="galeri-tanggal" className="block text-xs font-semibold text-gray-700 mb-1">
               Tanggal Pengambilan
             </label>
             <Input
+              id="galeri-tanggal"
               type="date"
               value={tanggal}
               onChange={(e) => {
@@ -240,16 +241,16 @@ export function GaleriClient({
                 setTanggal(val);
                 navigateWithFilters({ tanggal: val, armadaId, sopirId, tps: tpsFilter, status: statusFilter, urutan });
               }}
-              className="text-xs"
+              className="min-w-0 text-base sm:text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label htmlFor="galeri-tps" className="block text-xs font-semibold text-gray-700 mb-1">
               TPS
             </label>
             <SearchableSelect
-              compact
+              id="galeri-tps"
               value={tpsFilter}
               onChange={(val) => {
                 setTpsFilter(val);
@@ -263,11 +264,11 @@ export function GaleriClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label htmlFor="galeri-armada" className="block text-xs font-semibold text-gray-700 mb-1">
               Armada
             </label>
             <SearchableSelect
-              compact
+              id="galeri-armada"
               value={armadaId}
               onChange={(val) => {
                 setArmadaId(val);
@@ -281,11 +282,11 @@ export function GaleriClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label htmlFor="galeri-sopir" className="block text-xs font-semibold text-gray-700 mb-1">
               Sopir
             </label>
             <SearchableSelect
-              compact
+              id="galeri-sopir"
               value={sopirId}
               onChange={(val) => {
                 setSopirId(val);
@@ -299,17 +300,18 @@ export function GaleriClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label htmlFor="galeri-status" className="block text-xs font-semibold text-gray-700 mb-1">
               Status Validasi
             </label>
             <Select
+              id="galeri-status"
               value={statusFilter}
               onChange={(e) => {
                 const val = e.target.value;
                 setStatusFilter(val);
                 navigateWithFilters({ tanggal, armadaId, sopirId, tps: tpsFilter, status: val, urutan });
               }}
-              className="text-xs"
+              className="min-w-0 text-base sm:text-sm"
             >
               <option value="">Semua Status</option>
               <option value="menunggu">Menunggu Validasi</option>
@@ -319,17 +321,18 @@ export function GaleriClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label htmlFor="galeri-urutan" className="block text-xs font-semibold text-gray-700 mb-1">
               Urutkan
             </label>
             <Select
+              id="galeri-urutan"
               value={urutan}
               onChange={(e) => {
                 const val = e.target.value === 'terlama' ? 'terlama' : 'terbaru';
                 setUrutan(val);
                 navigateWithFilters({ tanggal, armadaId, sopirId, tps: tpsFilter, status: statusFilter, urutan: val });
               }}
-              className="text-xs"
+              className="min-w-0 text-base sm:text-sm"
             >
               <option value="terbaru">Terbaru</option>
               <option value="terlama">Terlama</option>
@@ -337,9 +340,9 @@ export function GaleriClient({
           </div>
         </div>
 
-        <div className="text-xs text-gray-500 pt-1 flex items-center justify-between">
+        <div className="text-xs text-gray-500 pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <span>Menampilkan {items.length} foto bukti pengangkutan</span>
-          <span className="text-[11px] text-gray-400">Tautan foto aman (signed URL 5 menit)</span>
+          <span className="text-xs text-gray-500">Tautan foto aman (signed URL 5 menit)</span>
         </div>
       </div>
 
@@ -366,7 +369,7 @@ export function GaleriClient({
                   openPreview(idx);
                 }
               }}
-              className="group relative bg-surface rounded-xl border border-gray-200 overflow-hidden shadow-2xs hover:shadow-md transition-all cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="group min-w-0 relative bg-surface rounded-xl border border-gray-200 overflow-hidden shadow-2xs hover:shadow-md transition-all cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="aspect-square w-full relative bg-gray-100 overflow-hidden">
                 {!failedImages[item.id] ? (
@@ -387,7 +390,7 @@ export function GaleriClient({
                     <svg className="w-8 h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
-                    <span className="text-[11px]">Foto tidak tersedia</span>
+                    <span className="text-xs">Foto tidak tersedia</span>
                   </div>
                 )}
                 <div className="absolute top-2 right-2 z-10">
@@ -395,17 +398,17 @@ export function GaleriClient({
                 </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-90 group-hover:opacity-100 transition-opacity" />
                 <div className="absolute bottom-2 left-2 right-2 text-white text-xs">
-                  <span className="font-bold block tracking-wide truncate">
+                  <span className="font-bold block tracking-wide break-words">
                     {item.plat_nomor}
                   </span>
-                  <span className="text-[10px] text-gray-200 block truncate">
+                  <span className="text-xs text-gray-200 block break-words line-clamp-2">
                     {item.sopir_nama}
                   </span>
                 </div>
               </div>
 
-              <div className="p-2 text-[11px] text-gray-600 bg-surface flex items-center justify-between">
-                <span className="truncate">{formatWIB(item.created_at)}</span>
+              <div className="p-2 text-xs text-gray-600 bg-surface">
+                <span className="break-words">{formatWIB(item.created_at)}</span>
               </div>
             </div>
           ))}
@@ -415,12 +418,15 @@ export function GaleriClient({
       {/* Lightbox Modal */}
       {selectedItem && (
         <div
-          className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-3 sm:p-6 backdrop-blur-sm animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau dan validasi bukti pengangkutan"
+          className="fixed inset-0 z-50 bg-black/95 flex flex-col overflow-y-auto overscroll-contain py-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:py-6 sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] backdrop-blur-sm animate-in fade-in duration-200"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
           {/* Top Bar Lightbox */}
-          <div className="flex items-center justify-between text-white/90 pb-2">
+          <div className="shrink-0 flex items-center justify-between text-white/90 pb-2">
             <span className="text-xs sm:text-sm font-medium">
               {selectedIndex! + 1} dari {items.length} foto
             </span>
@@ -437,7 +443,7 @@ export function GaleriClient({
           </div>
 
           {/* Main Image with Navigation Buttons */}
-          <div className="relative flex-1 flex items-center justify-center my-auto min-h-0">
+          <div className="relative h-[40dvh] sm:h-[50dvh] min-h-[180px] shrink-0 flex items-center justify-center">
             {/* Prev Button */}
             {items.length > 1 && (
               <button
@@ -453,7 +459,7 @@ export function GaleriClient({
               </button>
             )}
 
-            <div className="relative w-full h-full max-h-[60vh] sm:max-h-[65vh] flex items-center justify-center">
+            <div className="relative min-w-0 w-full h-full flex items-center justify-center">
               {!failedImages[selectedItem.id] ? (
                 <Image
                   src={selectedItem.signed_url}
@@ -468,7 +474,7 @@ export function GaleriClient({
                   }
                 />
               ) : (
-                <div className="text-center text-gray-300 p-6 border border-dashed border-gray-600 rounded-xl">
+                <div className="min-w-0 text-center text-gray-300 p-4 sm:p-6 border border-dashed border-gray-600 rounded-xl break-words">
                   <p className="text-sm font-semibold">File foto tidak ditemukan di storage</p>
                   <p className="text-xs text-gray-400 mt-1">{selectedItem.foto_path}</p>
                 </div>
@@ -492,9 +498,9 @@ export function GaleriClient({
           </div>
 
           {/* Detail Keterangan & Validasi Bukti */}
-          <div className="bg-gray-900/90 text-white p-3 sm:p-4 rounded-xl max-w-2xl mx-auto w-full text-xs sm:text-sm space-y-2.5 mt-2">
+          <div className="min-w-0 shrink-0 bg-gray-900/90 text-white p-4 sm:p-6 rounded-xl max-w-2xl mx-auto w-full text-sm space-y-3 mt-3 break-words">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="min-w-0 flex items-center gap-2 flex-wrap">
                 <span className="font-bold text-base text-emerald-400">
                   {selectedItem.plat_nomor}
                 </span>
@@ -513,7 +519,7 @@ export function GaleriClient({
                   href={`https://www.openstreetmap.org/?mlat=${selectedItem.lat}&mlon=${selectedItem.lng}#map=16/${selectedItem.lat}/${selectedItem.lng}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-emerald-400 hover:underline flex items-center gap-1 min-h-[36px]"
+                  className="text-emerald-400 hover:underline flex items-center gap-1 min-h-[44px] rounded-lg focus-visible:outline-2 focus-visible:outline-emerald-400"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -546,22 +552,23 @@ export function GaleriClient({
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row gap-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                 <input
                   type="text"
                   value={catatanValidasi}
                   onChange={(e) => setCatatanValidasi(e.target.value)}
                   placeholder="Catatan validasi (opsional, mis. foto jelas / foto buram)"
+                  aria-label="Catatan validasi bukti pengangkutan"
                   maxLength={300}
                   disabled={isValidating}
-                  className="flex-1 px-3 py-2 text-xs rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                  className="min-w-0 min-h-[44px] flex-1 px-3 py-2 text-base sm:text-sm rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-400"
                 />
-                <div className="flex gap-2 shrink-0">
+                <div className="grid grid-cols-2 sm:flex gap-2 shrink-0">
                   <button
                     type="button"
                     disabled={isValidating}
                     onClick={() => handleValidasi('valid')}
-                    className="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 min-h-[38px]"
+                    className="px-3.5 py-2 rounded-lg text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                   >
                     ✓ Valid
                   </button>
@@ -569,7 +576,7 @@ export function GaleriClient({
                     type="button"
                     disabled={isValidating}
                     onClick={() => handleValidasi('tidak_valid')}
-                    className="px-3.5 py-2 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-500 text-white disabled:opacity-50 min-h-[38px]"
+                    className="px-3.5 py-2 rounded-lg text-sm font-bold bg-red-600 hover:bg-red-500 text-white disabled:opacity-50 min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
                   >
                     ✕ Tidak Valid
                   </button>

@@ -268,7 +268,7 @@ export function FormUnggahBukti({
         <>
           {/* Lokasi Jadwal Hari Ini */}
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-semibold text-gray-800">
                 Lokasi Jadwal Hari {todayLabel}
               </span>
@@ -279,10 +279,10 @@ export function FormUnggahBukti({
 
             {selectedJadwal && (
               <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3.5 space-y-1">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-semibold text-gray-900">{selectedJadwal.lokasi}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="min-w-0 break-words text-base font-semibold text-gray-900">{selectedJadwal.lokasi}</p>
                   <span
-                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold ${
                       selectedUploaded
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-amber-50 text-amber-800 border border-amber-200'
@@ -291,7 +291,7 @@ export function FormUnggahBukti({
                     {selectedUploaded ? 'Sudah Diunggah ✓' : 'Belum Diunggah'}
                   </span>
                 </div>
-                <p className="text-[11px] text-gray-600">
+                <p className="text-sm leading-relaxed text-gray-600">
                   Sesi 1: {selectedJadwal.keterangan || '-'}
                   {selectedJadwal.sesi_2 ? ` · Sesi 2: ${formatSesiLabel(selectedJadwal.sesi_2)}` : ''}
                 </p>
@@ -308,11 +308,11 @@ export function FormUnggahBukti({
           {/* Foto Bukti yang Sudah Dikirim untuk Lokasi Terpilih */}
           {lokasiNama && getBuktiForLokasi(lokasiNama).length > 0 && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-bold text-emerald-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 break-words text-sm font-bold text-emerald-900">
                   Foto Bukti Terkirim — {lokasiNama}
                 </p>
-                <span className="text-[11px] font-semibold text-emerald-700">
+                <span className="text-xs font-semibold text-emerald-700">
                   {getBuktiForLokasi(lokasiNama).length} foto
                 </span>
               </div>
@@ -328,7 +328,7 @@ export function FormUnggahBukti({
                         <button
                           type="button"
                           onClick={() => setLightboxUrl(b.signedUrl)}
-                          className="relative w-full aspect-video bg-gray-100 block group cursor-zoom-in"
+                          className="relative min-h-[44px] w-full aspect-video bg-gray-100 block group cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                           title="Klik untuk memperbesar foto"
                         >
                           <Image
@@ -341,17 +341,17 @@ export function FormUnggahBukti({
                           />
                         </button>
                       ) : (
-                        <div className="aspect-video bg-gray-100 flex items-center justify-center text-xs text-gray-400">
+                        <div className="aspect-video bg-gray-100 flex items-center justify-center text-sm text-gray-500">
                           Foto tersimpan
                         </div>
                       )}
-                      <div className="p-2.5 text-[11px] text-gray-600 space-y-1">
+                      <div className="p-3 text-xs text-gray-600 space-y-2">
                         <p className="font-medium text-gray-800">
                           Diunggah: {formatWIBShort(b.createdAt)}
                         </p>
                         {b.lat != null && b.lng != null ? (
                           <p className="text-gray-700 flex flex-wrap items-center gap-1.5">
-                            <span>
+                            <span className="min-w-0 break-words">
                               Lokasi Unggah:{' '}
                               <span className="font-mono font-medium">
                                 {b.lat.toFixed(6)}, {b.lng.toFixed(6)}
@@ -361,15 +361,15 @@ export function FormUnggahBukti({
                               href={`https://www.google.com/maps?q=${b.lat},${b.lng}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-primary font-semibold hover:underline"
+                              className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm text-primary font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                             >
                               Lihat Peta ↗
                             </a>
                           </p>
                         ) : (
-                          <p className="text-gray-400">Lokasi GPS tidak tersedia</p>
+                          <p className="text-gray-500">Lokasi GPS tidak tersedia</p>
                         )}
-                        {cleanNote && <p className="text-gray-600">Catatan: {cleanNote}</p>}
+                        {cleanNote && <p className="break-words text-sm text-gray-600">Catatan: {cleanNote}</p>}
                       </div>
                     </div>
                   );
@@ -410,7 +410,7 @@ export function FormUnggahBukti({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isLoading || isCompressing}
-                    className="w-full border-2 border-dashed border-gray-300 rounded-xl p-8 flex flex-col items-center justify-center gap-3 bg-surface hover:border-primary transition-colors text-gray-600"
+                    className="w-full border-2 border-dashed border-gray-300 rounded-xl p-4 py-6 sm:p-8 flex flex-col items-center justify-center gap-3 bg-surface hover:border-primary transition-colors text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
                     <div className="w-16 h-16 rounded-full bg-emerald-50 text-primary flex items-center justify-center">
                       <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -422,7 +422,7 @@ export function FormUnggahBukti({
                       <span className="font-bold text-base text-gray-900 block">
                         Buka Kamera / Pilih Foto
                       </span>
-                      <span className="text-xs text-gray-500 mt-1 block">
+                      <span className="text-sm text-gray-600 mt-1 block">
                         Format JPG/PNG/WebP, maksimal 5 MB
                       </span>
                     </div>
@@ -438,7 +438,7 @@ export function FormUnggahBukti({
                         sizes="(max-width: 640px) 100vw, 600px"
                       />
                     </div>
-                    <div className="flex justify-between items-center text-xs text-gray-500">
+                    <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-gray-500">
                       <span>{((selectedFile?.size ?? 0) / 1024 / 1024).toFixed(2)} MB</span>
                       <button
                         type="button"
@@ -446,7 +446,7 @@ export function FormUnggahBukti({
                           clearFoto();
                           setKeterangan('');
                         }}
-                        className="text-danger hover:underline font-semibold min-h-[36px] px-2 flex items-center"
+                        className="text-sm text-danger hover:underline font-semibold min-h-[44px] px-2 flex items-center rounded-lg focus-visible:outline-2 focus-visible:outline-danger"
                       >
                         Ambil Ulang Foto
                       </button>
@@ -468,6 +468,7 @@ export function FormUnggahBukti({
                   maxLength={300}
                   helperText="Maksimal 300 karakter"
                   disabled={isLoading || isCompressing}
+                  style={{ fontSize: '1rem' }}
                 />
               </div>
 
@@ -494,30 +495,27 @@ export function FormUnggahBukti({
         </>
       )}
 
-      <Link href="/sopir/perjalanan" className="block w-full">
-        <Button
-          type="button"
-          variant="outline"
-          fullWidth
-          size="md"
-          className="min-h-[44px]"
-          disabled={isLoading || isCompressing}
-        >
+      {isLoading || isCompressing ? (
+        <Button type="button" variant="outline" fullWidth disabled className="min-h-[48px]">
           {jadwalHariIni.length > 0 ? 'Kembali ke Perjalanan' : 'Batal'}
         </Button>
-      </Link>
+      ) : (
+        <Link href="/sopir/perjalanan" className="flex min-h-[48px] w-full items-center justify-center rounded-lg border border-gray-300 bg-surface px-4 py-2.5 text-center text-sm sm:text-base font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          {jadwalHariIni.length > 0 ? 'Kembali ke Perjalanan' : 'Batal'}
+        </Link>
+      )}
 
       {/* Modal Preview Foto Penuh */}
       {lightboxUrl && (
         <div
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
           onClick={() => setLightboxUrl(null)}
         >
           <div
-            className="relative max-w-3xl w-full max-h-[85vh] flex flex-col items-center gap-3"
+            className="relative max-w-3xl w-full max-h-[calc(100dvh-2rem)] flex flex-col items-center gap-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative h-[78vh] max-h-[78vh] w-full">
+            <div className="relative h-[65dvh] min-h-0 w-full">
               <Image
                 src={lightboxUrl}
                 alt="Pratinjau foto bukti penuh"
@@ -530,7 +528,7 @@ export function FormUnggahBukti({
             <button
               type="button"
               onClick={() => setLightboxUrl(null)}
-              className="px-4 py-2 rounded-lg bg-white text-gray-900 text-xs font-semibold hover:bg-gray-100"
+              className="min-h-[48px] shrink-0 px-4 py-2 rounded-lg bg-white text-gray-900 text-sm font-semibold hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               Tutup Pratinjau
             </button>

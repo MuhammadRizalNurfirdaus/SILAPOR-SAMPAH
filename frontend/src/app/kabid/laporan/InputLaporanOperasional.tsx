@@ -132,14 +132,14 @@ function SearchableDropdown({
   };
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative min-w-0">
       <button
         type="button"
         disabled={disabled}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full min-h-[44px] px-3.5 py-2 text-left text-sm bg-white border border-gray-300 rounded-lg flex items-center justify-between gap-2 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-primary disabled:bg-gray-100 disabled:cursor-not-allowed"
+        className="w-full min-w-0 min-h-[44px] px-3.5 py-2 text-left text-base sm:text-sm bg-white border border-gray-300 rounded-lg flex items-center justify-between gap-2 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-primary disabled:bg-gray-100 disabled:cursor-not-allowed"
       >
-        <span className={value ? 'text-gray-900 truncate' : 'text-gray-400 truncate'}>
+        <span className={value ? 'min-w-0 text-gray-900 break-words' : 'min-w-0 text-gray-400 break-words'}>
           {value || placeholder}
         </span>
         <svg
@@ -163,7 +163,8 @@ function SearchableDropdown({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
               autoFocus
-              className="w-full px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+              aria-label={searchPlaceholder}
+              className="w-full min-w-0 min-h-[44px] px-3 py-2 text-base sm:text-sm bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
 
@@ -173,11 +174,11 @@ function SearchableDropdown({
                 <button
                   type="button"
                   onClick={() => selectValue(opt)}
-                  className={`w-full text-left px-3.5 py-2 text-sm hover:bg-emerald-50 hover:text-primary transition-colors flex items-center justify-between ${
+                  className={`w-full min-h-[44px] text-left px-3.5 py-2 text-sm hover:bg-emerald-50 hover:text-primary transition-colors flex items-center justify-between gap-2 ${
                     value === opt ? 'bg-emerald-50 text-primary font-semibold' : 'text-gray-700'
                   }`}
                 >
-                  <span className="truncate">{opt}</span>
+                  <span className="min-w-0 break-words">{opt}</span>
                   {value === opt && <span className="text-xs">✓</span>}
                 </button>
               </li>
@@ -192,7 +193,7 @@ function SearchableDropdown({
                 <button
                   type="button"
                   onClick={() => selectValue(trimmedQuery)}
-                  className="w-full text-left px-3.5 py-2.5 text-sm text-primary font-medium bg-emerald-50/50 hover:bg-emerald-50"
+                  className="w-full min-h-[44px] break-words text-left px-3.5 py-2.5 text-sm text-primary font-medium bg-emerald-50/50 hover:bg-emerald-50"
                 >
                   Gunakan lokasi: &ldquo;{trimmedQuery}&rdquo;
                 </button>
@@ -430,7 +431,7 @@ export function InputLaporanOperasional({
   const totalBbm = filteredLogs.reduce((sum, item) => sum + (item.biaya_bbm || 0), 0);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6 break-words">
       {errorMsg && (
         <Alert type="error" title="Gagal Menyimpan Laporan">
           <p className="text-sm">{errorMsg}</p>
@@ -443,7 +444,7 @@ export function InputLaporanOperasional({
       )}
 
       {/* Form Input Kabid */}
-      <Card className="p-5 sm:p-6 border border-gray-200 shadow-2xs">
+      <Card padding="none" className="min-w-0 overflow-visible p-4 sm:p-6 border border-gray-200 shadow-2xs">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="border-b border-gray-100 pb-3">
             <h2 className="text-base font-bold text-gray-900">
@@ -454,31 +455,33 @@ export function InputLaporanOperasional({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 [&>div]:min-w-0">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              <label htmlFor="operasional-waktu" className="block text-sm font-semibold text-gray-700 mb-1.5">
                 Waktu Operasional (WIB) <span className="text-danger">*</span>
               </label>
               <Input
+                id="operasional-waktu"
                 type="datetime-local"
                 value={tanggalOperasional}
                 onChange={(e) => setTanggalOperasional(e.target.value)}
                 disabled={isSubmitting}
                 required
-                className="text-sm"
+                className="min-w-0 text-base sm:text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              <label htmlFor="operasional-armada" className="block text-sm font-semibold text-gray-700 mb-1.5">
                 Armada Pengangkut <span className="text-danger">*</span>
               </label>
               <Select
+                id="operasional-armada"
                 value={armadaId}
                 onChange={(e) => setArmadaId(e.target.value)}
                 disabled={isSubmitting || armadaList.length === 0}
                 required
-                className="text-sm"
+                className="min-w-0 text-base sm:text-sm"
               >
                 {armadaList.length === 0 ? (
                   <option value="">Belum ada armada aktif</option>
@@ -493,10 +496,11 @@ export function InputLaporanOperasional({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              <label htmlFor="operasional-bbm" className="block text-sm font-semibold text-gray-700 mb-1.5">
                 Biaya BBM (Rp) <span className="text-danger">*</span>
               </label>
               <Input
+                id="operasional-bbm"
                 type="number"
                 min={0}
                 step={1000}
@@ -505,7 +509,7 @@ export function InputLaporanOperasional({
                 onChange={(e) => setBiayaBbm(e.target.value)}
                 disabled={isSubmitting}
                 required
-                className="text-sm"
+                className="min-w-0 text-base sm:text-sm"
               />
               {biayaBbm && !isNaN(Number(biayaBbm)) && (
                 <span className="text-[11px] text-emerald-700 font-medium block mt-1">
@@ -566,7 +570,7 @@ export function InputLaporanOperasional({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="block text-xs font-semibold text-gray-700">
                   Foto Bukti Pengangkutan ({buktiTersedia.length})
                 </label>
@@ -586,13 +590,13 @@ export function InputLaporanOperasional({
                   Belum ada foto bukti dari {personil} untuk lokasi ini.
                 </p>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[28rem] overflow-y-auto pr-1">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[28rem] overflow-y-auto p-1">
                   {buktiTersedia.map((b) => {
                     const isPicked = (selectedBuktiId || buktiTersedia[0]?.id) === b.id;
                     return (
                       <div
                         key={b.id}
-                        className={`rounded-lg border overflow-hidden bg-white transition-all ${
+                        className={`min-w-0 rounded-lg border overflow-hidden bg-white transition-all ${
                           isPicked
                             ? 'border-primary ring-2 ring-primary/25'
                             : 'border-gray-200 hover:border-gray-300'
@@ -617,11 +621,11 @@ export function InputLaporanOperasional({
                             />
                           ) : null}
                         </button>
-                        <div className="p-1.5 text-[10px] space-y-0.5">
-                          <p className="font-semibold text-gray-800 truncate">
+                        <div className="p-2 text-xs space-y-1">
+                          <p className="font-semibold text-gray-800 break-words">
                             {b.lokasi || b.plat_nomor}
                           </p>
-                          <p className="text-gray-500 truncate">
+                          <p className="text-gray-500 break-words">
                             {formatWIBShort(b.created_at)}
                           </p>
                         </div>
@@ -652,7 +656,7 @@ export function InputLaporanOperasional({
               size="md"
               isLoading={isSubmitting}
               disabled={isSubmitting || armadaList.length === 0}
-              className="w-full sm:w-auto min-w-[220px] min-h-[44px] font-semibold text-sm"
+              className="w-full sm:w-auto min-w-0 sm:min-w-[220px] min-h-[44px] font-semibold text-sm"
             >
               {isSubmitting ? 'Menyimpan...' : 'Simpan Laporan'}
             </Button>
@@ -661,9 +665,9 @@ export function InputLaporanOperasional({
       </Card>
 
       {/* Daftar Laporan Operasional & BBM */}
-      <Card className="p-5 sm:p-6 border border-gray-200 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-          <div>
+      <Card padding="none" className="min-w-0 p-4 sm:p-6 border border-gray-200 shadow-2xs space-y-4">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+          <div className="min-w-0">
             <h2 className="text-base font-bold text-gray-900">
               Riwayat Input Laporan Operasional ({filteredLogs.length})
             </h2>
@@ -671,11 +675,12 @@ export function InputLaporanOperasional({
               Data ini otomatis masuk ke file ekspor Excel Laporan Operasional &amp; BBM.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
             <Select
               value={riwayatSopirFilter}
               onChange={(e) => setRiwayatSopirFilter(e.target.value)}
-              className="text-xs min-w-[180px]"
+              aria-label="Filter riwayat laporan berdasarkan sopir"
+              className="min-w-0 text-base sm:text-sm"
             >
               <option value="semua">Semua Sopir</option>
               {sopirList.map((s) => (
@@ -684,7 +689,7 @@ export function InputLaporanOperasional({
                 </option>
               ))}
             </Select>
-            <div className="text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+            <div className="min-w-0 text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-lg border border-emerald-200">
               Total BBM Tercatat: {formatRupiah(totalBbm)}
             </div>
           </div>
@@ -695,13 +700,13 @@ export function InputLaporanOperasional({
             Belum ada data laporan operasional &amp; BBM untuk filter ini.
           </p>
         ) : (
-          <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+          <div className="space-y-3 sm:max-h-[420px] sm:overflow-y-auto sm:pr-1">
             {filteredLogs.map((item) => (
               <div
                 key={item.id}
-                className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/50 flex flex-col sm:flex-row gap-3 justify-between"
+                className="min-w-0 p-3 rounded-xl border border-gray-200 bg-gray-50/50 flex flex-col sm:flex-row gap-3 justify-between"
               >
-                <div className="flex gap-3 min-w-0">
+                <div className="flex flex-col min-[400px]:flex-row gap-3 min-w-0">
                   {item.signed_foto_url ? (
                     <button
                       type="button"
@@ -724,7 +729,7 @@ export function InputLaporanOperasional({
                     </div>
                   )}
 
-                  <div className="space-y-1 min-w-0 text-xs">
+                  <div className="space-y-2 min-w-0 text-sm sm:text-xs">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-gray-900 text-sm">{item.plat_nomor}</span>
                       <span className="text-gray-500">({item.jenis_armada})</span>
@@ -743,7 +748,7 @@ export function InputLaporanOperasional({
                     <p className="text-gray-700 break-words">
                       <span className="font-semibold">Personil:</span> {item.personil}
                     </p>
-                    <p className="text-gray-500">
+                    <p className="text-gray-500 break-words">
                       {formatWIBShort(item.tanggal_operasional)} • Diinput oleh {item.pembuat_nama}
                     </p>
                     {item.catatan && (
@@ -763,7 +768,7 @@ export function InputLaporanOperasional({
                       setDeletingLog(item);
                       setDeleteErrorMsg(null);
                     }}
-                    className="text-danger border-red-200 hover:bg-red-50 min-h-[36px]"
+                    className="w-full sm:w-auto text-danger border-red-200 hover:bg-red-50 min-h-[44px] sm:min-h-[44px]"
                   >
                     Hapus
                   </Button>
@@ -849,18 +854,21 @@ export function InputLaporanOperasional({
       {/* Lightbox Foto */}
       {lightboxUrl && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Foto dokumentasi laporan operasional"
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center overflow-y-auto py-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]"
           onClick={() => setLightboxUrl(null)}
         >
           <div
-            className="relative max-w-3xl w-full max-h-[85vh] aspect-video bg-black rounded-xl overflow-hidden"
+            className="relative max-w-3xl w-full h-[70dvh] max-h-[85dvh] bg-black rounded-xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <Image src={lightboxUrl} alt="Foto Dokumentasi" fill unoptimized className="object-contain" />
             <button
               type="button"
               onClick={() => setLightboxUrl(null)}
-              className="absolute top-3 right-3 bg-white/90 text-gray-900 rounded-full px-3 py-1 text-xs font-bold shadow"
+              className="absolute top-3 right-3 min-h-[44px] min-w-[44px] bg-white/90 text-gray-900 rounded-full px-3 py-2 text-sm font-bold shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               Tutup
             </button>

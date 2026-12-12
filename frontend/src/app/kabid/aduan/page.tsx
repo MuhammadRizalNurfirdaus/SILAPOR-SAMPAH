@@ -173,7 +173,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
         <div className="flex items-center justify-end gap-1.5 flex-wrap">
           <Link
             href={`/kabid/aduan/${item.id}`}
-            className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary-dark transition-colors min-h-[36px]"
+            className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary-dark transition-colors min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             Lihat &amp; Respon
           </Link>
@@ -185,7 +185,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
             Daftar Aduan Masyarakat
           </h1>
@@ -193,7 +193,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
             Kelola laporan TPS yang belum diangkut dari warga dan berikan respon tindak lanjut.
           </p>
         </div>
-        <div className="text-xs font-medium text-gray-600 bg-surface px-3 py-1.5 rounded-lg border border-gray-200 self-start sm:self-auto">
+        <div className="shrink-0 text-xs font-medium text-gray-600 bg-surface px-3 py-2 rounded-lg border border-gray-200 self-start sm:self-auto">
           Total: <strong className="text-gray-900">{totalCount}</strong> aduan
         </div>
       </div>
@@ -217,30 +217,30 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
         keyExtractor={(item) => item.id}
         emptyMessage="Tidak ada data aduan masyarakat yang sesuai dengan filter."
         renderCard={(item) => (
-          <Card className="p-4 space-y-3 border border-gray-200 shadow-2xs">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <span className="font-mono font-bold text-base text-gray-900 tracking-wide block">
+          <Card padding="none" className="min-w-0 p-4 sm:p-6 space-y-3 border border-gray-200 shadow-2xs">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="font-mono font-bold text-base text-gray-900 tracking-wide block break-words">
                   {item.kode_tiket}
                 </span>
-                <span className="text-[11px] text-gray-500">
+                <span className="text-xs text-gray-500">
                   {formatWIBShort(item.created_at)}
                 </span>
               </div>
               <Badge status={item.status} size="sm" />
             </div>
 
-            <div className="text-xs text-gray-700 space-y-1 pt-1 border-t border-gray-100">
+            <div className="text-sm text-gray-700 space-y-3 pt-3 border-t border-gray-100">
               <div>
-                <span className="text-gray-400 block text-[11px]">Pelapor:</span>
+                <span className="text-gray-500 block text-xs">Pelapor:</span>
                 <span className="font-medium text-gray-900">
                   {item.nama_pelapor} ({item.no_telepon})
                 </span>
               </div>
               <div>
-                <span className="text-gray-400 block text-[11px]">TPS &amp; Lokasi:</span>
+                <span className="text-gray-500 block text-xs">TPS &amp; Lokasi:</span>
                 {item.tps && (
-                  <span className="inline-block text-[11px] font-semibold text-primary-dark bg-emerald-50 px-2 py-0.5 rounded-full mb-1">
+                  <span className="inline-block max-w-full text-xs font-semibold text-primary-dark bg-emerald-50 px-2 py-1 rounded-lg mb-1 break-words">
                     {item.tps.nama} ({item.tps.kecamatan})
                   </span>
                 )}
@@ -251,7 +251,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
             <div className="pt-2 border-t border-gray-100 flex items-center gap-2">
               <Link
                 href={`/kabid/aduan/${item.id}`}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-primary hover:bg-primary-dark text-white text-xs font-semibold min-h-[44px] transition-colors shadow-xs text-center"
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-primary hover:bg-primary-dark text-white text-sm font-semibold min-h-[44px] transition-colors shadow-xs text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <span>Lihat &amp; Respon</span>
                 <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -271,18 +271,18 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
             <strong className="text-gray-900">{totalPages}</strong> (total {totalCount} data)
           </span>
 
-          <div className="flex items-center gap-2">
+          <div className="grid w-full grid-cols-2 sm:flex sm:w-auto items-center gap-2">
             {currentPage > 1 ? (
               <Link
                 href={buildPageUrl(currentPage - 1)}
-                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-surface border border-gray-300 text-gray-700 hover:bg-gray-50 min-h-[40px] flex items-center"
+                className="px-3 py-2 rounded-lg text-xs font-semibold bg-surface border border-gray-300 text-gray-700 hover:bg-gray-50 min-h-[44px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-primary"
               >
                 &larr; Sebelumnya
               </Link>
             ) : (
               <button
                 disabled
-                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-gray-100 border border-gray-200 text-gray-400 cursor-not-allowed min-h-[40px] flex items-center"
+                className="px-3 py-2 rounded-lg text-xs font-semibold bg-gray-100 border border-gray-200 text-gray-400 cursor-not-allowed min-h-[44px] flex items-center justify-center"
               >
                 &larr; Sebelumnya
               </button>
@@ -291,14 +291,14 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
             {currentPage < totalPages ? (
               <Link
                 href={buildPageUrl(currentPage + 1)}
-                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-surface border border-gray-300 text-gray-700 hover:bg-gray-50 min-h-[40px] flex items-center"
+                className="px-3 py-2 rounded-lg text-xs font-semibold bg-surface border border-gray-300 text-gray-700 hover:bg-gray-50 min-h-[44px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-primary"
               >
                 Selanjutnya &rarr;
               </Link>
             ) : (
               <button
                 disabled
-                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-gray-100 border border-gray-200 text-gray-400 cursor-not-allowed min-h-[40px] flex items-center"
+                className="px-3 py-2 rounded-lg text-xs font-semibold bg-gray-100 border border-gray-200 text-gray-400 cursor-not-allowed min-h-[44px] flex items-center justify-center"
               >
                 Selanjutnya &rarr;
               </button>

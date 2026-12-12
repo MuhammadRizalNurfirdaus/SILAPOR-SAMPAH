@@ -216,7 +216,7 @@ export function FormAduan() {
   const filteredTps = tpsList.filter((t) => t.kecamatan === selectedKecamatan);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="min-w-0 space-y-5 sm:space-y-6 [overflow-wrap:anywhere]">
       {/* Layar 04b: Ringkasan pesan error di bagian atas formulir */}
       {errors.global && (
         <div ref={errorSummaryRef} tabIndex={-1} className="outline-none">
@@ -253,6 +253,7 @@ export function FormAduan() {
           id="nama_pelapor"
           name="nama_pelapor"
           type="text"
+          className="min-w-0 sm:text-base"
           value={namaPelapor}
           onChange={(e) => setNamaPelapor(e.target.value)}
           placeholder="Contoh: Ahmad Hidayat"
@@ -273,6 +274,7 @@ export function FormAduan() {
           id="no_telepon"
           name="no_telepon"
           type="tel"
+          className="min-w-0 sm:text-base"
           inputMode="tel"
           autoComplete="tel"
           value={noTelepon}
@@ -288,10 +290,11 @@ export function FormAduan() {
 
       {/* Field: Kecamatan & TPS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <Select
             label="Kecamatan"
             id="kecamatan"
+            className="min-w-0 sm:text-base"
             value={selectedKecamatan}
             onChange={(e) => {
               setSelectedKecamatan(e.target.value);
@@ -311,11 +314,12 @@ export function FormAduan() {
             ))}
           </Select>
         </div>
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <Select
             label="Lokasi TPS"
             id="tps_id"
             name="tps_id"
+            className="min-w-0 sm:text-base"
             value={selectedTpsId}
             onChange={(e) => setSelectedTpsId(e.target.value)}
             requiredIndicator
@@ -351,7 +355,7 @@ export function FormAduan() {
           <button
             type="button"
             onClick={() => router.push('/cek-status')}
-            className="inline-flex items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 transition-colors"
+            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
           >
             Cek Status Aduan
           </button>
@@ -364,6 +368,7 @@ export function FormAduan() {
           label="Keterangan Kondisi TPS"
           id="deskripsi_lokasi"
           name="deskripsi_lokasi"
+          className="min-w-0 sm:text-base"
           rows={3}
           value={deskripsiLokasi}
           onChange={(e) => setDeskripsiLokasi(e.target.value)}
@@ -400,7 +405,7 @@ export function FormAduan() {
             onClick={() => fileInputRef.current?.click()}
             disabled={isLoading || isCompressing}
             className={`
-              w-full border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center gap-2
+              w-full border-2 border-dashed rounded-xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2
               text-gray-600 hover:border-primary hover:text-primary transition-colors bg-surface
               ${errors.foto ? 'border-danger bg-danger-bg/20' : 'border-gray-300'}
             `}
@@ -431,15 +436,15 @@ export function FormAduan() {
                 sizes="(max-width: 640px) 100vw, 520px"
               />
             </div>
-            <div className="flex justify-between items-center text-xs text-gray-500">
-              <span>{fotoFile?.name} ({( (fotoFile?.size ?? 0) / 1024 / 1024).toFixed(2)} MB)</span>
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 text-xs text-gray-500">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{fotoFile?.name} ({( (fotoFile?.size ?? 0) / 1024 / 1024).toFixed(2)} MB)</span>
               <button
                 type="button"
                 onClick={() => {
                   setFotoFile(null);
                   setPreviewUrl(null);
                 }}
-                className="text-danger hover:underline font-medium min-h-[36px] px-2 flex items-center"
+                className="text-danger hover:underline font-medium min-h-[44px] px-2 flex items-center justify-center self-start rounded focus-visible:outline-2 focus-visible:outline-danger"
               >
                 Ganti Foto
               </button>
@@ -461,7 +466,7 @@ export function FormAduan() {
       </div>
 
       {/* Pernyataan Keabsahan Laporan */}
-      <div className="rounded-xl border border-gray-200 bg-gray-50/80 p-4 sm:p-5 text-gray-800 space-y-3 text-xs sm:text-[13px]">
+      <div className="rounded-xl border border-gray-200 bg-gray-50/80 p-3 sm:p-5 text-gray-800 space-y-3 text-sm">
         <div className="flex items-center gap-2 font-bold text-gray-900">
           <svg className="w-4 h-4 shrink-0 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -473,7 +478,7 @@ export function FormAduan() {
           Pastikan data dan foto yang Anda kirim sesuai dengan kondisi sebenarnya di lapangan. Laporan palsu, foto rekayasa, atau aduan fiktif menghambat petugas menangani laporan warga lain, dan dapat ditolak atau diabaikan. Pemberian keterangan palsu kepada instansi pemerintah dapat dikenai sanksi sesuai peraturan perundang-undangan yang berlaku.
         </p>
 
-        <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+        <label className="flex min-h-[44px] items-start gap-3 py-2 cursor-pointer select-none">
           <input
             type="checkbox"
             name="pernyataan_keabsahan"
@@ -486,10 +491,10 @@ export function FormAduan() {
               }
             }}
             disabled={isLoading || isCompressing}
-            className="mt-0.5 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer shrink-0"
+            className="mt-0.5 h-5 w-5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer shrink-0"
             required
           />
-          <span className="font-semibold text-gray-900 text-xs sm:text-sm">
+          <span className="font-semibold text-gray-900 text-sm">
             Saya menyatakan data dan foto yang saya kirim benar.
           </span>
         </label>
@@ -498,7 +503,7 @@ export function FormAduan() {
           <p className="text-xs text-danger font-medium">{errors.pernyataan}</p>
         )}
 
-        <p className="text-[11px] sm:text-xs text-gray-500 italic pt-0.5">
+        <p className="text-xs text-gray-500 italic pt-0.5">
           * Nama dan nomor telepon Anda hanya digunakan untuk menindaklanjuti aduan ini.
         </p>
       </div>

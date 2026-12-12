@@ -88,9 +88,9 @@ export function JadwalSopir({
   };
 
   return (
-    <Card className="p-5 sm:p-6 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+    <Card padding="none" className="p-4 sm:p-6 space-y-4">
+      <div className="flex flex-col items-start gap-3">
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-gray-900">Jadwal Saya</h2>
           <p className="text-sm text-gray-600">
             Jadwal pengangkutan yang ditetapkan admin untuk akun Anda.
@@ -98,19 +98,17 @@ export function JadwalSopir({
         </div>
         {jadwal.length > 0 && (
           hasActiveTrip ? (
-            <Link href="/sopir/perjalanan" className="shrink-0">
-              <Button variant="primary" size="md" className="w-full sm:w-auto font-bold min-h-[44px]">
-                Lanjutkan Perjalanan →
-              </Button>
+            <Link href="/sopir/perjalanan" className="flex min-h-[56px] w-full sm:w-auto items-center justify-center rounded-lg bg-primary px-4 py-3 text-center text-base font-bold text-white shadow-xs transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+              Lanjutkan Perjalanan →
             </Link>
           ) : (
             <Button
               type="button"
               variant={bisaMulai ? 'primary' : 'outline'}
-              size="md"
+              size="lg"
               onClick={handleMulaiClick}
               aria-disabled={!bisaMulai}
-              className={`w-full sm:w-auto font-bold min-h-[44px] ${!bisaMulai ? 'opacity-60' : ''}`}
+              className={`w-full sm:w-auto font-bold min-h-[56px] ${!bisaMulai ? 'opacity-60' : ''}`}
             >
               Mulai Perjalanan Hari Ini →
             </Button>
@@ -125,7 +123,7 @@ export function JadwalSopir({
       )}
 
       {jadwalHariIni.length > 0 && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs sm:text-sm text-emerald-900">
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm leading-relaxed text-emerald-900">
           {semuaTpsSelesaiHariIni ? (
             <span>
               Semua <strong>{jadwalHariIni.length} TPS</strong> pada jadwal hari <strong>{today.label}</strong> sudah selesai diangkut.

@@ -64,8 +64,8 @@ export default async function JadwalArmadaPage({
         <p className="mt-1 text-sm text-gray-600">Pilih hari untuk melihat TPS, armada, pengemudi, dan sesi pengangkutan.</p>
       </div>
 
-      <Card className="p-4 sm:p-5">
-        <form action="/kabid/jadwal" method="get" className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <Card padding="none" className="min-w-0 p-4 sm:p-6">
+        <form action="/kabid/jadwal" method="get" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="w-full min-w-0 sm:max-w-xs">
             <Input id="tanggal-jadwal" label="Tanggal pengangkutan (WIB)" type="date" name="tanggal"
               defaultValue={tanggalFilter} required error={!hari ? 'Pilih tanggal kalender yang valid.' : undefined} />
@@ -110,7 +110,7 @@ export default async function JadwalArmadaPage({
             <TableCard data={jadwal} columns={columns} keyExtractor={(item) => item.id}
               emptyMessage="Tidak ada jadwal pada tanggal ini. Pilih tanggal lain atau hubungi admin."
               renderCard={(item) => (
-                <Card className="p-4 space-y-3 break-words">
+                <Card padding="none" className="min-w-0 p-4 sm:p-6 space-y-3 break-words">
                   <h3 className="font-semibold text-gray-900">{item.lokasi}</h3>
                   <dl className="space-y-2 text-sm">
                     <div><dt className="text-gray-600">Armada</dt><dd className="font-medium text-gray-900">{item.plat_nomor} ({item.jenis_armada})</dd></div>
