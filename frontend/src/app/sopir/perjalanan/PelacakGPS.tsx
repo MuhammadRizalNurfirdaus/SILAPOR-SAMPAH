@@ -162,22 +162,22 @@ export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
           Posisi GPS belum berhasil disimpan. Periksa koneksi internet Anda; pengiriman akan dicoba kembali secara otomatis.
         </Alert>
       ) : (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-xs bg-emerald-50 text-emerald-900 px-3.5 py-2.5 rounded-lg border border-emerald-200">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm bg-emerald-50 text-emerald-900 px-3.5 py-3 rounded-lg border border-emerald-200">
+          <div className="min-w-0 flex items-center gap-2">
+            <span className="relative flex h-2.5 w-2.5 shrink-0">
               {gpsStatus === 'aktif' && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>}
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
             </span>
             <span className="font-semibold">{gpsStatus === 'aktif' ? 'GPS Live Aktif (Realtime)' : 'Menghubungkan GPS...'}</span>
           </div>
           {lastRecordedAt && (
-            <span className="text-emerald-700">Terkirim: {lastRecordedAt}</span>
+            <span className="text-xs text-emerald-700">Terkirim: {lastRecordedAt}</span>
           )}
         </div>
       )}
       <div role="group" aria-label="Ringkasan GPS perjalanan" className="grid grid-cols-3 gap-2 rounded-lg border border-gray-200 bg-white p-3 text-center">
         <div>
-          <div className="text-[11px] text-gray-500">Jarak tempuh</div>
+          <div className="text-xs text-gray-500">Jarak tempuh</div>
           <div className="font-semibold text-gray-900">
             {trackSummary.distanceM >= 1000
               ? `${(trackSummary.distanceM / 1000).toFixed(2)} km`
@@ -185,13 +185,13 @@ export function PelacakGPS({ perjalananId, armadaId }: PelacakGPSProps) {
           </div>
         </div>
         <div>
-          <div className="text-[11px] text-gray-500">Kecepatan</div>
+          <div className="text-xs text-gray-500">Kecepatan</div>
           <div className="font-semibold text-gray-900">
             {trackSummary.currentSpeedMps === null ? '—' : `${Math.round(trackSummary.currentSpeedMps * 3.6)} km/j`}
           </div>
         </div>
         <div>
-          <div className="text-[11px] text-gray-500">Elevasi</div>
+          <div className="text-xs text-gray-500">Elevasi</div>
           <div className="font-semibold text-gray-900">
             {trackSummary.elevationM === null ? '—' : `${Math.round(trackSummary.elevationM)} m`}
           </div>

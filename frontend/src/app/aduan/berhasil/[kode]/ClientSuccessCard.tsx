@@ -23,9 +23,9 @@ export function ClientSuccessCard({ kode }: ClientSuccessCardProps) {
   };
 
   return (
-    <Card className="w-full max-w-lg p-6 sm:p-8 text-center space-y-6 shadow-md border-emerald-200">
+    <Card padding="none" className="w-full min-w-0 max-w-lg p-4 sm:p-8 text-center space-y-4 sm:space-y-6 shadow-md border-emerald-200">
       {/* Icon Centang Sukses */}
-      <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-primary flex items-center justify-center">
+      <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto rounded-full bg-emerald-100 text-primary flex items-center justify-center">
         <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
         </svg>
@@ -35,24 +35,24 @@ export function ClientSuccessCard({ kode }: ClientSuccessCardProps) {
         <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
           Aduan Berhasil Dikirim!
         </h1>
-        <p className="text-xs sm:text-sm text-gray-600 max-w-md mx-auto">
+        <p className="text-sm text-gray-600 leading-relaxed max-w-md mx-auto">
           Terima kasih atas kepedulian Anda terhadap kebersihan lingkungan di Kabupaten Kuningan. Laporan Anda telah masuk ke sistem operasional DLH.
         </p>
       </div>
 
       {/* Box Nomor Laporan Aduan */}
-      <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-4 sm:p-5 space-y-3">
+      <div className="min-w-0 bg-emerald-50/80 border border-emerald-200 rounded-xl p-3 sm:p-5 space-y-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-primary-dark">
           Nomor Laporan Aduan
         </span>
-        <div className="text-2xl sm:text-3xl font-extrabold font-mono text-primary tracking-wider break-all select-all">
+        <div className="text-xl sm:text-3xl font-extrabold font-mono text-primary tracking-normal sm:tracking-wider [overflow-wrap:anywhere] select-all">
           {kode}
         </div>
         <div>
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-dark transition-colors py-1 px-3 rounded-md hover:bg-emerald-100 min-h-[36px]"
+            className="inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-dark transition-colors py-2 px-2 sm:px-3 rounded-md hover:bg-emerald-100 min-h-[44px] focus-visible:outline-2 focus-visible:outline-primary"
           >
             {copied ? (
               <>
@@ -73,7 +73,7 @@ export function ClientSuccessCard({ kode }: ClientSuccessCardProps) {
         </div>
       </div>
 
-      <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-lg border border-gray-100 text-left space-y-1">
+      <div className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg border border-gray-100 text-left space-y-1">
         <p className="font-semibold text-gray-700">Catatan untuk Pelapor:</p>
         <p>
           Simpan nomor laporan aduan di atas untuk mengecek perkembangan penanganan dan respon resmi petugas pengangkut TPS.

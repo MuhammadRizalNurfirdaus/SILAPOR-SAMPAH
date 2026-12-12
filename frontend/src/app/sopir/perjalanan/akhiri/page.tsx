@@ -37,29 +37,29 @@ export default async function AkhiriPerjalananPage() {
   return (
     <div className="space-y-6">
       {/* Breadcrumb ringkas */}
-      <div className="text-xs text-gray-500 flex items-center gap-2">
-        <Link href="/sopir" className="hover:text-primary">
+      <nav aria-label="Jejak halaman" className="text-xs text-gray-500 flex flex-wrap items-center gap-x-2">
+        <Link href="/sopir" className="inline-flex min-h-[44px] items-center hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
           Dashboard
         </Link>
         <span>/</span>
-        <Link href="/sopir/perjalanan" className="hover:text-primary">
+        <Link href="/sopir/perjalanan" className="inline-flex min-h-[44px] items-center hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
           Perjalanan
         </Link>
         <span>/</span>
         <span className="text-gray-800 font-medium">Akhiri Perjalanan</span>
-      </div>
+      </nav>
 
       <div className="space-y-1">
         <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
           Akhiri Tugas Perjalanan
         </h1>
-        <p className="text-xs sm:text-sm text-gray-600">
+        <p className="text-sm text-gray-600">
           Armada: <span className="font-mono font-bold text-gray-900">{armada?.plat_nomor}</span> ({armada?.jenis})
         </p>
       </div>
 
       {/* Ringkasan Perjalanan */}
-      <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 grid grid-cols-2 gap-4 text-xs">
+      <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
         <div>
           <span className="text-gray-500 block">Waktu Mulai:</span>
           <span className="font-semibold text-gray-800">{formatWIB(trip.mulai_at)}</span>
@@ -72,7 +72,7 @@ export default async function AkhiriPerjalananPage() {
         </div>
       </div>
 
-      <Card className="p-6 sm:p-8 shadow-sm border-gray-200">
+      <Card padding="none" className="p-4 sm:p-6 shadow-sm border-gray-200">
         <FormAkhiriPerjalanan perjalananId={trip.id} jumlahBukti={jumlahBukti ?? 0} />
       </Card>
     </div>

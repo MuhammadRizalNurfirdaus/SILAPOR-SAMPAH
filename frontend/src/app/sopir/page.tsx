@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { FormMulaiPerjalanan } from './FormMulaiPerjalanan';
 import { formatWIB, getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
@@ -91,12 +90,12 @@ export default async function SopirDashboardPage({
       <div className="space-y-1">
         <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
           {activeTab === 'jadwal'
-            ? 'Jadwal Pengangkutan'
+            ? 'Jadwal Saya'
             : activeTab === 'mulai'
             ? 'Mulai Perjalanan Armada'
             : 'Dashboard Sopir'}
         </h1>
-        <p className="text-xs sm:text-sm text-gray-600">
+        <p className="text-sm leading-relaxed text-gray-600">
           Selamat bertugas, <span className="font-semibold text-gray-800">{profile.nama_lengkap}</span>.
           {activeTab === 'dashboard' && ' Pilih menu di atas atau mulai tugas hari ini dengan cepat.'}
           {activeTab === 'jadwal' && ' Lihat jadwal pengangkutan Anda dan langsung mulai perjalanan jika terjadwal hari ini.'}
@@ -108,8 +107,8 @@ export default async function SopirDashboardPage({
       {activeTab === 'dashboard' && (
         <div className="space-y-5">
           {activeTrip ? (
-            <Card className="p-6 sm:p-8 border-emerald-300 bg-emerald-50/40 shadow-sm space-y-5">
-              <div className="flex items-center justify-between">
+            <Card padding="none" className="p-4 sm:p-6 border-emerald-300 bg-emerald-50/40 shadow-sm space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                   Tugas Aktif Berjalan
                 </span>
@@ -118,7 +117,7 @@ export default async function SopirDashboardPage({
                 </Badge>
               </div>
               <div className="space-y-2">
-                <div className="text-2xl sm:text-3xl font-mono font-extrabold text-gray-900">
+                <div className="break-words text-2xl sm:text-3xl font-mono font-extrabold text-gray-900">
                   {armada?.plat_nomor ?? 'Armada'}
                 </div>
                 <p className="text-sm text-gray-700">
@@ -128,16 +127,14 @@ export default async function SopirDashboardPage({
                   Dimulai sejak: {formatWIB(activeTrip.mulai_at)}
                 </div>
               </div>
-              <Link href="/sopir/perjalanan" className="block w-full">
-                <Button variant="primary" fullWidth size="lg" className="min-h-[52px] text-base font-bold shadow-md">
-                  Lanjutkan Perjalanan Aktif &rarr;
-                </Button>
+              <Link href="/sopir/perjalanan" className="flex min-h-[56px] w-full items-center justify-center rounded-lg bg-primary px-4 py-3 text-center text-base font-bold text-white shadow-md transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                Lanjutkan Perjalanan Aktif &rarr;
               </Link>
             </Card>
           ) : (
-            <Card className="p-6 shadow-sm border-gray-200 space-y-5">
+            <Card padding="none" className="p-4 sm:p-6 shadow-sm border-gray-200 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Ringkasan Hari Ini ({today.label})
                   </span>
@@ -157,22 +154,18 @@ export default async function SopirDashboardPage({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Link href="/sopir?tab=jadwal" className="block">
-                  <Button variant="outline" fullWidth className="min-h-[48px] font-semibold">
-                    Lihat Jadwal ({jadwalSaya?.length ?? 0} TPS)
-                  </Button>
+                <Link href="/sopir?tab=jadwal" className="flex min-h-[56px] items-center justify-center rounded-lg border border-gray-300 bg-surface px-4 py-3 text-center text-sm sm:text-base font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                  Lihat Jadwal Saya ({jadwalSaya?.length ?? 0} TPS)
                 </Link>
-                <Link href="/sopir?tab=mulai" className="block">
-                  <Button variant="primary" fullWidth className="min-h-[48px] font-bold">
-                    Mulai Perjalanan &rarr;
-                  </Button>
+                <Link href="/sopir?tab=mulai" className="flex min-h-[56px] items-center justify-center rounded-lg bg-primary px-4 py-3 text-center text-sm sm:text-base font-bold text-white shadow-xs transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                  Mulai Perjalanan &rarr;
                 </Link>
               </div>
             </Card>
           )}
 
           {/* Panduan Singkat Operasional */}
-          <div className="bg-surface rounded-xl p-4 sm:p-5 border border-gray-200 space-y-2 text-xs text-gray-600">
+          <div className="bg-surface rounded-xl p-4 sm:p-5 border border-gray-200 space-y-2 text-sm leading-relaxed text-gray-600">
             <p className="font-bold text-gray-800 text-sm">Ketentuan Petugas Lapangan:</p>
             <ul className="list-disc list-inside space-y-1">
               <li>Pastikan GPS pada HP dalam keadaan aktif sebelum memulai perjalanan.</li>
@@ -198,8 +191,8 @@ export default async function SopirDashboardPage({
       {activeTab === 'mulai' && (
         <section aria-label="Mulai Perjalanan">
           {activeTrip ? (
-            <Card className="p-6 sm:p-8 border-emerald-300 bg-emerald-50/40 shadow-sm space-y-6">
-              <div className="flex items-center justify-between">
+            <Card padding="none" className="p-4 sm:p-6 border-emerald-300 bg-emerald-50/40 shadow-sm space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                   Tugas Aktif Berjalan
                 </span>
@@ -208,7 +201,7 @@ export default async function SopirDashboardPage({
                 </Badge>
               </div>
               <div className="space-y-3">
-                <div className="text-2xl sm:text-3xl font-mono font-extrabold text-gray-900">
+                <div className="break-words text-2xl sm:text-3xl font-mono font-extrabold text-gray-900">
                   {armada?.plat_nomor ?? 'Armada'}
                 </div>
                 <p className="text-sm text-gray-700">
@@ -218,19 +211,17 @@ export default async function SopirDashboardPage({
                   Dimulai sejak: {formatWIB(activeTrip.mulai_at)}
                 </div>
               </div>
-              <Link href="/sopir/perjalanan" className="block w-full">
-                <Button variant="primary" fullWidth size="lg" className="min-h-[56px] text-base font-bold shadow-md">
-                  Lanjutkan Perjalanan Aktif &rarr;
-                </Button>
+              <Link href="/sopir/perjalanan" className="flex min-h-[56px] w-full items-center justify-center rounded-lg bg-primary px-4 py-3 text-center text-base font-bold text-white shadow-md transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                Lanjutkan Perjalanan Aktif &rarr;
               </Link>
             </Card>
           ) : (
-            <Card className="p-6 sm:p-8 shadow-sm border-gray-200 space-y-6">
+            <Card padding="none" className="p-4 sm:p-6 shadow-sm border-gray-200 space-y-6">
               <div className="border-b border-gray-100 pb-4">
                 <h2 className="text-lg font-bold text-gray-900">
                   Mulai Tugas Pengangkutan (Rute Garasi)
                 </h2>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-sm leading-relaxed text-gray-600 mt-0.5">
                   Unit armada dan daftar lokasi tugas Anda mengikuti jadwal resmi DLH.
                 </p>
               </div>

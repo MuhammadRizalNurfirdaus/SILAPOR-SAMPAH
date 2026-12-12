@@ -724,7 +724,7 @@ export function KelolaDataClient({
       {/* Judul Halaman */}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
-          Kelola Data Armada, TPS, Pengguna, Sopir dan Jadwal
+          Kelola Data Armada, TPS, Pengguna, Sopir dan Jadwal Armada
         </h1>
       </div>
 
@@ -752,7 +752,7 @@ export function KelolaDataClient({
               ['tps', 'TPS'],
               ['pengguna', 'Pengguna'],
               ['sopir', 'Sopir'],
-              ['jadwal', 'Jadwal'],
+              ['jadwal', 'Jadwal Armada'],
             ] as const
           ).map(([tabKey, tabLabel]) => (
             <button
@@ -870,7 +870,7 @@ export function KelolaDataClient({
             }}
             className="font-semibold shadow-xs min-h-[42px]"
           >
-            + Tambah Jadwal
+            + Tambah Jadwal Armada
           </Button>
         )}
       </div>
@@ -1997,10 +1997,10 @@ export function KelolaDataClient({
                 <Select
                   value={jadwalFilterPlat}
                   onChange={(e) => setJadwalFilterPlat(e.target.value)}
-                  aria-label="Filter jadwal pengangkutan"
+                  aria-label="Filter jadwal armada"
                   className="text-sm"
                 >
-                  <option value="">Semua Jadwal ({initialJadwal.length})</option>
+                  <option value="">Semua Jadwal Armada ({initialJadwal.length})</option>
                   <optgroup label="Sesi">
                     <option value="sesi:Pagi">Sesi: Pagi (06.00–11.00 WIB)</option>
                     <option value="sesi:Siang">Sesi: Siang (11.00–16.00 WIB)</option>
@@ -2073,11 +2073,11 @@ export function KelolaDataClient({
         );
       })()}
 
-      {/* MODAL TAMBAH / UBAH JADWAL PENGANGKUTAN */}
+      {/* MODAL TAMBAH / UBAH JADWAL ARMADA */}
       <Dialog
         isOpen={isAddJadwalOpen}
         onClose={() => setIsAddJadwalOpen(false)}
-        title={editingJadwal ? 'Ubah Jadwal Pengangkutan' : 'Tambah Jadwal Pengangkutan'}
+        title={editingJadwal ? 'Ubah Jadwal Armada' : 'Tambah Jadwal Armada'}
       >
         <form
           onSubmit={async (e) => {
@@ -2474,7 +2474,7 @@ export function KelolaDataClient({
       <Dialog
         isOpen={Boolean(deletingJadwal)}
         onClose={() => setDeletingJadwal(null)}
-        title="Hapus Jadwal Pengangkutan"
+        title="Hapus Jadwal Armada"
       >
         <div className="p-5 sm:p-6 space-y-4">
           {jadwalError && <Alert type="error" title="Gagal">{jadwalError}</Alert>}

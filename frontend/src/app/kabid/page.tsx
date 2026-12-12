@@ -169,7 +169,7 @@ export default async function KabidDashboardPage() {
       {/* Grid Statistik Ringkasan */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         {/* 1. Beroperasi */}
-        <Card className="p-4 border-l-4 border-l-primary flex flex-col justify-between">
+        <Card padding="none" className="min-w-0 p-4 sm:p-6 border-l-4 border-l-primary flex flex-col justify-between">
           <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
             Beroperasi
           </div>
@@ -179,11 +179,11 @@ export default async function KabidDashboardPage() {
             </span>
             <span className="text-xs font-medium text-gray-500">Unit</span>
           </div>
-          <div className="mt-2 text-[11px] text-gray-500">Sedang jalan mengangkut</div>
+          <div className="mt-2 text-xs text-gray-500">Sedang jalan mengangkut</div>
         </Card>
 
         {/* 2. Di Garasi */}
-        <Card className="p-4 border-l-4 border-l-gray-400 flex flex-col justify-between">
+        <Card padding="none" className="min-w-0 p-4 sm:p-6 border-l-4 border-l-gray-400 flex flex-col justify-between">
           <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
             Di Garasi
           </div>
@@ -193,11 +193,11 @@ export default async function KabidDashboardPage() {
             </span>
             <span className="text-xs font-medium text-gray-500">Unit</span>
           </div>
-          <div className="mt-2 text-[11px] text-gray-500">Siap ditugaskan</div>
+          <div className="mt-2 text-xs text-gray-500">Siap ditugaskan</div>
         </Card>
 
         {/* 3. Perawatan */}
-        <Card className="p-4 border-l-4 border-l-warning flex flex-col justify-between">
+        <Card padding="none" className="min-w-0 p-4 sm:p-6 border-l-4 border-l-warning flex flex-col justify-between">
           <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
             Perawatan
           </div>
@@ -207,11 +207,11 @@ export default async function KabidDashboardPage() {
             </span>
             <span className="text-xs font-medium text-gray-500">Unit</span>
           </div>
-          <div className="mt-2 text-[11px] text-gray-500">Dalam perbaikan/bengkel</div>
+          <div className="mt-2 text-xs text-gray-500">Dalam perbaikan/bengkel</div>
         </Card>
 
         {/* 4. Perjalanan Hari Ini */}
-        <Card className="p-4 border-l-4 border-l-blue-500 flex flex-col justify-between">
+        <Card padding="none" className="min-w-0 p-4 sm:p-6 border-l-4 border-l-blue-500 flex flex-col justify-between">
           <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
             Perjalanan Hari Ini
           </div>
@@ -221,11 +221,11 @@ export default async function KabidDashboardPage() {
             </span>
             <span className="text-xs font-medium text-gray-500">Ritasi</span>
           </div>
-          <div className="mt-2 text-[11px] text-gray-500">Total mulai sejak 00:00 WIB</div>
+          <div className="mt-2 text-xs text-gray-500">Total mulai sejak 00:00 WIB</div>
         </Card>
 
         {/* 5. Aduan Baru */}
-        <Card className="p-4 border-l-4 border-l-danger flex flex-col justify-between col-span-2 sm:col-span-2 lg:col-span-1">
+        <Card padding="none" className="min-w-0 p-4 sm:p-6 border-l-4 border-l-danger flex flex-col justify-between col-span-2 sm:col-span-2 lg:col-span-1">
           <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
             Aduan Baru
           </div>
@@ -235,12 +235,12 @@ export default async function KabidDashboardPage() {
             </span>
             <Link
               href="/kabid/aduan?status=baru"
-              className="text-xs font-semibold text-danger hover:underline"
+              className="inline-flex min-h-[44px] items-center px-2 text-xs font-semibold text-danger hover:underline rounded-lg focus-visible:outline-2 focus-visible:outline-danger"
             >
               Lihat &rarr;
             </Link>
           </div>
-          <div className="mt-2 text-[11px] text-gray-500">Belum direspon petugas</div>
+          <div className="mt-2 text-xs text-gray-500">Belum direspon petugas</div>
         </Card>
       </div>
 
@@ -261,18 +261,20 @@ export default async function KabidDashboardPage() {
           </div>
         </div>
 
-        <KabidRealtimeMapWrapper />
+        <div className="min-w-0 [&>div>div:last-child]:p-4 sm:[&>div>div:last-child]:p-6 max-lg:[&>div>div:last-child]:max-h-none [&_.leaflet-control-zoom_a]:min-h-[44px] [&_.leaflet-control-zoom_a]:min-w-[44px] [&_.leaflet-control-zoom_a]:leading-[44px]">
+          <KabidRealtimeMapWrapper />
+        </div>
       </section>
 
       {/* Tabel / Daftar Perjalanan Aktif */}
       <section className="space-y-3 pt-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-gray-900">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 className="min-w-0 text-lg font-bold text-gray-900">
             Armada Sedang Bertugas ({activeItems.length})
           </h2>
           <Link
             href="/kabid/galeri"
-            className="text-xs font-semibold text-primary hover:underline"
+            className="inline-flex min-h-[44px] items-center self-start text-sm sm:text-xs font-semibold text-primary hover:underline rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
           >
             Lihat Semua Foto Bukti &rarr;
           </Link>
@@ -284,9 +286,9 @@ export default async function KabidDashboardPage() {
           keyExtractor={(item) => item.id}
           emptyMessage="Tidak ada armada yang sedang melakukan perjalanan saat ini."
           renderCard={(item) => (
-            <Card className="p-4 space-y-3 border border-gray-200">
+            <Card padding="none" className="min-w-0 p-4 sm:p-6 space-y-3 border border-gray-200">
               <div className="flex items-start justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <span className="font-bold text-base text-gray-900 tracking-wider block">
                     {item.plat_nomor}
                   </span>
@@ -297,13 +299,13 @@ export default async function KabidDashboardPage() {
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs text-gray-600 pt-1 border-t border-gray-100">
+              <div className="grid grid-cols-2 gap-3 text-sm text-gray-600 pt-2 border-t border-gray-100">
                 <div>
-                  <span className="text-gray-400 block text-[11px]">Sopir:</span>
+                  <span className="text-gray-500 block text-xs">Sopir:</span>
                   <span className="font-medium text-gray-800">{item.sopir_nama}</span>
                 </div>
                 <div>
-                  <span className="text-gray-400 block text-[11px]">Durasi Berjalan:</span>
+                  <span className="text-gray-500 block text-xs">Durasi Berjalan:</span>
                   <span className="font-semibold text-primary flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                     {getDuration(item.mulai_at, nowMs)}
@@ -311,7 +313,7 @@ export default async function KabidDashboardPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs">
                 <span className="text-gray-500">Mulai: {formatWIB(item.mulai_at)}</span>
                 <Badge status="info" size="sm">
                   {item.jumlah_bukti} Foto

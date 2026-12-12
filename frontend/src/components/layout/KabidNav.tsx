@@ -64,10 +64,10 @@ export function KabidNav({ className = '' }: KabidNavProps) {
   ];
 
   return (
-    <div className={`w-full overflow-hidden bg-surface border-b border-gray-200 ${className}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className={`w-full min-w-0 bg-surface border-b border-gray-200 ${className}`}>
+      <div className="max-w-7xl mx-auto pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] lg:pl-[max(2rem,env(safe-area-inset-left))] lg:pr-[max(2rem,env(safe-area-inset-right))]">
         <nav
-          className="flex space-x-2 sm:space-x-4 overflow-x-auto max-w-full py-2 -mb-px"
+          className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 lg:gap-3 max-w-full py-3"
           aria-label="Navigasi Bidang Pengelolaan Sampah"
         >
           {navItems.map((item) => {
@@ -80,7 +80,7 @@ export function KabidNav({ className = '' }: KabidNavProps) {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap min-h-[44px] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`flex min-w-0 items-center justify-center sm:justify-start gap-2 px-3 py-2.5 rounded-lg text-sm font-medium min-h-[44px] last:col-span-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary [&_svg]:shrink-0 ${
                   isActive
                     ? 'bg-primary text-white font-semibold shadow-xs'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'

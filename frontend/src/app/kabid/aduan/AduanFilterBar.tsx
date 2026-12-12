@@ -47,10 +47,10 @@ export function AduanFilterBar({
 
   return (
     <div
-      className="bg-surface p-4 rounded-xl border border-gray-200 shadow-2xs"
+      className="min-w-0 bg-surface p-4 sm:p-6 rounded-xl border border-gray-200 shadow-2xs [&_input]:text-base sm:[&_input]:text-sm [&_button]:min-h-[44px] [&_button]:text-sm [&_li_button_span]:whitespace-normal [&_li_button_span]:break-words [&_li_button_span]:text-left"
       aria-busy={isPending}
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 [&>div]:min-w-0">
         <div>
           <label htmlFor="cari-lokasi-tps" className="block text-xs font-semibold text-gray-700 mb-1">
             Lokasi TPS
@@ -74,7 +74,7 @@ export function AduanFilterBar({
             id="filter-status"
             value={filters.status}
             onChange={(e) => update({ status: e.target.value })}
-            className="text-xs"
+            className="min-w-0 text-base sm:text-sm"
           >
             <option value="semua">Semua Status</option>
             <option value="baru">Baru</option>
@@ -94,7 +94,7 @@ export function AduanFilterBar({
             value={filters.from}
             max={filters.to || undefined}
             onChange={(e) => update({ from: e.target.value })}
-            className="text-xs"
+            className="min-w-0 text-base sm:text-sm"
           />
         </div>
 
@@ -108,12 +108,12 @@ export function AduanFilterBar({
             value={filters.to}
             min={filters.from || undefined}
             onChange={(e) => update({ to: e.target.value })}
-            className="text-xs"
+            className="min-w-0 text-base sm:text-sm"
           />
         </div>
       </div>
       {isFiltered && (
-        <div className="flex justify-end items-center gap-3 mt-3">
+        <div className="flex flex-wrap justify-end items-center gap-3 mt-3">
           {isPending && (
             <span className="text-xs text-gray-500" role="status">
               Memuat…
@@ -123,6 +123,7 @@ export function AduanFilterBar({
             type="button"
             variant="outline"
             size="sm"
+            className="min-h-[44px] sm:min-h-[44px] w-full sm:w-auto"
             onClick={() => apply(EMPTY)}
           >
             Reset Filter

@@ -8,9 +8,9 @@ export default function HeaderDLH({ className = "" }: HeaderDLHProps) {
   return (
     <header className={`w-full bg-white border-b border-gray-200/90 shadow-xs select-none ${className}`}>
       {/* Banner Instansi Resmi DLH Kuningan - Membentang Penuh ke Sisi Kiri & Kanan */}
-      <div className="w-full px-4 sm:px-8 md:px-10 lg:px-12 xl:px-16 py-2.5 sm:py-3.5 flex items-center justify-between gap-3 sm:gap-6">
+      <div className="w-full px-4 sm:px-8 md:px-10 lg:px-12 xl:px-16 max-lg:[padding-left:max(1rem,env(safe-area-inset-left))] max-lg:[padding-right:max(1rem,env(safe-area-inset-right))] py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-6">
         {/* Kiri: Logo DLH Kuningan */}
-        <div className="w-12 sm:w-20 md:w-28 shrink-0 flex items-center justify-start">
+        <div className="w-10 sm:w-20 md:w-28 shrink-0 flex items-center justify-start">
           <Image
             src="/logodlh.png"
             alt="Logo Dinas Lingkungan Hidup Kabupaten Kuningan"
@@ -22,17 +22,17 @@ export default function HeaderDLH({ className = "" }: HeaderDLHProps) {
         </div>
 
         {/* Tengah: Teks Nama Instansi (DINAS LINGKUNGAN HIDUP KABUPATEN KUNINGAN) */}
-        <div className="flex flex-col items-center justify-center text-center flex-1 min-w-0 px-2 sm:px-6">
+        <div className="flex flex-col items-center justify-center text-center flex-1 min-w-0 sm:px-6">
           <h1 className="font-black text-gray-900 tracking-tight sm:tracking-normal uppercase text-xs sm:text-base md:text-xl lg:text-2xl xl:text-[26px] leading-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.04)]">
             DINAS LINGKUNGAN HIDUP
           </h1>
-          <p className="font-extrabold text-emerald-800 tracking-wider sm:tracking-widest uppercase text-[10px] sm:text-xs md:text-sm lg:text-base xl:text-lg leading-tight mt-0.5 sm:mt-1">
+          <p className="font-extrabold text-emerald-800 sm:tracking-widest uppercase text-xs md:text-sm lg:text-base xl:text-lg leading-tight mt-0.5 sm:mt-1">
             KABUPATEN KUNINGAN
           </p>
         </div>
 
         {/* Kanan: Logo Lambang Kabupaten Kuningan */}
-        <div className="w-12 sm:w-20 md:w-28 shrink-0 flex items-center justify-end">
+        <div className="w-10 sm:w-20 md:w-28 shrink-0 flex items-center justify-end">
           <Image
             src="/logokuningan.png"
             alt="Logo Kabupaten Kuningan"

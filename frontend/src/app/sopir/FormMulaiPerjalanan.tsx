@@ -142,13 +142,13 @@ export function FormMulaiPerjalanan({
       {gpsStatus === 'off' && (
         <Alert type="warning" title="GPS Belum Menyala">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span>{gpsError || 'Nyalakan GPS perangkat Anda untuk memulai perjalanan.'}</span>
+            <span className="min-w-0">{gpsError || 'Nyalakan GPS perangkat Anda untuk memulai perjalanan.'}</span>
             <Button
               type="button"
-              size="sm"
+              size="md"
               variant="outline"
               onClick={cekGps}
-              className="shrink-0 bg-white"
+              className="w-full sm:w-auto shrink-0 bg-white"
             >
               Cek Ulang GPS
             </Button>
@@ -160,7 +160,7 @@ export function FormMulaiPerjalanan({
         <>
           {/* Unit Armada Tetap Sesuai Jadwal */}
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
                 Unit Armada Anda
               </span>
@@ -172,17 +172,17 @@ export function FormMulaiPerjalanan({
                   : 'Di Garasi'}
               </span>
             </div>
-            <div className="text-xl font-mono font-extrabold text-gray-900">
+            <div className="break-words text-xl font-mono font-extrabold text-gray-900">
               {assignedArmada.plat_nomor}{' '}
               <span className="font-sans text-sm font-semibold text-gray-700">
                 — {assignedArmada.jenis}
               </span>
             </div>
             {assignedArmada.wilayah && (
-              <p className="text-xs text-gray-600">Wilayah: {assignedArmada.wilayah}</p>
+              <p className="text-sm text-gray-600">Wilayah: {assignedArmada.wilayah}</p>
             )}
             {pengangkut && (
-              <p className="text-xs text-gray-700 pt-1 border-t border-emerald-100">
+              <p className="text-sm text-gray-700 pt-1 border-t border-emerald-100">
                 <span className="font-semibold">Kru Pengangkut:</span> {pengangkut}
               </p>
             )}

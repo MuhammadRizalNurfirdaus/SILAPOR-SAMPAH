@@ -93,24 +93,25 @@ export function CekStatusForm({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-4 sm:space-y-5 [overflow-wrap:anywhere]">
       {/* Pencarian & Filter Dropdown TPS */}
-      <Card className="p-4 sm:p-5 bg-surface border border-gray-200/80 shadow-xs">
+      <Card padding="none" className="min-w-0 p-4 sm:p-5 bg-surface border border-gray-200/80 shadow-xs">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <input
               type="search"
+              aria-label="Cari aduan"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama TPS, lokasi sampah, atau nomor laporan..."
-              className="w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full min-w-0 min-h-[44px] px-3.5 py-2 text-base bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
-          <div className="w-full sm:w-64 shrink-0">
+          <div className="w-full min-w-0 sm:w-64 shrink-0">
             <Select
               value={selectedTpsId}
               onChange={(e) => setSelectedTpsId(e.target.value)}
-              className="text-sm"
+              className="min-w-0 sm:text-base"
               aria-label="Filter berdasarkan TPS"
             >
               <option value="">Semua TPS ({initialAduan.length})</option>
@@ -125,8 +126,8 @@ export function CekStatusForm({
         </div>
 
         {(search || selectedTpsId) && (
-          <div className="mt-3 flex items-center justify-between text-xs text-gray-500">
-            <span>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-xs text-gray-500">
+            <span className="min-w-0">
               Menampilkan <strong className="text-gray-800">{filteredAduan.length}</strong> dari{' '}
               {initialAduan.length} aduan
             </span>
@@ -136,7 +137,7 @@ export function CekStatusForm({
                 setSearch('');
                 setSelectedTpsId('');
               }}
-              className="text-primary font-semibold hover:underline cursor-pointer"
+              className="min-h-[44px] px-2 text-sm text-primary font-semibold hover:underline cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-primary"
             >
               Reset Filter
             </button>
@@ -146,7 +147,7 @@ export function CekStatusForm({
 
       {/* Daftar Seluruh Aduan */}
       {filteredAduan.length === 0 ? (
-        <Card className="p-8 text-center space-y-3 border border-gray-200">
+        <Card padding="none" className="p-4 py-6 sm:p-8 text-center space-y-3 border border-gray-200">
           <p className="text-sm font-medium text-gray-700">
             {initialAduan.length === 0
               ? 'Belum ada aduan yang masuk.'
@@ -156,7 +157,7 @@ export function CekStatusForm({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              className="min-h-[44px] w-full sm:w-auto"
               onClick={() => {
                 setSearch('');
                 setSelectedTpsId('');
@@ -169,15 +170,15 @@ export function CekStatusForm({
       ) : (
         <div className="space-y-4">
           {filteredAduan.map((aduan) => (
-            <Card key={aduan.id} className="p-5 sm:p-6 space-y-4 border border-gray-200/80 shadow-xs">
+            <Card key={aduan.id} padding="none" className="min-w-0 p-4 sm:p-6 space-y-4 border border-gray-200/80 shadow-xs">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-gray-100">
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-bold text-xs sm:text-sm bg-gray-100 text-gray-800 px-2.5 py-0.5 rounded">
+                    <span className="max-w-full font-mono font-bold text-xs sm:text-sm bg-gray-100 text-gray-800 px-2.5 py-0.5 rounded">
                       {aduan.kode_tiket}
                     </span>
                     {aduan.tps ? (
-                      <span className="text-xs font-semibold text-primary-dark bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                      <span className="max-w-full text-xs font-semibold text-primary-dark bg-emerald-50 px-2.5 py-0.5 rounded-full">
                         TPS: {aduan.tps.nama} ({aduan.tps.kecamatan})
                       </span>
                     ) : (
@@ -186,7 +187,7 @@ export function CekStatusForm({
                       </span>
                     )}
                   </div>
-                  <p className="text-sm sm:text-base font-semibold text-gray-900 break-words pt-1">
+                  <p className="text-sm sm:text-base font-semibold text-gray-900 [overflow-wrap:anywhere] pt-1">
                     {aduan.deskripsi_lokasi}
                   </p>
                   <p className="text-xs text-gray-500">
@@ -202,7 +203,7 @@ export function CekStatusForm({
                   Status &amp; Tindak Lanjut Petugas
                 </h3>
                 {aduan.respon.length === 0 ? (
-                  <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3.5 py-2.5">
+                  <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-3 py-2.5">
                     Laporan telah diterima dan sedang menunggu peninjauan petugas DLH.
                   </p>
                 ) : (
@@ -210,16 +211,16 @@ export function CekStatusForm({
                     {aduan.respon.map((item, idx) => (
                       <div
                         key={idx}
-                        className="rounded-lg border border-gray-200 bg-gray-50/70 px-3.5 py-2.5 space-y-2"
+                        className="min-w-0 rounded-lg border border-gray-200 bg-gray-50/70 px-3 sm:px-3.5 py-2.5 space-y-2"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <div className="space-y-0.5">
-                            <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-primary-dark">
+                          <div className="min-w-0 space-y-0.5">
+                            <span className="inline-block text-xs font-bold uppercase tracking-wider text-primary-dark">
                               {item.status}
                             </span>
-                            <p className="text-xs sm:text-sm text-gray-800">{item.catatan}</p>
+                            <p className="text-sm text-gray-800 [overflow-wrap:anywhere]">{item.catatan}</p>
                           </div>
-                          <span className="text-[11px] text-gray-500 shrink-0">
+                          <span className="text-xs text-gray-500 shrink-0">
                             {formatWIB(item.waktu)}
                           </span>
                         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -12,28 +12,38 @@ interface NavbarProps {
 
 export default function Navbar({ role = "publik", user, className = "" }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDialogElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const backdropClickRef = useRef(false);
   const pathname = usePathname();
 
-  // Tutup menu saat tombol Escape ditekan
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
+    if (!isOpen) return;
+    const menu = menuRef.current;
+    const menuButton = menuButtonRef.current;
+    const navigation = menuButton?.closest("nav");
+    const previousOverflow = document.body.style.overflow;
+    menu?.showModal();
+    document.body.style.overflow = "hidden";
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) setIsOpen(false);
     };
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    } else {
-      document.body.style.overflow = "";
-    }
+    window.addEventListener("resize", handleResize);
     return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
+      document.body.style.overflow = previousOverflow;
+      menu?.close();
+      const focusTarget = window.innerWidth >= 1024
+        ? navigation?.querySelector<HTMLAnchorElement>('a[aria-current="page"]') ?? navigation?.querySelector<HTMLAnchorElement>("a[href]")
+        : menuButton;
+      focusTarget?.focus();
     };
   }, [isOpen]);
 
   const publicLinks = [
     { href: "/", label: "Beranda" },
     { href: "/peta", label: "Peta Armada" },
+    { href: "/jadwal", label: "Jadwal Armada" },
     { href: "/aduan/baru", label: "Buat Aduan" },
     { href: "/cek-status", label: "Melihat Aduan" },
   ];
@@ -62,13 +72,13 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
   const links = staffLinks;
 
   return (
-    <nav className={`w-full bg-surface border-b border-gray-200 sticky top-0 z-40 ${className}`}>
-      <div className="w-full px-4 sm:px-8 md:px-10 lg:px-12 xl:px-16">
-        <div className="flex items-center justify-between h-16">
+    <nav aria-label="Navigasi utama" className={`w-full bg-surface border-b border-gray-200 sticky top-0 z-40 ${className}`}>
+      <div className="w-full px-4 sm:px-8 md:px-10 lg:px-12 xl:px-16 max-lg:[padding-left:max(1rem,env(safe-area-inset-left))] max-lg:[padding-right:max(1rem,env(safe-area-inset-right))]">
+        <div className="flex items-center justify-between h-14 sm:h-16">
           {/* Logo / Brand Name */}
           <Link
             href="/"
-            className="flex items-center gap-2 text-primary font-bold text-lg sm:text-xl tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md py-1"
+             className="flex min-h-[44px] items-center gap-2 text-primary font-bold text-lg sm:text-xl tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md py-1"
           >
             <span>SILAPOR SAMPAH</span>
           </Link>
@@ -81,7 +91,8 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors min-h-[40px] flex items-center ${
+                  aria-current={isActive ? "page" : undefined}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors min-h-[44px] flex items-center focus-visible:outline-2 focus-visible:outline-primary ${
                     isActive
                       ? "bg-primary-light text-primary-dark font-semibold"
                       : "text-gray-700 hover:text-primary hover:bg-gray-100"
@@ -110,7 +121,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
             ) : (
               <Link
                 href="/login"
-                className="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-xs transition-colors min-h-[40px] flex items-center"
+                 className="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-xs transition-colors min-h-[44px] flex items-center"
               >
                 Masuk
               </Link>
@@ -120,10 +131,12 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
           {/* Mobile Hamburger Button (< 1024px) */}
           <div className="flex lg:hidden items-center">
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setIsOpen(!isOpen)}
               aria-label={isOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
               aria-expanded={isOpen}
+              aria-controls="menu-navigasi"
               className="p-2.5 rounded-lg text-gray-700 hover:text-primary hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-[44px] min-h-[44px] flex items-center justify-center"
             >
               <svg
@@ -156,24 +169,53 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
 
       {/* Mobile Drawer Backdrop & Menu (< 1024px) */}
       {isOpen && (
-        <div
-          className="fixed inset-0 z-50 lg:hidden flex flex-col bg-black/40 backdrop-blur-xs"
-          onClick={() => setIsOpen(false)}
+        <dialog
+          ref={menuRef}
+          id="menu-navigasi"
+          aria-labelledby="judul-menu-navigasi"
+          className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-transparent p-0 backdrop:bg-black/40 backdrop:backdrop-blur-xs lg:hidden"
+          onCancel={(event) => {
+            event.preventDefault();
+            setIsOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Tab") return;
+            const controls = event.currentTarget.querySelectorAll<HTMLElement>("a[href], button");
+            const first = controls[0];
+            const last = controls[controls.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+              event.preventDefault();
+              last?.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+              event.preventDefault();
+              first?.focus();
+            }
+          }}
+          onPointerDownCapture={(event) => {
+            backdropClickRef.current = event.target === event.currentTarget;
+          }}
+          onPointerUpCapture={(event) => {
+            backdropClickRef.current = backdropClickRef.current && event.target === event.currentTarget;
+          }}
+          onClick={(event) => {
+            const shouldClose = event.target === event.currentTarget && backdropClickRef.current;
+            backdropClickRef.current = false;
+            if (shouldClose) setIsOpen(false);
+          }}
         >
           <div
-            className="w-full max-w-sm bg-surface shadow-xl h-full flex flex-col p-6 ml-auto overflow-y-auto animate-in slide-in-from-right duration-200"
-            onClick={(e) => e.stopPropagation()}
-            style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
+            className="w-full max-w-sm bg-surface shadow-xl h-full flex flex-col p-4 sm:p-6 ml-auto overflow-y-auto overscroll-contain"
+            style={{ paddingTop: "max(1rem, env(safe-area-inset-top))", paddingBottom: "max(1rem, env(safe-area-inset-bottom))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}
           >
             <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
-              <span className="font-bold text-primary text-base">Menu Navigasi</span>
+              <h2 id="judul-menu-navigasi" className="font-bold text-primary text-base">Menu Navigasi</h2>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
                 className="p-2 text-gray-500 hover:text-gray-900 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center"
                 aria-label="Tutup menu"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -186,6 +228,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
                   <Link
                     key={link.href}
                     href={link.href}
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => setIsOpen(false)}
                     className={`px-4 py-3 rounded-lg text-base font-medium transition-colors min-h-[48px] flex items-center ${
                       isActive
@@ -222,7 +265,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
               )}
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </nav>
   );

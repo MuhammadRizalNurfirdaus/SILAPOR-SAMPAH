@@ -119,7 +119,7 @@ export default function ArmadaMapClient() {
 
   if (!isMounted) {
     return (
-      <div className="w-full h-[60dvh] md:h-[65vh] rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-center text-sm text-gray-500 font-medium">
+      <div className="w-full min-h-[320px] h-[60dvh] md:h-[65vh] rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-center px-4 text-center text-sm text-gray-500 font-medium">
         Memuat peta pemantauan...
       </div>
     );
@@ -144,11 +144,11 @@ export default function ArmadaMapClient() {
   const followedArmada = armadaList.find((a) => a.id === followedId);
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 w-full">
+    <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 w-full min-w-0">
       {/* Peta Interaktif Leaflet */}
-      <div className="flex-none lg:flex-1 min-w-0 rounded-2xl overflow-hidden border border-gray-200 shadow-sm relative h-[60dvh] md:h-[65vh] min-h-[320px]">
+      <div className="flex-none lg:flex-1 min-w-0 rounded-2xl overflow-hidden border border-gray-200 shadow-sm relative h-[60dvh] md:h-[65vh] min-h-[320px] [&_.leaflet-control-zoom_a]:w-11! [&_.leaflet-control-zoom_a]:h-11! [&_.leaflet-control-zoom_a]:leading-[44px]! [&_.leaflet-popup-close-button]:w-11! [&_.leaflet-popup-close-button]:h-11! [&_.leaflet-popup-close-button]:leading-[44px]!">
         {isLoading && (
-          <div className="absolute inset-0 bg-white/70 z-[1000] flex items-center justify-center text-sm font-semibold text-gray-700">
+          <div className="absolute inset-0 bg-white/70 z-[1000] flex items-center justify-center px-4 text-center text-sm font-semibold text-gray-700">
             Memuat data posisi armada...
           </div>
         )}
@@ -169,10 +169,10 @@ export default function ArmadaMapClient() {
           {armadaList.map((a) => (
             <Marker key={a.id} position={[a.lat, a.lng]} icon={truckIcon}>
               <Popup>
-                <div className="space-y-1 p-1">
+                <div className="space-y-1 p-1 pr-7 [overflow-wrap:anywhere]">
                   <div className="font-bold text-sm text-gray-900">{a.plat}</div>
-                  <div className="text-xs text-gray-600 capitalize">{a.jenis}</div>
-                  <div className="text-[10px] text-gray-400">
+                  <div className="text-sm text-gray-600 capitalize">{a.jenis}</div>
+                  <div className="text-xs text-gray-500">
                     Posisi: {formatWIBShort(a.waktu)}
                   </div>
                 </div>
@@ -183,18 +183,18 @@ export default function ArmadaMapClient() {
       </div>
 
       {/* Panel Daftar Armada di Bawah (<1024) atau di Samping (>=1024) per RESPONSIVE_SPEC §4.6 */}
-      <Card className="w-full lg:w-80 p-5 shrink-0 flex flex-col gap-4 max-h-[65vh] overflow-y-auto">
+      <Card padding="none" className="w-full min-w-0 lg:w-80 p-4 sm:p-5 shrink-0 flex flex-col gap-4 lg:max-h-[65vh] lg:overflow-y-auto">
         <div className="border-b border-gray-100 pb-3">
           <h2 className="text-base font-bold text-gray-900">
             Armada Beroperasi ({armadaList.length})
           </h2>
-          <p className="text-xs text-gray-500">
+          <p className="text-sm text-gray-600">
             Pembaruan lokasi otomatis tiap 5 detik (Posisi &le; 10 menit)
           </p>
         </div>
 
         {armadaList.length === 0 ? (
-          <div className="text-xs text-gray-500 italic text-center py-6">
+          <div className="text-sm text-gray-600 italic text-center py-4 sm:py-6">
             Saat ini belum ada armada aktif dengan pembaruan sinyal dalam 10 menit terakhir.
           </div>
         ) : (
@@ -202,29 +202,32 @@ export default function ArmadaMapClient() {
             {armadaList.map((a) => {
               const isFollowed = followedId === a.id;
               return (
-                <li
-                  key={a.id}
-                  onClick={() => setFollowedId(isFollowed ? null : a.id)}
-                  className={`p-3 rounded-lg border transition-colors flex flex-col gap-1.5 cursor-pointer ${
-                    isFollowed
-                      ? 'border-emerald-400 bg-emerald-50/70'
-                      : 'border-gray-100 bg-gray-50/70 hover:bg-emerald-50/50'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold text-sm text-gray-900">
-                      {a.plat}
+                <li key={a.id}>
+                  <button
+                    type="button"
+                    onClick={() => setFollowedId(isFollowed ? null : a.id)}
+                    aria-pressed={isFollowed}
+                    className={`w-full min-w-0 min-h-[44px] p-3 rounded-lg border transition-colors flex flex-col gap-1.5 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                      isFollowed
+                        ? 'border-emerald-400 bg-emerald-50/70'
+                        : 'border-gray-100 bg-gray-50/70 hover:bg-emerald-50/50'
+                    }`}
+                  >
+                    <span className="flex flex-wrap items-center justify-between gap-2 w-full">
+                      <span className="min-w-0 font-mono font-bold text-sm text-gray-900 [overflow-wrap:anywhere]">
+                        {a.plat}
+                      </span>
+                      <Badge status="beroperasi" size="sm">
+                        {isFollowed ? 'Mengikuti' : 'Ikuti'}
+                      </Badge>
                     </span>
-                    <Badge status="beroperasi" size="sm">
-                      {isFollowed ? 'Mengikuti' : 'Ikuti'}
-                    </Badge>
-                  </div>
-                  <div className="text-xs text-gray-600 capitalize">
-                    {a.jenis}
-                  </div>
-                  <div className="text-[10px] text-gray-400">
-                    Update: {formatWIBShort(a.waktu)}
-                  </div>
+                    <span className="text-sm text-gray-600 capitalize [overflow-wrap:anywhere]">
+                      {a.jenis}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      Update: {formatWIBShort(a.waktu)}
+                    </span>
+                  </button>
                 </li>
               );
             })}

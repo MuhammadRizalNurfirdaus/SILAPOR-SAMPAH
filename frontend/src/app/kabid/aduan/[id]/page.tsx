@@ -140,15 +140,15 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
     <div className="space-y-6">
       {/* Tombol Kembali & Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <Link
             href="/kabid/aduan"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline mb-1.5 min-h-[36px]"
+            className="inline-flex items-center gap-1.5 text-sm sm:text-xs font-semibold text-primary hover:underline mb-1.5 min-h-[44px] rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
           >
             &larr; Kembali ke Daftar Aduan
           </Link>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold font-mono text-gray-900 tracking-tight">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="min-w-0 break-words text-xl sm:text-2xl font-bold font-mono text-gray-900 tracking-tight">
               {aduan.kode_tiket}
             </h1>
             <Badge status={aduan.status} size="md" />
@@ -162,16 +162,16 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
       {/* Grid 2 Kolom (Desktop >= 1024px) / Ditumpuk di Mobile */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Kolom Kiri: Informasi Aduan & Foto (5 kolom) */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="min-w-0 lg:col-span-5 space-y-4">
           {/* Card Foto Aduan */}
-          <Card className="overflow-hidden border border-gray-200 shadow-2xs">
-            <div className="p-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+          <Card padding="none" className="overflow-hidden border border-gray-200 shadow-2xs">
+            <div className="px-4 py-2 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-gray-700">Foto Aduan Warga</span>
               <a
                 href={fotoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1 min-h-[32px]"
+                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 min-h-[44px] rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
               >
                 Buka Ukuran Penuh ↗
               </a>
@@ -190,7 +190,7 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
           </Card>
 
           {/* Card Informasi Pelapor & Lokasi */}
-          <Card className="p-4 sm:p-5 space-y-4 border border-gray-200 shadow-2xs text-xs sm:text-sm">
+          <Card padding="none" className="p-4 sm:p-6 space-y-4 border border-gray-200 shadow-2xs text-sm break-words">
             <h2 className="font-bold text-gray-900 text-sm border-b border-gray-100 pb-2">
               Informasi Pelapor &amp; Lokasi
             </h2>
@@ -208,7 +208,7 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
                 <div className="flex items-center gap-2">
                   <a
                     href={`tel:${aduan.no_telepon}`}
-                    className="font-medium text-gray-800 hover:text-primary flex items-center gap-1.5 text-xs py-1"
+                    className="min-h-[44px] min-w-0 font-medium text-gray-800 hover:text-primary flex items-center gap-1.5 text-sm py-1 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
@@ -220,7 +220,7 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
 
               <div>
                 <span className="text-gray-400 block text-xs">Deskripsi Titik Sampah:</span>
-                <p className="text-gray-800 bg-gray-50 p-2.5 rounded-lg border border-gray-200 leading-relaxed text-xs">
+                <p className="text-gray-800 bg-gray-50 p-3 rounded-lg border border-gray-200 leading-relaxed text-sm whitespace-pre-wrap break-words">
                   {aduan.deskripsi_lokasi}
                 </p>
               </div>
@@ -232,7 +232,7 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
                     href={`https://www.openstreetmap.org/?mlat=${aduan.lat}&mlon=${aduan.lng}#map=16/${aduan.lat}/${aduan.lng}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-primary hover:underline font-medium text-xs mt-1 min-h-[36px]"
+                    className="inline-flex min-w-0 items-center gap-2 text-primary hover:underline font-medium text-sm mt-1 min-h-[44px] rounded-lg focus-visible:outline-2 focus-visible:outline-primary [&_svg]:shrink-0"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -247,9 +247,9 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
         </div>
 
         {/* Kolom Kanan: Riwayat Respon & Form Tindak Lanjut (7 kolom) */}
-        <div className="lg:col-span-7 space-y-5">
+        <div className="min-w-0 lg:col-span-7 space-y-5">
           {/* Form Berikan Respon Baru */}
-          <Card className="p-4 sm:p-5 border border-primary/30 shadow-xs bg-surface">
+          <Card padding="none" className="p-4 sm:p-6 border border-primary/30 shadow-xs bg-surface">
             <div className="border-b border-gray-100 pb-3 mb-4">
               <h2 className="text-base font-bold text-gray-900">
                 Berikan Respon &amp; Tindak Lanjut
@@ -267,7 +267,7 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
           </Card>
 
           {/* Timeline Riwayat Respon */}
-          <Card className="p-4 sm:p-5 border border-gray-200 shadow-2xs">
+          <Card padding="none" className="p-4 sm:p-6 border border-gray-200 shadow-2xs">
             <h2 className="text-sm font-bold text-gray-900 border-b border-gray-100 pb-2 mb-4">
               Riwayat Respon Petugas ({responList.length})
             </h2>
@@ -285,18 +285,18 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
 
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                        <div className="min-w-0 flex flex-wrap items-center gap-2">
                           <Badge status={res.status_baru} size="sm" />
                           <span className="text-xs font-semibold text-gray-800">
                             {res.petugas?.nama_lengkap || 'Petugas DLH'}
                           </span>
                         </div>
-                        <span className="text-[11px] text-gray-400">
+                        <span className="text-xs text-gray-500">
                           {formatWIB(res.created_at)}
                         </span>
                       </div>
 
-                      <p className="text-xs text-gray-700 bg-gray-50 p-2.5 rounded-lg border border-gray-200 leading-relaxed whitespace-pre-wrap">
+                      <p className="text-sm text-gray-700 bg-gray-50 p-3 rounded-lg border border-gray-200 leading-relaxed whitespace-pre-wrap break-words">
                         {res.catatan}
                       </p>
 
