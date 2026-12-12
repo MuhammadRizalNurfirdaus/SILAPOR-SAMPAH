@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { mulaiPerjalananAction } from './actions';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
@@ -46,6 +46,8 @@ export function FormMulaiPerjalanan({
   const [isPending, setIsPending] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<'checking' | 'active' | 'off'>('checking');
   const [gpsError, setGpsError] = useState<string | null>(null);
+  const gpsChecking = useRef(false);
+  const submitting = useRef(false);
   const today = getTodayJadwalColumnWib();
   const sesiSekarang = getCurrentSesiWib();
   const pengangkut = jadwalList.find((j) => j.pengangkut)?.pengangkut;
@@ -54,29 +56,38 @@ export function FormMulaiPerjalanan({
   const adaJadwalHariIni = Boolean(assignedArmada && jadwalHariIni.length > 0);
   const adaJadwalSesuaiWaktu = Boolean(assignedArmada && jadwalSesuaiWaktu.length > 0);
 
-  const cekGps = useCallback(() => {
+  const cekGps = useCallback(async () => {
+    if (gpsChecking.current) return false;
     if (typeof window === 'undefined' || !('geolocation' in navigator)) {
       setGpsStatus('off');
       setGpsError('Perangkat atau browser ini tidak mendukung GPS.');
-      return;
+      return false;
     }
+    gpsChecking.current = true;
     setGpsStatus('checking');
     setGpsError(null);
-    navigator.geolocation.getCurrentPosition(
-      () => {
-        setGpsStatus('active');
-        setGpsError(null);
-      },
-      (err) => {
-        setGpsStatus('off');
-        setGpsError(
-          err.code === err.PERMISSION_DENIED
-            ? 'Izin lokasi GPS ditolak. Aktifkan GPS dan izinkan akses lokasi pada browser Anda.'
-            : 'GPS belum menyala atau sinyal lokasi tidak terdeteksi. Nyalakan GPS terlebih dahulu.'
+    try {
+      await new Promise<void>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          () => resolve(),
+          reject,
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
         );
-      },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
-    );
+      });
+      setGpsStatus('active');
+      setGpsError(null);
+      return true;
+    } catch (err: unknown) {
+      setGpsStatus('off');
+      setGpsError(
+        err && typeof err === 'object' && 'code' in err && err.code === 1
+          ? 'Izin lokasi GPS ditolak. Aktifkan GPS dan izinkan akses lokasi pada browser Anda.'
+          : 'GPS belum menyala atau sinyal lokasi tidak terdeteksi. Nyalakan GPS terlebih dahulu.'
+      );
+      return false;
+    } finally {
+      gpsChecking.current = false;
+    }
   }, []);
 
   useEffect(() => {
@@ -88,6 +99,7 @@ export function FormMulaiPerjalanan({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current) return;
     if (semuaTpsSelesaiHariIni) {
       setErrorMsg(`Semua TPS pada jadwal hari ${today.label} sudah selesai. Anda tidak dapat memulai perjalanan kembali hari ini.`);
       return;
@@ -109,6 +121,7 @@ export function FormMulaiPerjalanan({
       return;
     }
 
+    submitting.current = true;
     setIsPending(true);
     setErrorMsg(null);
 
@@ -116,10 +129,10 @@ export function FormMulaiPerjalanan({
     formData.append('armada_id', assignedArmada.id);
 
     try {
+      if (!(await cekGps())) return;
       const res = await mulaiPerjalananAction(formData);
       if (res?.error) {
         setErrorMsg(res.error);
-        setIsPending(false);
       }
     } catch (err: unknown) {
       // In Next.js, redirect() throws an error that should be re-thrown
@@ -127,6 +140,8 @@ export function FormMulaiPerjalanan({
         throw err;
       }
       setErrorMsg('Terjadi kesalahan saat memulai perjalanan');
+    } finally {
+      submitting.current = false;
       setIsPending(false);
     }
   };

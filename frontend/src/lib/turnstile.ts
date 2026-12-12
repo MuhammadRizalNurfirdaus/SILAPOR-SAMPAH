@@ -2,17 +2,18 @@
  * Memvalidasi token Cloudflare Turnstile dari sisi server.
  */
 export async function verifyTurnstile(token: string, ip: string): Promise<boolean> {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  const isProduction = process.env.NODE_ENV === 'production';
   if (!secret) {
-    return process.env.NODE_ENV !== 'production';
+    return !isProduction;
   }
 
-  // Bypass saat testing / pengembangan lokal jika memakai test dummy keys
-  if (
-    token === 'XXXX.DUMMY.TOKEN.XXXX' ||
-    secret.startsWith('1x0000000000000000000000000000000AA')
-  ) {
-    return true;
+  if (isProduction && /^[123]x0{31}AA$/.test(secret)) return false;
+  if (!token.trim()) return false;
+
+  // Token dummy hanya untuk pengembangan dengan kunci uji yang selalu sukses.
+  if (token === 'XXXX.DUMMY.TOKEN.XXXX') {
+    return !isProduction && secret === '1x0000000000000000000000000000000AA';
   }
 
   try {
@@ -24,11 +25,13 @@ export async function verifyTurnstile(token: string, ip: string): Promise<boolea
         response: token,
         remoteip: ip,
       }),
+      signal: AbortSignal.timeout(10_000),
     });
+    if (!res.ok) return false;
     const data = await res.json();
-    return data.success === true;
-  } catch (error) {
-    console.error('Turnstile verification error:', error);
-    return process.env.NODE_ENV !== 'production';
+    return data?.success === true;
+  } catch {
+    console.error('Turnstile verification failed');
+    return false;
   }
 }

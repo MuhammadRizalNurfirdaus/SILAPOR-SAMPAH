@@ -4,8 +4,9 @@ import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { TableCard, Column } from '@/components/ui/TableCard';
+import { Alert } from '@/components/ui/Alert';
 import { AduanFilterBar } from './AduanFilterBar';
-import { formatWIBShort } from '@/lib/format/date';
+import { formatWIBShort, resolveTanggalFilter } from '@/lib/format/date';
 
 export const metadata: Metadata = {
   title: 'Daftar Aduan Masyarakat | SILAPOR SAMPAH DLH Kuningan',
@@ -17,8 +18,8 @@ export const dynamic = 'force-dynamic';
 interface PageProps {
   searchParams: Promise<{
     status?: string;
-    from?: string;
-    to?: string;
+    from?: string | string[];
+    to?: string | string[];
     tpsId?: string;
     page?: string;
   }>;
@@ -38,8 +39,13 @@ interface AduanListItem {
 export default async function KabidDaftarAduanPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const statusFilter = params.status || 'semua';
-  const fromFilter = params.from || '';
-  const toFilter = params.to || '';
+  const fromFilter = typeof params.from === 'string' ? params.from : '';
+  const toFilter = typeof params.to === 'string' ? params.to : '';
+  const dateFilterError = (params.from && !resolveTanggalFilter(params.from)) || (params.to && !resolveTanggalFilter(params.to))
+    ? 'Tanggal filter tidak valid. Pilih satu tanggal kalender yang benar untuk setiap batas tanggal.'
+    : fromFilter && toFilter && fromFilter > toFilter
+      ? 'Rentang tanggal tidak valid. Tanggal awal tidak boleh melebihi tanggal akhir.'
+      : null;
   const currentPage = Math.max(1, parseInt(params.page || '1', 10) || 1);
   const pageSize = 15;
 
@@ -76,18 +82,18 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
     query = query.eq('tps_id', tpsFilter);
   }
 
-  if (fromFilter) {
+  if (!dateFilterError && fromFilter) {
     const startIso = new Date(`${fromFilter}T00:00:00+07:00`).toISOString();
     query = query.gte('created_at', startIso);
   }
 
-  if (toFilter) {
+  if (!dateFilterError && toFilter) {
     const endIso = new Date(`${toFilter}T23:59:59.999+07:00`).toISOString();
     query = query.lte('created_at', endIso);
   }
 
   const offset = (currentPage - 1) * pageSize;
-  const { data: aduanRows, count, error } = await query
+  const { data: aduanRows, count, error } = dateFilterError ? { data: [], count: 0, error: null } : await query
     .order('created_at', { ascending: false })
     .range(offset, offset + pageSize - 1);
 
@@ -193,9 +199,9 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
             Kelola laporan TPS yang belum diangkut dari warga dan berikan respon tindak lanjut.
           </p>
         </div>
-        <div className="shrink-0 text-xs font-medium text-gray-600 bg-surface px-3 py-2 rounded-lg border border-gray-200 self-start sm:self-auto">
+        {!dateFilterError && <div className="shrink-0 text-xs font-medium text-gray-600 bg-surface px-3 py-2 rounded-lg border border-gray-200 self-start sm:self-auto">
           Total: <strong className="text-gray-900">{totalCount}</strong> aduan
-        </div>
+        </div>}
       </div>
 
       {/* Filter Bar */}
@@ -211,7 +217,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
       />
 
       {/* Tabel Aduan (Desktop) / Kartu Aduan (Mobile < 768px) */}
-      <TableCard
+      {dateFilterError ? <Alert type="error" title="Filter Tanggal Tidak Valid">{dateFilterError}</Alert> : <TableCard
         data={items}
         columns={columns}
         keyExtractor={(item) => item.id}
@@ -261,7 +267,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
             </div>
           </Card>
         )}
-      />
+      />}
 
       {/* Pagination Controls */}
       {totalPages > 1 && (

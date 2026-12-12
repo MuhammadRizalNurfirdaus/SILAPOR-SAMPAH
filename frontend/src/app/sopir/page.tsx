@@ -8,7 +8,7 @@ import { formatWIB, getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/
 import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/bukti';
 import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
 import { JadwalSopir } from './JadwalSopir';
-import { Alert } from '@/components/ui/Alert';
+import { SopirQueryError } from '@/lib/sopir/query-error';
 
 export default async function SopirDashboardPage({
   searchParams,
@@ -21,19 +21,19 @@ export default async function SopirDashboardPage({
   const supabase = await createClient();
 
   // 1. Cek apakah sopir ini sudah memiliki perjalanan aktif
-  const { data: activeTrip } = await supabase
+  const { data: activeTrip, error: tripError } = await supabase
     .from('perjalanan')
     .select('id, mulai_at, armada:armada_id(id, plat_nomor, jenis, wilayah)')
     .eq('sopir_id', user.id)
     .eq('status', 'berjalan')
     .maybeSingle();
+  if (tripError) return <SopirQueryError message="Gagal memuat perjalanan aktif." href={`/sopir?tab=${activeTab}`} />;
 
   // 2. Cek jadwal & armada tetap milik sopir ini dari jadwal_pengangkutan (WIB)
   const todayDateWib = resolveTanggalFilter(undefined);
 
   const { data: jadwalSaya, error: jadwalError } = await ambilJadwalSopir(supabase, user.id);
-  if (jadwalError) console.error('Gagal memuat jadwal sopir:', jadwalError.message);
-  const jadwalLoadError = jadwalError ? 'Muat ulang halaman setelah koneksi pulih. Hubungi admin jika masalah berlanjut.' : null;
+  if (jadwalError) return <SopirQueryError message="Gagal memuat jadwal pengangkutan." href={`/sopir?tab=${activeTab}`} />;
 
   // Helper typing for joined armada
   interface JoinedArmada {
@@ -50,11 +50,12 @@ export default async function SopirDashboardPage({
   if (!activeTrip && assignedArmada) {
     const today = getTodayJadwalColumnWib();
     const startOfDayWibIso = new Date(`${todayDateWib}T00:00:00+07:00`).toISOString();
-    const { data: todayTrips } = await supabase
+    const { data: todayTrips, error: progressError } = await supabase
       .from('perjalanan')
       .select('id, bukti_pengangkutan(lokasi_nama, keterangan)')
       .eq('sopir_id', user.id)
       .gte('mulai_at', startOfDayWibIso);
+    if (progressError) return <SopirQueryError message="Gagal memuat progres TPS hari ini." href={`/sopir?tab=${activeTab}`} />;
 
     const jadwalHariIni = jadwalUntukArmada(
       jadwalSaya ?? [],
@@ -180,7 +181,6 @@ export default async function SopirDashboardPage({
       {activeTab === 'jadwal' && (
         <JadwalSopir
           jadwal={jadwalSaya ?? []}
-          error={jadwalLoadError}
           hasActiveTrip={Boolean(activeTrip)}
           semuaTpsSelesaiHariIni={semuaTpsSelesaiHariIni}
           nowIso={new Date().toISOString()}
@@ -225,15 +225,11 @@ export default async function SopirDashboardPage({
                   Unit armada dan daftar lokasi tugas Anda mengikuti jadwal resmi DLH.
                 </p>
               </div>
-              {jadwalLoadError ? (
-                <Alert type="error" title="Jadwal Gagal Dimuat">{jadwalLoadError}</Alert>
-              ) : (
-                <FormMulaiPerjalanan
-                  assignedArmada={assignedArmada}
-                  jadwalList={jadwalSaya ?? []}
-                  semuaTpsSelesaiHariIni={semuaTpsSelesaiHariIni}
-                />
-              )}
+              <FormMulaiPerjalanan
+                assignedArmada={assignedArmada}
+                jadwalList={jadwalSaya ?? []}
+                semuaTpsSelesaiHariIni={semuaTpsSelesaiHariIni}
+              />
             </Card>
           )}
         </section>

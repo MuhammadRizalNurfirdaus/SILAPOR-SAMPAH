@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 const require = createRequire(import.meta.url);
 const tracking = await import(new URL('../../../../lib/sopir/tracking.ts', import.meta.url).href);
 const validation = await import(new URL('../../../../lib/validation/gps.ts', import.meta.url).href);
+const date = await import(new URL('../../../../lib/format/date.ts', import.meta.url).href);
 const trip = { id: 'trip-a', armada_id: 'truck-a', mulai_at: '2026-12-11T00:00:00Z', selesai_at: null,
   armada: { plat_nomor: 'E 100 A', jenis: 'Arm Roll' } };
 
@@ -15,14 +16,20 @@ function setup(legacy: boolean, denied = false, previous: { lat: number; lng: nu
   const writes: Record<string, unknown>[] = [];
   const stored: Record<string, unknown>[] = [];
   const roles: string[][] = [];
+  const requests: URL[] = [];
   const client = createClient('https://supabase.example.test', 'test-key', {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: async (url, init) => {
       const parsed = new URL(String(url));
+      requests.push(parsed);
       const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
         status, headers: { 'Content-Type': 'application/json' },
       });
       if (parsed.pathname === '/rest/v1/perjalanan') return json([trip]);
+      if (parsed.pathname === '/rest/v1/rpc/posisi_armada_terbaru') return json([{
+        armada_id: trip.armada_id, plat_nomor: 'E 100 A', jenis: 'Arm Roll',
+        lat: 0, lng: 0.0001, direkam_at: '2026-12-11T00:00:10Z',
+      }]);
       if (parsed.pathname !== '/rest/v1/lokasi_armada') throw Error(`Permintaan tidak diharapkan: ${parsed.pathname}`);
       if (init?.method === 'POST') {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>;
@@ -61,7 +68,7 @@ function setup(legacy: boolean, denied = false, previous: { lat: number; lng: nu
     '@/lib/validation/gps': validation,
     '@/lib/storage/idrive': {},
     '@/lib/image-check': {},
-    '@/lib/format/date': {},
+    '@/lib/format/date': date,
     '@/lib/sopir/bukti': {},
     '@/lib/sopir/jadwal': {},
     '@/lib/jadwal': {},
@@ -76,8 +83,43 @@ function setup(legacy: boolean, denied = false, previous: { lat: number; lng: nu
     );
     return loaded.exports;
   }
-  return { load, writes, stored, roles };
+  return { load, writes, stored, roles, requests };
 }
+
+test('tanggal kalender mustahil, salah format, kosong, dan berulang ditolak sebelum kueri posisi', async () => {
+  const s = setup(false);
+  const route = s.load(new URL('./route.ts', import.meta.url));
+  for (const query of [
+    '?tanggal=2026-02-30', '?tanggal=2026-02-29', '?tanggal=2026-13-01',
+    '?tanggal=abc', '?tanggal=', '?tanggal=2026-1-1',
+    '?tanggal=2026-12-11&tanggal=2026-12-12',
+    '?tanggal=2026-12-11&tanggal=2026-12-11',
+  ]) {
+    const response = await route.GET({ nextUrl: new URL(`http://localhost/api/kabid/armada-posisi${query}`) }) as Response;
+    assert.equal(response.status, 400, query);
+    assert.match((await response.json()).error, /tanggal.*valid/i);
+  }
+  assert.equal(s.requests.length, 0);
+});
+
+test('tanggal kabisat valid memakai satu hari WIB dan tanpa tanggal tetap mode live', async () => {
+  const s = setup(false);
+  const route = s.load(new URL('./route.ts', import.meta.url));
+  const history = await route.GET({ nextUrl: new URL('http://localhost/api/kabid/armada-posisi?tanggal=2028-02-29') }) as Response;
+  assert.equal(history.status, 200);
+  assert.equal(s.requests[0].searchParams.get('mulai_at'), 'gte.2028-02-28T17:00:00.000Z');
+  assert.deepEqual(s.requests[0].searchParams.getAll('mulai_at'), ['gte.2028-02-28T17:00:00.000Z', 'lt.2028-02-29T17:00:00.000Z']);
+  const live = await route.GET({ nextUrl: new URL('http://localhost/api/kabid/armada-posisi') }) as Response;
+  assert.equal(live.status, 200);
+  assert.equal((await live.json())[0].perjalanan_id, trip.id);
+});
+
+test('guard peran tetap memblokir akses posisi sebelum kueri', async () => {
+  const s = setup(false, true);
+  const route = s.load(new URL('./route.ts', import.meta.url));
+  await assert.rejects(route.GET({ nextUrl: new URL('http://localhost/api/kabid/armada-posisi') }), /Akses ditolak/);
+  assert.equal(s.requests.length, 0);
+});
 
 for (const legacy of [true, false]) {
   test(`riwayat GPS dapat dibaca pada skema ${legacy ? 'lama' : 'metadata'}`, async () => {

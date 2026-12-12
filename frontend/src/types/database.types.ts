@@ -709,6 +709,10 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_kabid_or_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       mulai_perjalanan: { Args: { p_armada_id: string }; Returns: string }
+      simpan_laporan_operasional_batch: {
+        Args: { p_laporan: Json }
+        Returns: number
+      }
       posisi_armada_terbaru: {
         Args: Record<PropertyKey, never>
         Returns: {

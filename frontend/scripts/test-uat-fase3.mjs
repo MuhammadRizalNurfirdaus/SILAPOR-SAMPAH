@@ -83,6 +83,7 @@ async function runUAT() {
   form1.append('no_telepon', '081234567890');
   form1.append('deskripsi_lokasi', 'Jalan Veteran No. 10 Kuningan, depan pertigaan');
   form1.append('tps_id', defaultTpsId);
+  form1.append('pernyataan_keabsahan', 'true');
   form1.append('foto', new Blob([VALID_PNG_BYTES], { type: 'image/png' }), 'bukti.png');
   form1.append('cf-turnstile-response', 'XXXX.DUMMY.TOKEN.XXXX');
 
@@ -133,6 +134,7 @@ async function runUAT() {
   dupFirstForm.append('no_telepon', '081234567890');
   dupFirstForm.append('deskripsi_lokasi', 'Lokasi TPS duplikat pertama');
   dupFirstForm.append('tps_id', dupTpsId);
+  dupFirstForm.append('pernyataan_keabsahan', 'true');
   dupFirstForm.append('foto', new Blob([VALID_PNG_BYTES], { type: 'image/png' }), 'bukti.png');
   dupFirstForm.append('cf-turnstile-response', 'XXXX.DUMMY.TOKEN.XXXX');
 
@@ -154,6 +156,7 @@ async function runUAT() {
   dupForm.append('no_telepon', '081234567890');
   dupForm.append('deskripsi_lokasi', 'Lokasi duplikat TPS yang sama');
   dupForm.append('tps_id', dupTpsId);
+  dupForm.append('pernyataan_keabsahan', 'true');
   dupForm.append('foto', new Blob([VALID_PNG_BYTES], { type: 'image/png' }), 'bukti.png');
   dupForm.append('cf-turnstile-response', 'XXXX.DUMMY.TOKEN.XXXX');
 
@@ -179,6 +182,7 @@ async function runUAT() {
   dupForm2.append('no_telepon', '081234567890');
   dupForm2.append('deskripsi_lokasi', 'Lokasi setelah aduan selesai');
   dupForm2.append('tps_id', dupTpsId);
+  dupForm2.append('pernyataan_keabsahan', 'true');
   dupForm2.append('foto', new Blob([VALID_PNG_BYTES], { type: 'image/png' }), 'bukti.png');
   dupForm2.append('cf-turnstile-response', 'XXXX.DUMMY.TOKEN.XXXX');
 
@@ -213,6 +217,7 @@ async function runUAT() {
   formBadPhone.append('no_telepon', '12345'); // Format salah
   formBadPhone.append('deskripsi_lokasi', 'Jalan Ahmad Yani No 5 Kuningan');
   formBadPhone.append('tps_id', defaultTpsId);
+  formBadPhone.append('pernyataan_keabsahan', 'true');
   formBadPhone.append('foto', new Blob([VALID_PNG_BYTES], { type: 'image/png' }), 'foto.png');
   formBadPhone.append('cf-turnstile-response', 'XXXX.DUMMY.TOKEN.XXXX');
 
@@ -236,6 +241,7 @@ async function runUAT() {
   formFakeExe.append('no_telepon', '081299998888');
   formFakeExe.append('deskripsi_lokasi', 'Jalan Linggajati No 1 Kuningan');
   formFakeExe.append('tps_id', defaultTpsId);
+  formFakeExe.append('pernyataan_keabsahan', 'true');
   formFakeExe.append('foto', new Blob([FAKE_EXE_BYTES], { type: 'image/jpeg' }), 'malicious.jpg');
   formFakeExe.append('cf-turnstile-response', 'XXXX.DUMMY.TOKEN.XXXX');
 
@@ -269,6 +275,7 @@ async function runUAT() {
     f.append('no_telepon', '081234567890');
     f.append('deskripsi_lokasi', `Lokasi penanganan sampah pengujian ke-${i}`);
     f.append('tps_id', tpsIds[i - 1] || defaultTpsId);
+    f.append('pernyataan_keabsahan', 'true');
     f.append('foto', new Blob([VALID_PNG_BYTES], { type: 'image/png' }), 'foto.png');
     f.append('cf-turnstile-response', 'XXXX.DUMMY.TOKEN.XXXX');
 
@@ -289,6 +296,7 @@ async function runUAT() {
   formSpam6.append('no_telepon', '081234567890');
   formSpam6.append('deskripsi_lokasi', 'Lokasi penanganan sampah pengujian ke-6');
   formSpam6.append('tps_id', tpsIds[5] || defaultTpsId);
+  formSpam6.append('pernyataan_keabsahan', 'true');
   formSpam6.append('foto', new Blob([VALID_PNG_BYTES], { type: 'image/png' }), 'foto.png');
   formSpam6.append('cf-turnstile-response', 'XXXX.DUMMY.TOKEN.XXXX');
 

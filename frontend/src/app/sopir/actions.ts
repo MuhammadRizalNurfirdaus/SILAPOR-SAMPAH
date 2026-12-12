@@ -89,6 +89,7 @@ export async function mulaiPerjalananAction(formData: FormData) {
     return { error: error?.message || 'Gagal memulai perjalanan armada' };
   }
 
+  revalidatePath('/sopir', 'layout');
   redirect('/sopir/perjalanan');
 }
 
@@ -111,6 +112,7 @@ export async function akhiriPerjalananAction(formData: FormData) {
     return { error: error.message };
   }
 
+  revalidatePath('/sopir', 'layout');
   redirect('/sopir');
 }
 

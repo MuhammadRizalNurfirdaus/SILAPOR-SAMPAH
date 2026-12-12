@@ -259,6 +259,11 @@ export function InputLaporanOperasional({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const submittingRef = useRef(false);
+  const submissionRef = useRef<{
+    signature: string;
+    items: { id: string; lokasi: string; biaya_bbm: string; bukti_id?: string }[];
+  } | null>(null);
 
   const cocokLokasi = (b: BuktiSopirOption, lok: string) => {
     if (!lok) return true;
@@ -322,6 +327,7 @@ export function InputLaporanOperasional({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setErrorMsg(null);
     setSuccessMsg(null);
 
@@ -351,42 +357,46 @@ export function InputLaporanOperasional({
     const itemsToSave =
       lokasi === SEMUA_LOKASI && buktiTersedia.length > 0
         ? buktiTersedia.map((b, idx) => ({
-            lokasiItem: b.lokasi || lokasiLaporan,
-            buktiIdItem: b.id,
-            bbmItem: idx === 0 ? biayaBbm : '0',
+            lokasi: b.lokasi || lokasiLaporan,
+            bukti_id: b.id,
+            biaya_bbm: idx === 0 ? biayaBbm : '0',
           }))
         : [
             {
-              lokasiItem: lokasiLaporan,
-              buktiIdItem: selectedBuktiId || buktiTersedia[0]?.id || '',
-              bbmItem: biayaBbm,
+              lokasi: lokasiLaporan,
+              bukti_id: selectedBuktiId || buktiTersedia[0]?.id || undefined,
+              biaya_bbm: biayaBbm,
             },
           ];
+    const sharedFields = {
+      tanggal_operasional: tanggalOperasional,
+      armada_id: armadaId,
+      personil,
+      catatan: catatan.trim(),
+    };
+    const signature = JSON.stringify({ ...sharedFields, items: itemsToSave });
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
-      for (const item of itemsToSave) {
-        const formData = new FormData();
-        formData.append('tanggal_operasional', tanggalOperasional);
-        formData.append('armada_id', armadaId);
-        formData.append('personil', personil);
-        formData.append('lokasi', item.lokasiItem);
-        formData.append('biaya_bbm', item.bbmItem);
-        if (item.buktiIdItem) formData.append('bukti_id', item.buktiIdItem);
-        if (catatan.trim()) formData.append('catatan', catatan.trim());
+      if (submissionRef.current?.signature !== signature) {
+        submissionRef.current = {
+          signature,
+          items: itemsToSave.map((item) => ({ ...item, id: crypto.randomUUID() })),
+        };
+      }
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(sharedFields)) formData.append(key, value);
+      formData.append('items', JSON.stringify(submissionRef.current.items));
 
-        const res = await tambahLaporanOperasionalAction(formData);
-        if (!res.success) {
-          setErrorMsg(res.error || 'Gagal menyimpan laporan operasional.');
-          return;
-        }
+      const res = await tambahLaporanOperasionalAction(formData);
+      if (!res.success) {
+        setErrorMsg(res.error || 'Gagal menyimpan laporan operasional.');
+        return;
       }
 
-      setSuccessMsg(
-        itemsToSave.length > 1
-          ? `${itemsToSave.length} laporan lokasi beserta masing-masing foto bukti berhasil disimpan.`
-          : 'Laporan operasional & foto bukti berhasil disimpan.'
-      );
+      setSuccessMsg(res.message || 'Laporan operasional berhasil disimpan.');
+      submissionRef.current = null;
       setPersonil('');
       setLokasi('');
       setBiayaBbm('');
@@ -394,8 +404,9 @@ export function InputLaporanOperasional({
       setCatatan('');
       router.refresh();
     } catch {
-      setErrorMsg('Terjadi gangguan jaringan saat menyimpan laporan.');
+      setErrorMsg('Terjadi gangguan jaringan saat menyimpan laporan. Aman untuk mencoba lagi dengan data yang sama.');
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

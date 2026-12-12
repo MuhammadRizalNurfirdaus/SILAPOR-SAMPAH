@@ -5,19 +5,21 @@ import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/Card';
 import { FormAkhiriPerjalanan } from './FormAkhiriPerjalanan';
 import { formatWIB } from '@/lib/format/date';
+import { SopirQueryError } from '@/lib/sopir/query-error';
 
 export default async function AkhiriPerjalananPage() {
   const { user } = await requireRole(['sopir']);
   const supabase = await createClient();
 
   // Pastikan sopir sedang memiliki perjalanan aktif
-  const { data: trip } = await supabase
+  const { data: trip, error: tripError } = await supabase
     .from('perjalanan')
     .select('id, mulai_at, armada:armada_id(plat_nomor, jenis)')
     .eq('sopir_id', user.id)
     .eq('status', 'berjalan')
     .maybeSingle();
 
+  if (tripError) return <SopirQueryError message="Gagal memuat perjalanan aktif." href="/sopir/perjalanan/akhiri" />;
   if (!trip) {
     redirect('/sopir');
   }
@@ -29,10 +31,11 @@ export default async function AkhiriPerjalananPage() {
   const armada = trip.armada as unknown as JoinedArmada | null;
 
   // Hitung jumlah foto bukti
-  const { count: jumlahBukti } = await supabase
+  const { count: jumlahBukti, error: buktiError } = await supabase
     .from('bukti_pengangkutan')
     .select('id', { count: 'exact', head: true })
     .eq('perjalanan_id', trip.id);
+  if (buktiError || jumlahBukti === null) return <SopirQueryError message="Gagal memuat jumlah foto bukti." href="/sopir/perjalanan/akhiri" />;
 
   return (
     <div className="space-y-6">
@@ -67,13 +70,13 @@ export default async function AkhiriPerjalananPage() {
         <div>
           <span className="text-gray-500 block">Foto Bukti:</span>
           <span className={`font-bold ${Number(jumlahBukti) > 0 ? 'text-primary' : 'text-danger'}`}>
-            {jumlahBukti ?? 0} Foto Terunggah
+            {jumlahBukti} Foto Terunggah
           </span>
         </div>
       </div>
 
       <Card padding="none" className="p-4 sm:p-6 shadow-sm border-gray-200">
-        <FormAkhiriPerjalanan perjalananId={trip.id} jumlahBukti={jumlahBukti ?? 0} />
+        <FormAkhiriPerjalanan perjalananId={trip.id} jumlahBukti={jumlahBukti} />
       </Card>
     </div>
   );

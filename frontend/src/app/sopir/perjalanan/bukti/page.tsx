@@ -8,6 +8,7 @@ import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { jadwalUntukArmada } from '@/lib/sopir/bukti';
 import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
 import { FormUnggahBukti } from './FormUnggahBukti';
+import { SopirQueryError } from '@/lib/sopir/query-error';
 
 export default async function UnggahBuktiPage({
   searchParams,
@@ -26,7 +27,7 @@ export default async function UnggahBuktiPage({
     .eq('status', 'berjalan')
     .maybeSingle();
 
-  if (tripError) throw new Error('Gagal memuat perjalanan aktif. Silakan coba lagi.');
+  if (tripError) return <SopirQueryError message="Gagal memuat perjalanan aktif." href="/sopir/perjalanan/bukti" />;
   if (!trip) {
     redirect('/sopir');
   }
@@ -48,7 +49,7 @@ export default async function UnggahBuktiPage({
   ]);
 
   if (jadwalRes.error || buktiRes.error) {
-    throw new Error('Gagal memuat jadwal dan bukti pengangkutan. Silakan coba lagi.');
+    return <SopirQueryError message="Gagal memuat jadwal dan bukti pengangkutan." href="/sopir/perjalanan/bukti" />;
   }
   const jadwalHariIni = jadwalUntukArmada(
     jadwalRes.data ?? [], user.id, trip.armada_id, armada?.plat_nomor ?? ''

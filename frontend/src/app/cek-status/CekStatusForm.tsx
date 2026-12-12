@@ -117,7 +117,7 @@ export function CekStatusForm({
               <option value="">Semua TPS ({initialAduan.length})</option>
               {tpsOptions.map((tps) => (
                 <option key={tps.id} value={tps.id}>
-                  {tps.nama} ({tps.kecamatan})
+                  {tps.nama}{tps.kecamatan?.trim() ? ` (${tps.kecamatan.trim()})` : ''}
                 </option>
               ))}
               <option value="__non_tps__">Lokasi Umum / Non-TPS</option>
@@ -179,7 +179,7 @@ export function CekStatusForm({
                     </span>
                     {aduan.tps ? (
                       <span className="max-w-full text-xs font-semibold text-primary-dark bg-emerald-50 px-2.5 py-0.5 rounded-full">
-                        TPS: {aduan.tps.nama} ({aduan.tps.kecamatan})
+                        TPS: {aduan.tps.nama}{aduan.tps.kecamatan?.trim() ? ` (${aduan.tps.kecamatan.trim()})` : ''}
                       </span>
                     ) : (
                       <span className="text-xs font-medium text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-full">

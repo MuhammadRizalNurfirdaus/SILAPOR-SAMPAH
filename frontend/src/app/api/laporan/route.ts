@@ -2,12 +2,35 @@ import { NextRequest, NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { createClient } from '@/lib/supabase/server';
 import { downloadObject, type StorageBucket } from '@/lib/storage/idrive';
-import { formatWIB } from '@/lib/format/date';
+import { formatWIB, resolveTanggalFilter } from '@/lib/format/date';
 import { hitungPengangkutanMingguan } from '@/lib/jadwal';
 
 export const dynamic = 'force-dynamic';
 
 type FotoRef = { bucket: StorageBucket; path: string };
+
+const LAPORAN_PAGE_SIZE = 1000;
+const MAX_REPORT_ROWS = 10000;
+
+class BatasBarisLaporanError extends Error {
+  constructor(total: number) {
+    super(`Data laporan melebihi batas maksimal 10.000 baris (total ${total} baris). Harap perpendek rentang tanggal pencarian Anda.`);
+  }
+}
+
+async function ambilBarisLaporan<T, E>(query: {
+  range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: E | null }>;
+}) {
+  const rows: T[] = [];
+  for (let from = 0; from <= MAX_REPORT_ROWS; from += LAPORAN_PAGE_SIZE) {
+    const { data, error } = await query.range(from, Math.min(from + LAPORAN_PAGE_SIZE - 1, MAX_REPORT_ROWS));
+    if (error) return { data: null, error };
+    rows.push(...(data ?? []));
+    if (rows.length > MAX_REPORT_ROWS) throw new BatasBarisLaporanError(rows.length);
+    if ((data?.length ?? 0) < LAPORAN_PAGE_SIZE) break;
+  }
+  return { data: rows, error: null };
+}
 
 // Ukuran dibaca dari header file agar proporsi foto tidak berubah di Excel.
 function ukuranGambar(data: Uint8Array, isPng: boolean): { width: number; height: number } | null {
@@ -123,6 +146,10 @@ export async function GET(request: NextRequest) {
     const from = searchParams.get('from');
     const to = searchParams.get('to');
 
+    if (!['supir', 'operasional', 'aduan', 'perjalanan', 'jadwal', 'semua'].includes(jenis)) {
+      return NextResponse.json({ error: 'Jenis laporan tidak valid.' }, { status: 400 });
+    }
+
     if (!from || !to) {
       return NextResponse.json(
         { error: 'Tanggal awal dan tanggal akhir wajib diisi.' },
@@ -142,7 +169,7 @@ export async function GET(request: NextRequest) {
     const startDate = new Date(`${from}T00:00:00+07:00`);
     const endDate = new Date(`${to}T23:59:59.999+07:00`);
 
-    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+    if (!resolveTanggalFilter(from) || !resolveTanggalFilter(to)) {
       return NextResponse.json(
         { error: 'Nilai tanggal tidak valid.' },
         { status: 400 }
@@ -178,11 +205,15 @@ export async function GET(request: NextRequest) {
       if (!uuidRegex.test(sopirId)) {
         return NextResponse.json({ error: 'ID sopir tidak valid.' }, { status: 400 });
       }
-      const { data: sopirRow } = await supabase
+      const { data: sopirRow, error: sopirErr } = await supabase
         .from('profiles')
         .select('id, nama_lengkap')
         .eq('id', sopirId)
-        .single();
+        .maybeSingle();
+      if (sopirErr) {
+        console.error('Error fetching selected driver for export:', sopirErr);
+        return NextResponse.json({ error: 'Gagal mengambil data sopir dari database.' }, { status: 500 });
+      }
       if (!sopirRow) {
         return NextResponse.json({ error: 'Data sopir tidak ditemukan.' }, { status: 404 });
       }
@@ -206,6 +237,7 @@ export async function GET(request: NextRequest) {
     const wb = new ExcelJS.Workbook();
     wb.creator = 'SILAPOR SAMPAH DLH Kuningan';
     wb.created = new Date();
+    const fotos: Parameters<typeof tulisFoto>[] = [];
 
     let totalRowsCount = 0;
 
@@ -216,7 +248,8 @@ export async function GET(request: NextRequest) {
         .select('id, nama_lengkap')
         .eq('role', 'sopir')
         .eq('is_active', true)
-        .order('nama_lengkap');
+        .order('nama_lengkap')
+        .order('id');
 
       if (selectedSopir) {
         sopirQuery.eq('id', selectedSopir.id);
@@ -241,7 +274,7 @@ export async function GET(request: NextRequest) {
         .gte('created_at', startIso)
         .lte('created_at', endIso)
         .order('created_at', { ascending: false })
-        .limit(10001);
+        .order('id');
 
       if (selectedSopir) {
         buktiQuery = buktiQuery.eq('sopir_id', selectedSopir.id);
@@ -264,17 +297,17 @@ export async function GET(request: NextRequest) {
         .gte('tanggal_operasional', startIso)
         .lte('tanggal_operasional', endIso)
         .order('tanggal_operasional', { ascending: false })
-        .limit(10001);
+        .order('id');
 
       if (selectedSopir) {
         opsQuery = opsQuery.ilike('personil', selectedSopir.nama_lengkap.trim());
       }
 
       const [sopirListRes, buktiRes, opsRes, jadwalRes] = await Promise.all([
-        sopirQuery,
-        buktiQuery,
-        opsQuery,
-        supabase.from('jadwal_pengangkutan').select('pengemudi, pengangkut'),
+        ambilBarisLaporan(sopirQuery),
+        ambilBarisLaporan(buktiQuery),
+        ambilBarisLaporan(opsQuery),
+        ambilBarisLaporan(supabase.from('jadwal_pengangkutan').select('pengemudi, pengangkut').order('id')),
       ]);
 
       const kruByPengemudi = new Map<string, string>();
@@ -284,11 +317,12 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      if (sopirListRes.error || buktiRes.error || opsRes.error) {
+      if (sopirListRes.error || buktiRes.error || opsRes.error || jadwalRes.error) {
         console.error('Error fetching per-driver report:', {
           sopirErr: sopirListRes.error,
           buktiErr: buktiRes.error,
           opsErr: opsRes.error,
+          jadwalErr: jadwalRes.error,
         });
         return NextResponse.json(
           { error: 'Gagal mengambil data laporan per supir dari database.' },
@@ -462,7 +496,7 @@ export async function GET(request: NextRequest) {
               it.catatan,
             ]);
             r.getCell(6).numFmt = '#,##0';
-            await tulisFoto(r, 5, it.foto, it.fotoLabel);
+            fotos.push([r, 5, it.foto, it.fotoLabel]);
           }
 
           const totalDriverRow = wsDriver.addRow([
@@ -508,13 +542,13 @@ export async function GET(request: NextRequest) {
         .gte('tanggal_operasional', startIso)
         .lte('tanggal_operasional', endIso)
         .order('tanggal_operasional', { ascending: false })
-        .limit(10001);
+        .order('id');
 
       if (selectedSopir) {
         opsQuery = opsQuery.ilike('personil', selectedSopir.nama_lengkap.trim());
       }
 
-      const { data: opsRows, error: opsErr } = await opsQuery;
+      const { data: opsRows, error: opsErr } = await ambilBarisLaporan(opsQuery);
 
       if (opsErr) {
         console.error('Error fetching laporan_operasional for export:', opsErr);
@@ -578,7 +612,7 @@ export async function GET(request: NextRequest) {
         });
 
         added.getCell('biaya_bbm').numFmt = '#,##0';
-        await tulisFoto(added, 5, foto, 'Belum diverifikasi');
+        fotos.push([added, 5, foto, 'Belum diverifikasi']);
       }
 
       if (rows.length > 0) {
@@ -604,8 +638,8 @@ export async function GET(request: NextRequest) {
     }
 
     // 4. Ambil data Aduan jika diminta
-    if (jenis === 'aduan') {
-      const { data: aduanRows, error: aduanErr } = await supabase
+    if (jenis === 'aduan' || jenis === 'semua') {
+      const { data: aduanRows, error: aduanErr } = await ambilBarisLaporan(supabase
         .from('aduan')
         .select(`
           kode_tiket,
@@ -620,7 +654,7 @@ export async function GET(request: NextRequest) {
         .gte('created_at', startIso)
         .lte('created_at', endIso)
         .order('created_at', { ascending: false })
-        .limit(10001); // cek batas 10.000
+        .order('id'));
 
       if (aduanErr) {
         console.error('Error fetching aduan for export:', aduanErr);
@@ -692,13 +726,13 @@ export async function GET(request: NextRequest) {
         .gte('mulai_at', startIso)
         .lte('mulai_at', endIso)
         .order('mulai_at', { ascending: false })
-        .limit(10001);
+        .order('id');
 
       if (selectedSopir) {
         perjalanQuery = perjalanQuery.eq('sopir_id', selectedSopir.id);
       }
 
-      const { data: perjalananRows, error: perjalanErr } = await perjalanQuery;
+      const { data: perjalananRows, error: perjalanErr } = await ambilBarisLaporan(perjalanQuery);
 
       if (perjalanErr) {
         console.error('Error fetching perjalanan for export:', perjalanErr);
@@ -750,12 +784,14 @@ export async function GET(request: NextRequest) {
     }
 
     // 4b. Ambil data Jadwal Armada 2026 (Arm Roll 1-7 & Dump Truck 8-22)
-    if (jenis === 'jadwal' || jenis === 'semua') {
-      const { data: jadwalRows, error: jadwalErr } = await supabase
+    if ((jenis === 'jadwal' || jenis === 'semua') && from <= '2026-12-31' && to >= '2026-01-01') {
+      const { data: jadwalRows, error: jadwalErr } = await ambilBarisLaporan(supabase
         .from('jadwal_pengangkutan')
         .select('*')
+        .eq('tahun', 2026)
         .order('nomor_urut', { ascending: true })
-        .order('lokasi', { ascending: true });
+        .order('lokasi', { ascending: true })
+        .order('id'));
 
       if (jadwalErr) {
         return NextResponse.json(
@@ -810,14 +846,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 5. Validasi batas 10.000 baris (BUILD_GUIDE §6.9)
-    if (totalRowsCount > 10000) {
-      return NextResponse.json(
-        {
-          error: `Data laporan melebihi batas maksimal 10.000 baris (total ${totalRowsCount} baris). Harap perpendek rentang tanggal pencarian Anda.`,
-        },
-        { status: 400 }
-      );
-    }
+    if (totalRowsCount > MAX_REPORT_ROWS) throw new BatasBarisLaporanError(totalRowsCount);
 
     // 6. Validasi jika tidak ada data sama sekali (UAT 12)
     if (totalRowsCount === 0) {
@@ -834,6 +863,9 @@ export async function GET(request: NextRequest) {
         { status: 404 }
       );
     }
+
+    // Foto dibaca setelah seluruh sumber lolos batas baris gabungan.
+    for (const foto of fotos) await tulisFoto(...foto);
 
     // 7. Tulis buffer dan kirim response file Excel
     const buffer = await wb.xlsx.writeBuffer();
@@ -857,6 +889,9 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error: unknown) {
+    if (error instanceof BatasBarisLaporanError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error('Unhandled error in /api/laporan:', error);
     const errorMsg =
       error instanceof Error

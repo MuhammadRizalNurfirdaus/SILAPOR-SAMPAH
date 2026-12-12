@@ -24,6 +24,8 @@ interface FormResponAduanProps {
   verifiedBukti?: VerifiedBuktiPreview | null;
 }
 
+const NETWORK_ERROR_MESSAGE = 'Status pengiriman respon belum dapat dipastikan. Periksa koneksi internet dan riwayat respon sebelum mencoba lagi.';
+
 export function FormResponAduan({
   aduanId,
   currentStatus,
@@ -65,15 +67,15 @@ export function FormResponAduan({
       });
 
       if (!res.success) {
-        setError(res.error || 'Gagal mengirim respon aduan.');
+        setError(/failed to fetch|fetch failed|networkerror|load failed/i.test(res.error || '')
+          ? NETWORK_ERROR_MESSAGE : res.error || 'Gagal mengirim respon aduan.');
       } else {
         setSuccess('Respon berhasil dicatat dan status aduan diperbarui.');
         setCatatan('');
         router.refresh();
       }
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : 'Terjadi kesalahan sistem.';
-      setError(errorMsg);
+    } catch {
+      setError(NETWORK_ERROR_MESSAGE);
     } finally {
       setIsLoading(false);
     }

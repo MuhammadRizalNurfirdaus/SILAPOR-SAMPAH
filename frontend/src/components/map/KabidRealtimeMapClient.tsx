@@ -7,6 +7,8 @@ import 'leaflet/dist/leaflet.css';
 import { createClient } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { Alert } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
 import { formatWIBShort } from '@/lib/format/date';
 import { summarizeGpsMetrics, summarizeGpsTrack, type StoredGpsPoint } from '@/lib/sopir/tracking';
 
@@ -89,26 +91,38 @@ export default function KabidRealtimeMapClient() {
 
   const [armadaList, setArmadaList] = useState<ArmadaRealtime[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [realtimeActive, setRealtimeActive] = useState(false);
   const [followedId, setFollowedId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
   const autoFollowInitialized = useRef(false);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    let inFlight = false;
     autoFollowInitialized.current = false;
     const supabase = createClient();
 
     // 1. Muat posisi awal armada beroperasi + riwayat rute
     async function fetchInitialPositions() {
+      if (inFlight || controller.signal.aborted) return;
+      inFlight = true;
       try {
         const endpoint = selectedDate
           ? `/api/kabid/armada-posisi?tanggal=${encodeURIComponent(selectedDate)}`
           : '/api/kabid/armada-posisi';
-        const res = await fetch(endpoint, { cache: 'no-store' });
-        if (res.ok && active) {
-          const data: ArmadaRealtime[] = await res.json();
-          setArmadaList(data);
+        const res = await fetch(endpoint, { cache: 'no-store', signal: controller.signal });
+        if (!res.ok) throw new Error('Gagal memuat posisi armada');
+        const data: ArmadaRealtime[] = await res.json();
+        if (!Array.isArray(data)) throw new Error('Data posisi armada tidak valid');
+        if (!controller.signal.aborted) {
+          setArmadaList((prev) => selectedDate ? data : data.map((snapshot) => {
+            const current = prev.find((a) => a.perjalanan_id === snapshot.perjalanan_id);
+            return current && new Date(current.direkam_at ?? 0).getTime() > new Date(snapshot.direkam_at ?? 0).getTime()
+              ? current : snapshot;
+          }));
+          setFetchError(false);
           if (data.length > 0 && (!autoFollowInitialized.current || selectedDate)) {
             autoFollowInitialized.current = true;
             setFollowedId(data[0].id);
@@ -116,10 +130,11 @@ export default function KabidRealtimeMapClient() {
             setFollowedId(null);
           }
         }
-      } catch (err) {
-        console.error('Error fetching initial kabid map positions:', err);
+      } catch {
+        if (!controller.signal.aborted) setFetchError(true);
       } finally {
-        if (active) {
+        inFlight = false;
+        if (!controller.signal.aborted) {
           setIsLoading(false);
         }
       }
@@ -129,7 +144,7 @@ export default function KabidRealtimeMapClient() {
 
     if (selectedDate) {
       return () => {
-        active = false;
+        controller.abort();
       };
     }
 
@@ -144,6 +159,7 @@ export default function KabidRealtimeMapClient() {
           table: 'lokasi_armada',
         },
         (payload) => {
+          if (controller.signal.aborted) return;
           const row = payload.new as {
             armada_id?: string;
             perjalanan_id?: string;
@@ -193,8 +209,8 @@ export default function KabidRealtimeMapClient() {
         }
       )
       .subscribe((status) => {
-        if (status === 'SUBSCRIBED' && active) {
-          setRealtimeActive(true);
+        if (!controller.signal.aborted) {
+          setRealtimeActive(status === 'SUBSCRIBED');
         }
       });
 
@@ -202,11 +218,20 @@ export default function KabidRealtimeMapClient() {
     const pollInterval = setInterval(fetchInitialPositions, 5000);
 
     return () => {
-      active = false;
+      controller.abort();
       clearInterval(pollInterval);
       supabase.removeChannel(channel);
     };
-  }, [selectedDate]);
+  }, [selectedDate, loadAttempt]);
+
+  const changeDate = (tanggal: string) => {
+    setArmadaList([]);
+    setFollowedId(null);
+    setFetchError(false);
+    setIsLoading(true);
+    setRealtimeActive(false);
+    setSelectedDate(tanggal);
+  };
 
   if (!isMounted) {
     return (
@@ -242,16 +267,16 @@ export default function KabidRealtimeMapClient() {
           <span className="relative flex h-2.5 w-2.5">
             <span
               className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                realtimeActive ? 'bg-emerald-400' : 'bg-amber-400'
+                realtimeActive && !fetchError ? 'bg-emerald-400' : 'bg-amber-400'
               }`}
             ></span>
             <span
               className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                realtimeActive ? 'bg-emerald-600' : 'bg-amber-600'
+                realtimeActive && !fetchError ? 'bg-emerald-600' : 'bg-amber-600'
               }`}
             ></span>
           </span>
-          <span>{realtimeActive ? 'Realtime Terhubung' : 'Sinkronisasi...'}</span>
+          <span>{selectedDate ? 'Mode Riwayat' : fetchError ? 'Pembaruan Gagal' : realtimeActive ? 'Realtime Terhubung' : 'Sinkronisasi...'}</span>
         </div>
 
         {isLoading && (
@@ -327,7 +352,7 @@ export default function KabidRealtimeMapClient() {
                         <div className="font-mono font-bold text-sm text-gray-900">{a.plat_nomor}</div>
                         <div className="text-xs text-gray-600">{a.jenis}</div>
                         <div className="text-[10px] text-gray-500 pt-1 border-t border-gray-100">
-                          Posisi terkini: {formatWIBShort(a.direkam_at)}
+                          Posisi terakhir: {formatWIBShort(a.direkam_at)}
                         </div>
                         <div className="text-[10px] text-emerald-700 font-medium">
                           Jarak: {a.distanceM >= 1000 ? `${(a.distanceM / 1000).toFixed(2)} km` : `${Math.round(a.distanceM)} m`}
@@ -360,22 +385,14 @@ export default function KabidRealtimeMapClient() {
             <input
               type="date"
               value={selectedDate}
-              onChange={(e) => {
-                setIsLoading(true);
-                setRealtimeActive(false);
-                setSelectedDate(e.target.value);
-              }}
+              onChange={(e) => changeDate(e.target.value)}
               aria-label="Filter riwayat rute berdasarkan tanggal"
               className="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
             />
             {selectedDate && (
               <button
                 type="button"
-                onClick={() => {
-                  setIsLoading(true);
-                  setRealtimeActive(false);
-                  setSelectedDate('');
-                }}
+                onClick={() => changeDate('')}
                 className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-primary-dark hover:bg-emerald-100 cursor-pointer shrink-0"
               >
                 Live
@@ -384,7 +401,29 @@ export default function KabidRealtimeMapClient() {
           </div>
         </div>
 
-        {armadaList.length === 0 ? (
+        {fetchError && (
+          <Alert type={armadaList.length > 0 ? 'warning' : 'error'} title="Pembaruan Posisi Gagal">
+            <p>{armadaList.length > 0
+              ? 'Gagal memperbarui posisi armada. Peta dan daftar menampilkan posisi terakhir yang mungkin sudah tidak akurat.'
+              : 'Gagal memuat posisi armada. Periksa koneksi internet Anda, lalu coba lagi.'}</p>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2"
+              disabled={isLoading}
+              onClick={() => {
+                setIsLoading(true);
+                setLoadAttempt((attempt) => attempt + 1);
+              }}
+            >
+              Coba Lagi
+            </Button>
+          </Alert>
+        )}
+
+        {isLoading && armadaList.length === 0 ? (
+          <p role="status" className="text-sm text-gray-600 text-center">Memuat posisi armada...</p>
+        ) : armadaList.length === 0 ? !fetchError && (
           <div className="text-xs text-gray-500 italic text-center py-6">
             {selectedDate ? 'Tidak ada riwayat perjalanan pada tanggal ini.' : 'Tidak ada armada yang sedang melakukan tugas perjalanan saat ini.'}
           </div>

@@ -11,14 +11,17 @@ interface ClientSuccessCardProps {
 
 export function ClientSuccessCard({ kode }: ClientSuccessCardProps) {
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
 
   const handleCopy = async () => {
+    setCopied(false);
+    setCopyError(false);
     try {
       await navigator.clipboard.writeText(kode);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
-    } catch (err) {
-      console.error('Failed to copy ticket code:', err);
+    } catch {
+      setCopyError(true);
     }
   };
 
@@ -70,6 +73,11 @@ export function ClientSuccessCard({ kode }: ClientSuccessCardProps) {
               </>
             )}
           </button>
+          {copyError && (
+            <p role="alert" className="mt-2 text-sm text-danger">
+              Nomor laporan gagal disalin. Pilih nomor laporan di atas, lalu salin secara manual.
+            </p>
+          )}
         </div>
       </div>
 

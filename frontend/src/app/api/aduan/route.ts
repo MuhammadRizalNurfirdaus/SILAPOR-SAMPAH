@@ -19,7 +19,45 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    // 2. Turnstile verification
+    // 2. Validasi field teks dengan Zod
+    const parsed = aduanSchema.safeParse({
+      nama_pelapor: form.get('nama_pelapor'),
+      no_telepon: form.get('no_telepon'),
+      deskripsi_lokasi: form.get('deskripsi_lokasi'),
+      tps_id: form.get('tps_id'),
+      pernyataan_keabsahan: form.get('pernyataan_keabsahan'),
+    });
+
+    // 3. Validasi file foto (ukuran, MIME, dan magic bytes)
+    const foto = form.get('foto');
+    const isFile = foto instanceof File && foto.size > 0 && foto.size <= MAX;
+    let ext: 'jpg' | 'png' | 'webp' | null = null;
+
+    if (isFile) {
+      const headerBytes = new Uint8Array(await foto.slice(0, 16).arrayBuffer());
+      ext = headerBytes.length === 16 ? detectImage(headerBytes) : null;
+      if (ext === 'png' && (
+        headerBytes[4] !== 0x0d || headerBytes[5] !== 0x0a ||
+        headerBytes[6] !== 0x1a || headerBytes[7] !== 0x0a
+      )) ext = null;
+      if (ext && foto.type !== (ext === 'jpg' ? 'image/jpeg' : `image/${ext}`)) ext = null;
+    }
+
+    // Layar 04b: jika validasi gagal, kembalikan status 422 dengan pesan spesifik
+    if (!parsed.success || !isFile || !ext) {
+      const fields = parsed.success ? undefined : parsed.error.flatten().fieldErrors;
+      return NextResponse.json(
+        {
+          ok: false,
+          message: fields?.pernyataan_keabsahan?.[0] ?? 'Data atau ukuran foto tidak valid',
+          fields: fields ?? {},
+          foto: !ext ? 'Foto wajib, format JPG/PNG/WebP, maksimal 5 MB' : undefined,
+        },
+        { status: 422 }
+      );
+    }
+
+    // 4. Turnstile verification
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
     const turnstileToken = String(form.get('cf-turnstile-response') ?? '');
     const isTurnstileValid = await verifyTurnstile(turnstileToken, ip);
@@ -28,37 +66,6 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { ok: false, message: 'Verifikasi keamanan gagal' },
         { status: 400 }
-      );
-    }
-
-    // 3. Validasi field teks dengan Zod
-    const parsed = aduanSchema.safeParse({
-      nama_pelapor: form.get('nama_pelapor'),
-      no_telepon: form.get('no_telepon'),
-      deskripsi_lokasi: form.get('deskripsi_lokasi'),
-      tps_id: form.get('tps_id'),
-    });
-
-    // 4. Validasi file foto (ukuran & magic bytes)
-    const foto = form.get('foto');
-    const isFile = foto instanceof File && foto.size > 0 && foto.size <= MAX;
-    let ext: 'jpg' | 'png' | 'webp' | null = null;
-
-    if (isFile) {
-      const headerBytes = new Uint8Array(await foto.slice(0, 16).arrayBuffer());
-      ext = detectImage(headerBytes);
-    }
-
-    // Layar 04b: jika validasi gagal, kembalikan status 422 dengan pesan spesifik
-    if (!parsed.success || !isFile || !ext) {
-      return NextResponse.json(
-        {
-          ok: false,
-          message: 'Data atau ukuran foto tidak valid',
-          fields: parsed.success ? {} : parsed.error.flatten().fieldErrors,
-          foto: !ext ? 'Foto wajib, format JPG/PNG/WebP, maksimal 5 MB' : undefined,
-        },
-        { status: 422 }
       );
     }
 
@@ -82,7 +89,14 @@ export async function POST(req: Request) {
       .eq('tps_id', parsed.data.tps_id)
       .in('status', ['baru', 'diproses']);
 
-    if (!activeErr && (activeCount ?? 0) > 0) {
+    if (activeErr) {
+      return NextResponse.json(
+        { ok: false, message: 'Gagal memeriksa aduan aktif. Coba lagi nanti.' },
+        { status: 500 }
+      );
+    }
+
+    if ((activeCount ?? 0) > 0) {
       return NextResponse.json(
         {
           ok: false,
@@ -104,7 +118,14 @@ export async function POST(req: Request) {
       .eq('ip_hash', ipHash)
       .gte('created_at', oneHourAgo);
 
-    if (!countError && (count ?? 0) >= 5) {
+    if (countError) {
+      return NextResponse.json(
+        { ok: false, message: 'Gagal memeriksa batas pengiriman. Coba lagi nanti.' },
+        { status: 500 }
+      );
+    }
+
+    if ((count ?? 0) >= 5) {
       return NextResponse.json(
         { ok: false, message: 'Terlalu banyak aduan dari perangkat Anda. Coba lagi nanti.' },
         { status: 429 }
@@ -120,7 +141,7 @@ export async function POST(req: Request) {
         'aduan-foto',
         filePath,
         new Uint8Array(await foto.arrayBuffer()),
-        foto.type || (ext === 'jpg' ? 'image/jpeg' : `image/${ext}`)
+        ext === 'jpg' ? 'image/jpeg' : `image/${ext}`
       );
     } catch (uploadError) {
       console.error('IDrive e2 upload error:', uploadError);

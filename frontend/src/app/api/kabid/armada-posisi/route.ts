@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { groupTrailByTrip, summarizeGpsMetrics, type GpsTrip, type StoredGpsPoint } from '@/lib/sopir/tracking';
+import { resolveTanggalFilter } from '@/lib/format/date';
 
 export const dynamic = 'force-dynamic';
 const GPS_PAGE_SIZE = 1000;
@@ -50,11 +51,17 @@ function addTrackMetrics<T extends { trail: StoredGpsPoint[] }>(tracks: T[]) {
 
 export async function GET(req: NextRequest) {
   await requireRole(['kabid', 'admin']);
+  const tanggalValues = req.nextUrl.searchParams.getAll('tanggal');
+  const tanggal = tanggalValues.length
+    ? resolveTanggalFilter(tanggalValues.length > 1 ? tanggalValues : tanggalValues[0])
+    : '';
+  if (tanggalValues.length && !tanggal) {
+    return NextResponse.json({ error: 'Pilih satu tanggal kalender yang valid.' }, { status: 400 });
+  }
   const supabase = await createClient();
-  const tanggal = req.nextUrl.searchParams.get('tanggal')?.trim();
 
   // Mode riwayat rute berdasarkan tanggal WIB (YYYY-MM-DD)
-  if (tanggal && /^\d{4}-\d{2}-\d{2}$/.test(tanggal)) {
+  if (tanggal) {
     const startIso = new Date(`${tanggal}T00:00:00+07:00`).toISOString();
     const endIso = new Date(new Date(`${tanggal}T00:00:00+07:00`).getTime() + 86_400_000).toISOString();
 

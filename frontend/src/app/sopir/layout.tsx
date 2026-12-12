@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { requireRole } from '@/lib/auth/guard';
 import { Badge } from '@/components/ui/Badge';
 import { SopirNav } from '@/components/layout/SopirNav';
+import { createClient } from '@/lib/supabase/server';
+import { SopirQueryError } from '@/lib/sopir/query-error';
+import { PelacakGPS } from './perjalanan/PelacakGPS';
 
 export const metadata: Metadata = {
   title: 'Portal Sopir | SILAPOR SAMPAH DLH Kuningan',
@@ -15,7 +18,13 @@ export default async function SopirLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { profile } = await requireRole(['sopir']);
+  const { user, profile } = await requireRole(['sopir']);
+  const supabase = await createClient();
+  const { data: trip, error: tripError } = await supabase.from('perjalanan')
+    .select('id, armada_id')
+    .eq('sopir_id', user.id)
+    .eq('status', 'berjalan')
+    .maybeSingle();
 
   return (
     <div className="min-h-dvh bg-bg flex flex-col antialiased">
@@ -57,7 +66,14 @@ export default async function SopirLayout({
 
       {/* Konten Utama */}
       <main className="flex-1 min-w-0 max-w-screen-md mx-auto w-full [padding-left:max(1rem,env(safe-area-inset-left))] [padding-right:max(1rem,env(safe-area-inset-right))] py-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12 [overflow-wrap:anywhere] [&_[role=alert]>div]:min-w-0 [&_[role=alert]>div>div]:text-sm">
-        {children}
+        {tripError ? (
+          <SopirQueryError message="Gagal memuat perjalanan aktif." href="/sopir" />
+        ) : (
+          <>
+            {trip && <div className="mb-6"><PelacakGPS key={trip.id} perjalananId={trip.id} armadaId={trip.armada_id} /></div>}
+            {children}
+          </>
+        )}
       </main>
 
       {/* Bottom Navigation Lekat di Bawah */}

@@ -16,6 +16,8 @@ interface FormLaporanProps {
   sopirList?: SopirOption[];
 }
 
+const DOWNLOAD_ERROR_MESSAGE = 'Laporan gagal diunduh. Periksa koneksi internet Anda, lalu coba lagi.';
+
 export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
   // Hitung default tanggal (30 hari terakhir sampai hari ini dalam WIB)
   const today = new Date();
@@ -69,7 +71,8 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
         } else {
           errorMsg = `Gagal mengunduh laporan (Status ${res.status})`;
         }
-        setErrorState(errorMsg);
+        setErrorState(/failed to fetch|fetch failed|networkerror|load failed/i.test(errorMsg)
+          ? DOWNLOAD_ERROR_MESSAGE : errorMsg);
         return;
       }
 
@@ -98,12 +101,8 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
       setSuccessInfo(
         `Laporan operasional berhasil dibuat dan diunduh (${fileName}).`
       );
-    } catch (err: unknown) {
-      const errorMsg =
-        err instanceof Error
-          ? err.message
-          : 'Terjadi gangguan jaringan saat mengunduh laporan. Periksa koneksi internet Anda.';
-      setErrorState(errorMsg);
+    } catch {
+      setErrorState(DOWNLOAD_ERROR_MESSAGE);
     } finally {
       setIsLoading(false);
     }

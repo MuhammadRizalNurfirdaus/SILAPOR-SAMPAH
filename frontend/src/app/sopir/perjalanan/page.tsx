@@ -5,24 +5,25 @@ import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { DurasiPerjalanan } from './DurasiPerjalanan';
-import { PelacakGPS } from './PelacakGPS';
 import { formatWIB, getTodayJadwalColumnWib } from '@/lib/format/date';
 import { formatSesiLabel } from '@/lib/jadwal';
 import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/bukti';
 import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
+import { SopirQueryError } from '@/lib/sopir/query-error';
 
 export default async function PerjalananAktifPage() {
   const { user } = await requireRole(['sopir']);
   const supabase = await createClient();
 
   // 1. Ambil data perjalanan yang sedang berjalan
-  const { data: trip } = await supabase
+  const { data: trip, error: tripError } = await supabase
     .from('perjalanan')
     .select('id, mulai_at, armada_id, armada:armada_id(id, plat_nomor, jenis, wilayah)')
     .eq('sopir_id', user.id)
     .eq('status', 'berjalan')
     .maybeSingle();
 
+  if (tripError) return <SopirQueryError message="Gagal memuat perjalanan aktif." href="/sopir/perjalanan" />;
   if (!trip) {
     redirect('/sopir');
   }
@@ -49,7 +50,7 @@ export default async function PerjalananAktifPage() {
   ]);
 
   if (buktiRes.error || jadwalRes.error) {
-    throw new Error('Gagal memuat jadwal dan bukti pengangkutan. Silakan coba lagi.');
+    return <SopirQueryError message="Gagal memuat jadwal dan bukti pengangkutan." href="/sopir/perjalanan" />;
   }
   const buktiList = buktiRes.data ?? [];
   const buktiLokasi = new Set(buktiList.map((b) => normalisasiLokasi(lokasiBukti(b))));
@@ -74,9 +75,6 @@ export default async function PerjalananAktifPage() {
           Beroperasi
         </Badge>
       </div>
-
-      {/* Komponen Pelacak GPS & Screen Wake Lock */}
-      <PelacakGPS perjalananId={trip.id} armadaId={trip.armada_id} />
 
       {/* Kartu Status Kendaraan & Durasi */}
       <Card padding="none" className="p-4 sm:p-6 shadow-sm border-gray-200 space-y-6">

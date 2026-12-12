@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import imageCompression from 'browser-image-compression';
-import { Turnstile } from '@marsidev/react-turnstile';
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
@@ -20,6 +20,10 @@ interface FormErrors {
   pernyataan?: string;
 }
 
+const isDevelopment = process.env.NODE_ENV === 'development';
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
+  (isDevelopment ? '1x00000000000000000000AA' : '');
+
 export function FormAduan() {
   const router = useRouter();
 
@@ -30,6 +34,7 @@ export function FormAduan() {
   const [fotoFile, setFotoFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string>('');
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState('');
   const [pernyataanBenar, setPernyataanBenar] = useState(false);
 
@@ -37,12 +42,12 @@ export function FormAduan() {
   interface TpsItem {
     id: string;
     nama: string;
-    kecamatan: string;
     alamat: string | null;
   }
   const [tpsList, setTpsList] = useState<TpsItem[]>([]);
   const [isLoadingTps, setIsLoadingTps] = useState(true);
-  const [selectedKecamatan, setSelectedKecamatan] = useState('');
+  const [tpsError, setTpsError] = useState(false);
+  const [tpsLoadAttempt, setTpsLoadAttempt] = useState(0);
   const [selectedTpsId, setSelectedTpsId] = useState('');
 
   // UI status states
@@ -54,33 +59,63 @@ export function FormAduan() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
+  const turnstileRef = useRef<TurnstileInstance>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch('/api/public/tps');
+        const res = await fetch('/api/public/tps', {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
         if (!res.ok) throw new Error('gagal');
         const data = (await res.json()) as TpsItem[];
-        if (!cancelled) setTpsList(data ?? []);
+        if (!Array.isArray(data)) throw new Error('Data TPS tidak valid');
+        if (!controller.signal.aborted) {
+          setTpsList(data);
+          setTpsError(false);
+        }
       } catch {
-        if (!cancelled) setTpsList([]);
+        if (!controller.signal.aborted) {
+          setTpsList([]);
+          setTpsError(true);
+        }
       } finally {
-        if (!cancelled) setIsLoadingTps(false);
+        if (!controller.signal.aborted) setIsLoadingTps(false);
       }
     })();
     return () => {
-      cancelled = true;
+      controller.abort();
     };
-  }, []);
+  }, [tpsLoadAttempt]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const resetTurnstile = () => {
+    setTurnstileToken('');
+    setTurnstileError('Silakan selesaikan verifikasi keamanan kembali sebelum mengirim ulang.');
+    turnstileRef.current?.reset();
+  };
 
   // Kompresi foto otomatis di klien sebelum kirim
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Reset error foto sebelumnya
+    e.target.value = '';
+    setFotoFile(null);
+    setPreviewUrl(null);
     setErrors((prev) => ({ ...prev, foto: undefined }));
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size === 0) {
+      setErrors((prev) => ({ ...prev, foto: 'Pilih foto dalam format JPG, PNG, atau WebP yang valid.' }));
+      return;
+    }
 
     // Cek batas kasar awal sebelum kompresi (misal max 15MB file kamera mentah)
     if (file.size > 15 * 1024 * 1024) {
@@ -91,15 +126,36 @@ export function FormAduan() {
       return;
     }
 
+    setIsCompressing(true);
+    const sourceUrl = URL.createObjectURL(file);
     try {
-      setIsCompressing(true);
+      const image = new window.Image();
+      image.src = sourceUrl;
+      try {
+        await image.decode();
+        if (!image.naturalWidth || !image.naturalHeight) throw new Error('Gambar kosong');
+      } catch {
+        throw new Error('File tidak dapat dibaca sebagai foto. Pilih foto JPG, PNG, atau WebP yang valid.');
+      }
+
       const options = {
         maxSizeMB: 1.5,
         maxWidthOrHeight: 1920,
         useWebWorker: false, // worker blob diblokir CSP; kompresi tetap berjalan di main thread
       };
 
-      const compressedBlob = await imageCompression(file, options);
+      let compressedBlob: Blob;
+      try {
+        compressedBlob = await imageCompression(file, options);
+      } catch {
+        if (file.size > 5 * 1024 * 1024) {
+          throw new Error('Foto gagal dikompres. Pilih foto lain dengan ukuran maksimal 5 MB.');
+        }
+        compressedBlob = file;
+      }
+      if (compressedBlob.size === 0 || compressedBlob.size > 5 * 1024 * 1024) {
+        throw new Error('Ukuran foto setelah kompresi harus maksimal 5 MB. Pilih foto lain.');
+      }
       const processedFile = new File([compressedBlob], file.name, {
         type: compressedBlob.type,
       });
@@ -107,16 +163,19 @@ export function FormAduan() {
       setFotoFile(processedFile);
       setPreviewUrl(URL.createObjectURL(processedFile));
     } catch (err) {
-      console.warn('Gagal melakukan kompresi di klien, menggunakan file asli:', err);
-      setFotoFile(file);
-      setPreviewUrl(URL.createObjectURL(file));
+      setErrors((prev) => ({
+        ...prev,
+        foto: err instanceof Error ? err.message : 'Foto gagal diproses. Silakan pilih foto lain.',
+      }));
     } finally {
+      URL.revokeObjectURL(sourceUrl);
       setIsCompressing(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading || isCompressing) return;
     setIsLoading(true);
     setErrors({});
     setDuplicateTps(false);
@@ -143,10 +202,18 @@ export function FormAduan() {
       return;
     }
 
-    if (!selectedTpsId) {
+    if (isLoadingTps || tpsError || !selectedTpsId) {
       setErrors({
         global: 'Pilih TPS yang belum diangkut terlebih dahulu.',
       });
+      setIsLoading(false);
+      errorSummaryRef.current?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+
+    const captchaToken = turnstileToken || (isDevelopment ? 'XXXX.DUMMY.TOKEN.XXXX' : '');
+    if (!captchaToken) {
+      setErrors({ global: 'Selesaikan verifikasi keamanan sebelum mengirim aduan.' });
       setIsLoading(false);
       errorSummaryRef.current?.scrollIntoView({ behavior: 'smooth' });
       return;
@@ -158,7 +225,8 @@ export function FormAduan() {
     formData.append('deskripsi_lokasi', deskripsiLokasi);
     formData.append('tps_id', selectedTpsId);
     formData.append('foto', fotoFile);
-    formData.append('cf-turnstile-response', turnstileToken || 'XXXX.DUMMY.TOKEN.XXXX');
+    formData.append('pernyataan_keabsahan', 'true');
+    formData.append('cf-turnstile-response', captchaToken);
     if (honeypot) {
       formData.append('website', honeypot);
     }
@@ -188,6 +256,7 @@ export function FormAduan() {
           no_telepon: data.fields?.no_telepon,
           deskripsi_lokasi: data.fields?.deskripsi_lokasi,
           foto: data.foto,
+          pernyataan: data.fields?.pernyataan_keabsahan?.[0],
         });
         errorSummaryRef.current?.scrollIntoView({ behavior: 'smooth' });
         setIsLoading(false);
@@ -207,13 +276,10 @@ export function FormAduan() {
       });
       errorSummaryRef.current?.scrollIntoView({ behavior: 'smooth' });
       setIsLoading(false);
+    } finally {
+      resetTurnstile();
     }
   };
-
-  const kecamatanOptions = Array.from(new Set(tpsList.map((t) => t.kecamatan))).sort(
-    (a, b) => a.localeCompare(b, 'id')
-  );
-  const filteredTps = tpsList.filter((t) => t.kecamatan === selectedKecamatan);
 
   return (
     <form onSubmit={handleSubmit} className="min-w-0 space-y-5 sm:space-y-6 [overflow-wrap:anywhere]">
@@ -227,6 +293,7 @@ export function FormAduan() {
               {errors.no_telepon && <li>{errors.no_telepon[0]}</li>}
               {errors.deskripsi_lokasi && <li>{errors.deskripsi_lokasi[0]}</li>}
               {errors.foto && <li>{errors.foto}</li>}
+              {errors.pernyataan && <li>{errors.pernyataan}</li>}
             </ul>
           </Alert>
         </div>
@@ -288,63 +355,60 @@ export function FormAduan() {
         />
       </div>
 
-      {/* Field: Kecamatan & TPS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-        <div className="min-w-0 space-y-1.5">
-          <Select
-            label="Kecamatan"
-            id="kecamatan"
-            className="min-w-0 sm:text-base"
-            value={selectedKecamatan}
-            onChange={(e) => {
-              setSelectedKecamatan(e.target.value);
-              setSelectedTpsId('');
-            }}
-            requiredIndicator
-            required
-            disabled={isLoading || isLoadingTps}
-            error={triedSubmit && !selectedKecamatan ? 'Pilih kecamatan' : undefined}
-            helperText={isLoadingTps ? 'Memuat data TPS...' : 'Pilih kecamatan lokasi TPS'}
-          >
-            <option value="">Pilih kecamatan</option>
-            {kecamatanOptions.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="min-w-0 space-y-1.5">
-          <Select
-            label="Lokasi TPS"
-            id="tps_id"
-            name="tps_id"
-            className="min-w-0 sm:text-base"
-            value={selectedTpsId}
-            onChange={(e) => setSelectedTpsId(e.target.value)}
-            requiredIndicator
-            required
-            disabled={isLoading || isLoadingTps || !selectedKecamatan}
-            error={triedSubmit && !selectedTpsId ? 'Pilih TPS' : undefined}
-            helperText={
-              !selectedKecamatan
-                ? 'Pilih kecamatan terlebih dahulu'
-                : filteredTps.length === 0
-                ? 'Belum ada TPS terdaftar di kecamatan ini'
-                : selectedTpsId
-                ? filteredTps.find((t) => t.id === selectedTpsId)?.alamat || 'Pilih TPS yang belum diangkut'
-                : 'Tempat Pembuangan Sementara di kecamatan terpilih'
-            }
-          >
-            <option value="">Pilih TPS</option>
-            {filteredTps.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nama}
-              </option>
-            ))}
-          </Select>
-        </div>
+      {/* Field: Lokasi TPS */}
+      <div className="min-w-0 space-y-1.5">
+        <Select
+          label="Lokasi TPS"
+          id="tps_id"
+          name="tps_id"
+          className="min-w-0 sm:text-base"
+          value={selectedTpsId}
+          onChange={(e) => setSelectedTpsId(e.target.value)}
+          requiredIndicator
+          required
+          disabled={isLoading || isLoadingTps || tpsError || tpsList.length === 0}
+          error={triedSubmit && !selectedTpsId ? 'Pilih TPS' : undefined}
+          helperText={
+            isLoadingTps
+              ? 'Memuat data TPS...'
+              : tpsError
+              ? 'Data TPS gagal dimuat. Silakan coba muat ulang.'
+              : tpsList.length === 0
+              ? 'Belum ada TPS yang dapat dipilih'
+              : selectedTpsId
+              ? tpsList.find((t) => t.id === selectedTpsId)?.alamat || 'Alamat TPS belum tersedia'
+              : 'Pilih TPS yang ingin dilaporkan'
+          }
+        >
+          <option value="">Pilih TPS</option>
+          {tpsList.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.nama}
+            </option>
+          ))}
+        </Select>
       </div>
+
+      {!isLoadingTps && (tpsError || tpsList.length === 0) && (
+        <Alert type={tpsError ? 'error' : 'info'} title={tpsError ? 'Gagal Memuat Data TPS' : 'Data TPS Belum Tersedia'}>
+          <p>{tpsError
+            ? 'Data TPS gagal dimuat. Periksa koneksi internet Anda, lalu coba lagi.'
+            : 'Belum ada TPS yang dapat dipilih. Silakan coba muat ulang data.'}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-2"
+            disabled={isLoading}
+            onClick={() => {
+              setIsLoadingTps(true);
+              setSelectedTpsId('');
+              setTpsLoadAttempt((attempt) => attempt + 1);
+            }}
+          >
+            Coba Muat Ulang TPS
+          </Button>
+        </Alert>
+      )}
 
       {/* Pesan khusus jika TPS masih punya aduan aktif */}
       {duplicateTps && (
@@ -440,6 +504,7 @@ export function FormAduan() {
               <span className="min-w-0 [overflow-wrap:anywhere]">{fotoFile?.name} ({( (fotoFile?.size ?? 0) / 1024 / 1024).toFixed(2)} MB)</span>
               <button
                 type="button"
+                disabled={isLoading || isCompressing}
                 onClick={() => {
                   setFotoFile(null);
                   setPreviewUrl(null);
@@ -453,16 +518,44 @@ export function FormAduan() {
         )}
 
         {errors.foto && (
-          <p className="text-xs text-danger font-medium mt-1">{errors.foto}</p>
+          <p role="alert" className="text-xs text-danger font-medium mt-1">{errors.foto}</p>
         )}
       </div>
 
       {/* Cloudflare Turnstile CAPTCHA */}
-      <div className="pt-2 flex justify-center min-h-[65px]">
-        <Turnstile
-          siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA'}
-          onSuccess={(token) => setTurnstileToken(token)}
-        />
+      <div className="pt-2 space-y-2">
+        {turnstileSiteKey ? (
+          <div className="flex justify-center min-h-[65px]">
+            <Turnstile
+              ref={turnstileRef}
+              siteKey={turnstileSiteKey}
+              onSuccess={(token) => {
+                setTurnstileToken(token);
+                setTurnstileError(null);
+              }}
+              onExpire={() => {
+                setTurnstileToken('');
+                setTurnstileError('Verifikasi keamanan kedaluwarsa. Silakan verifikasi ulang.');
+              }}
+              onError={() => {
+                setTurnstileToken('');
+                setTurnstileError('Verifikasi keamanan gagal. Periksa koneksi internet Anda dan coba lagi.');
+              }}
+            />
+          </div>
+        ) : (
+          <p role="alert" className="text-sm text-danger">Verifikasi keamanan belum tersedia. Silakan coba lagi nanti.</p>
+        )}
+        {turnstileError ? (
+          <Alert type="warning">
+            <p>{turnstileError}</p>
+            <Button type="button" variant="outline" className="mt-2" disabled={isLoading} onClick={resetTurnstile}>
+              Ulangi Verifikasi
+            </Button>
+          </Alert>
+        ) : !turnstileToken && turnstileSiteKey ? (
+          <p role="status" className="text-sm text-gray-600 text-center">Menunggu verifikasi keamanan...</p>
+        ) : null}
       </div>
 
       {/* Pernyataan Keabsahan Laporan */}
@@ -515,6 +608,7 @@ export function FormAduan() {
           fullWidth
           size="lg"
           isLoading={isLoading || isCompressing}
+          disabled={isLoadingTps || tpsError || tpsList.length === 0 || (!isDevelopment && !turnstileToken)}
           className="min-h-[48px] text-base"
         >
           {isCompressing

@@ -6,6 +6,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { Alert } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
 import { formatWIBShort } from '@/lib/format/date';
 
 interface ArmadaData {
@@ -81,27 +83,36 @@ export default function ArmadaMapClient() {
 
   const [armadaList, setArmadaList] = useState<ArmadaData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [followedId, setFollowedId] = useState<string | null>(null);
   const autoFollowInitialized = useRef(false);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    let inFlight = false;
 
     async function loadArmada() {
+      if (inFlight) return;
+      inFlight = true;
       try {
-        const res = await fetch('/api/public/armada', { cache: 'no-store' });
-        if (res.ok && active) {
-          const data: ArmadaData[] = await res.json();
+        const res = await fetch('/api/public/armada', { cache: 'no-store', signal: controller.signal });
+        if (!res.ok) throw new Error('Gagal memuat posisi armada');
+        const data: ArmadaData[] = await res.json();
+        if (!Array.isArray(data)) throw new Error('Data posisi armada tidak valid');
+        if (!controller.signal.aborted) {
           setArmadaList(data);
+          setFetchError(false);
           if (!autoFollowInitialized.current && data.length > 0) {
             autoFollowInitialized.current = true;
             setFollowedId(data[0].id);
           }
         }
-      } catch (err) {
-        console.error('Error fetching armada:', err);
+      } catch {
+        if (!controller.signal.aborted) setFetchError(true);
       } finally {
-        if (active) {
+        inFlight = false;
+        if (!controller.signal.aborted) {
           setIsLoading(false);
         }
       }
@@ -112,10 +123,10 @@ export default function ArmadaMapClient() {
     const interval = setInterval(loadArmada, 5000);
 
     return () => {
-      active = false;
+      controller.abort();
       clearInterval(interval);
     };
-  }, []);
+  }, [loadAttempt]);
 
   if (!isMounted) {
     return (
@@ -193,7 +204,29 @@ export default function ArmadaMapClient() {
           </p>
         </div>
 
-        {armadaList.length === 0 ? (
+        {fetchError && (
+          <Alert type={armadaList.length > 0 ? 'warning' : 'error'} title="Pembaruan Posisi Gagal">
+            <p>{armadaList.length > 0
+              ? 'Gagal memperbarui posisi armada. Peta dan daftar menampilkan data terakhir yang mungkin sudah tidak akurat.'
+              : 'Gagal memuat posisi armada. Periksa koneksi internet Anda, lalu coba lagi.'}</p>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2"
+              disabled={isLoading}
+              onClick={() => {
+                setIsLoading(true);
+                setLoadAttempt((attempt) => attempt + 1);
+              }}
+            >
+              Coba Lagi
+            </Button>
+          </Alert>
+        )}
+
+        {isLoading && armadaList.length === 0 ? (
+          <p role="status" className="text-sm text-gray-600 text-center">Memuat posisi armada...</p>
+        ) : armadaList.length === 0 ? !fetchError && (
           <div className="text-sm text-gray-600 italic text-center py-4 sm:py-6">
             Saat ini belum ada armada aktif dengan pembaruan sinyal dalam 10 menit terakhir.
           </div>
