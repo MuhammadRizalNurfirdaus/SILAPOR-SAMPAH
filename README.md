@@ -400,6 +400,11 @@ Contoh password khusus pengujian: `PasswordKuningan2026!`.
 
 Pengelola menyiapkan akun uji secara lokal. Contoh password tersebut bukan kredensial akun operasional dan tidak digunakan untuk produksi.
 
+akun sopir
+nama pengguna: irman.hadiwijaya
+katasandi: sopir_123
+
+
 ### 1. Warga / Pelapor (Publik)
 
 1. Buka halaman utama atau klik menu **Buat Aduan**.
