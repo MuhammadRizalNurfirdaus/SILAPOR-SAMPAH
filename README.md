@@ -93,6 +93,8 @@ Uji browser dan lapangan tidak diulang dalam pembaruan dokumentasi ini. Catatan 
 | Kebutuhan produk | [PRD](PRD.md), [panduan implementasi](BUILD_GUIDE.md), [spesifikasi responsif](RESPONSIVE_SPEC.md), [workflow pengembangan](MASTER_PROMPT.md) |
 | Diagram use case | [Hubungan aktor dengan 17 use case](usecase.jpeg) |
 | Skenario 17 use case | [Word](skenariousecase.docx) |
+| Wireframe UC-07 | [Jadwal Masyarakat, Sopir, dan Kepala Bidang](docs/wireframe/Wireframe-SILAPOR-SAMPAH.docx) (Gambar 6, 7, 18, 19, dan 30) |
+| Wireframe UC-16 | [Laporan bulanan Kepala Bidang Pengelolaan Sampah](docs/wireframe/Wireframe-SILAPOR-SAMPAH.docx) (Gambar 31) |
 | 17 diagram aktivitas, 32 halaman cetak | [Word](activityusecase.docx), [PDF](activityusecase.pdf), [draw.io](activityusecase.drawio), [ZIP PNG/SVG](activityusecase-gambar.zip) |
 | Class diagram | [Word](classdiagram.docx), [PDF](classdiagram.pdf), [draw.io](classdiagram.drawio), [PNG](classdiagram.png), [SVG](classdiagram.svg), [ZIP](classdiagram-gambar.zip) |
 | Tampilan class dengan rincian database | [draw.io](classdiagram-database.drawio), [PNG](classdiagram-database.png), [SVG](classdiagram-database.svg) |
@@ -121,10 +123,12 @@ Dokumen kebutuhan dan model terdahulu memuat sebagian rancangan awal. Untuk peri
 | UC-13 | Memantau Posisi Armada dan Status Pengangkutan | Kepala Bidang, Masyarakat |
 | UC-14 | Memeriksa Foto Bukti Pengangkutan | Kepala Bidang |
 | UC-15 | Menerima dan Merespon Aduan Masyarakat | Kepala Bidang |
-| UC-16 | Membuat Laporan dan Ekspor Excel (.xlsx) | Kepala Bidang, Admin |
+| UC-16 | Membuat Laporan Bulanan dan Ekspor Excel (.xlsx) | Kepala Bidang Pengelolaan Sampah |
 | UC-17 | Logout Sistem | Admin, Sopir, Kepala Bidang |
 
-Kepala Bidang pada tabel merujuk Kepala Bidang Pengelolaan Sampah. Admin juga memiliki akses modul Kabid sesuai otorisasi aplikasi.
+Kepala Bidang pada tabel merujuk Kepala Bidang Pengelolaan Sampah. Dalam rancangan UC-16, hanya Kepala Bidang yang membuat dan mengekspor laporan. Pilihan bulan dan tahun mencakup tanggal pertama hingga terakhir bulan tersebut dalam WIB, untuk satu atau semua sopir.
+
+Aplikasi saat ini masih mengizinkan Admin mengakses laporan dan memilih rentang tanggal. Rincian implementasi di bawah menjelaskan perilaku aplikasi yang berjalan.
 
 ### Membaca sequence diagram
 

@@ -103,7 +103,7 @@
 			stereotype 	"include"
 			supplier   	"Use Case View::Memantau Status Penanganan Aduan"
 			quidu      	"6AE1A386007F")))
-	    (object UseCase "Membuat Laporan dan Ekspor Excel (.xlsx)"
+	    (object UseCase "Membuat Laporan Bulanan dan Ekspor Excel (.xlsx)"
 		quid       	"6AE1A221026D"
 		visible_modules 	(list dependency_list
 		    (object Dependency_Relationship
@@ -116,12 +116,7 @@
 		    (object Dependency_Relationship
 			quid       	"6AE1A55601F0"
 			supplier   	"Use Case View::Login Sistem"
-			quidu      	"6AE1A22D03A6")
-		    (object Dependency_Relationship
-			quid       	"6B057D5B0208"
-			stereotype 	"include"
-			supplier   	"Use Case View::Membuat Laporan dan Ekspor Excel (.xlsx)"
-			quidu      	"6AE1A221026D")))
+			quidu      	"6AE1A22D03A6")))
 	    (object UseCase "Memantau Posisi Armada dan Status Pengangkutan"
 		quid       	"6AE1A22902EB"
 		visible_modules 	(list dependency_list
@@ -144,11 +139,6 @@
 			stereotype 	"include"
 			supplier   	"Use Case View::Menerima dan Merespon Aduan Masyarakat"
 			quidu      	"6AE1A21701E1")
-		    (object Dependency_Relationship
-			quid       	"6AF7140A01B3"
-			stereotype 	"include"
-			supplier   	"Use Case View::Membuat Laporan dan Ekspor Excel (.xlsx)"
-			quidu      	"6AE1A221026D")
 		    (object Dependency_Relationship
 			quid       	"6AF7141002B5"
 			stereotype 	"include"
@@ -214,12 +204,7 @@
 			quid       	"6B057D69004B"
 			stereotype 	"include"
 			supplier   	"Use Case View::Memeriksa Foto Bukti Pengangkutan"
-			quidu      	"6AE1A22A0361")
-		    (object Dependency_Relationship
-			quid       	"6B057D83028B"
-			stereotype 	"include"
-			supplier   	"Use Case View::Membuat Laporan dan Ekspor Excel (.xlsx)"
-			quidu      	"6AE1A221026D")))
+			quidu      	"6AE1A22A0361")))
 	    (object UseCase "Mengakhiri Perjalanan Armada (Kembali ke Garasi)"
 		quid       	"6AE1A40302CF"
 		visible_modules 	(list dependency_list
@@ -251,7 +236,7 @@
 		roles      	(list role_list
 		    (object Role "$UNNAMED$4"
 			quid       	"6AE1A4B3008C"
-			supplier   	"Use Case View::Membuat Laporan dan Ekspor Excel (.xlsx)"
+			supplier   	"Use Case View::Membuat Laporan Bulanan dan Ekspor Excel (.xlsx)"
 			quidu      	"6AE1A221026D"
 			is_navigable 	TRUE)
 		    (object Role "$UNNAMED$5"
@@ -1085,7 +1070,7 @@
 			fill_color 	13434879
 			quidu      	"6AE1A21701E1"
 			height     	118)
-		    (object UseCaseView "Use Case View::Membuat Laporan dan Ekspor Excel (.xlsx)" @30
+		    (object UseCaseView "Use Case View::Membuat Laporan Bulanan dan Ekspor Excel (.xlsx)" @30
 			location   	(1056, 1392)
 			font       	(object Font
 			    size       	10
@@ -1103,7 +1088,7 @@
 			    nlines     	2
 			    max_width  	630
 			    justify    	0
-			    label      	"Membuat Laporan dan Ekspor Excel (.xlsx)")
+			    label      	"Membuat Laporan Bulanan dan Ekspor Excel (.xlsx)")
 			icon_style 	"Icon"
 			line_color 	3342489
 			fill_color 	13434879
@@ -1916,85 +1901,6 @@
 			    (2496, 719)
 			    (1084, 539))
 			line_style 	0)
-		    (object DependencyView "" @82
-			font       	(object Font
-			    size       	10
-			    face       	"Arial"
-			    bold       	FALSE
-			    italics    	FALSE
-			    underline  	FALSE
-			    strike     	FALSE
-			    color      	0
-			    default_color 	TRUE)
-			stereotype 	(object SegLabel @83
-			    Parent_View 	@82
-			    location   	(1519, 1265)
-			    font       	(object Font
-				size       	10
-				face       	"Arial"
-				bold       	FALSE
-				italics    	FALSE
-				underline  	FALSE
-				strike     	FALSE
-				color      	0
-				default_color 	TRUE)
-			    anchor     	10
-			    anchor_loc 	1
-			    nlines     	1
-			    max_width  	450
-			    justify    	0
-			    label      	"<<include>>"
-			    pctDist    	0.709830
-			    height     	65
-			    orientation 	0)
-			line_color 	3342489
-			quidu      	"6B057D83028B"
-			client     	@33
-			supplier   	@30
-			vertices   	(list Points
-			    (2300, 866)
-			    (1164, 1343))
-			line_style 	0)
-		    (object DependencyView "" @84
-			font       	(object Font
-			    size       	10
-			    face       	"Arial"
-			    bold       	FALSE
-			    italics    	FALSE
-			    underline  	FALSE
-			    strike     	FALSE
-			    color      	0
-			    default_color 	TRUE)
-			stereotype 	(object SegLabel @85
-			    Parent_View 	@84
-			    location   	(1730, 1995)
-			    font       	(object Font
-				size       	10
-				face       	"Arial"
-				bold       	FALSE
-				italics    	FALSE
-				underline  	FALSE
-				strike     	FALSE
-				color      	0
-				default_color 	TRUE)
-			    anchor     	10
-			    anchor_loc 	1
-			    nlines     	1
-			    max_width  	450
-			    justify    	0
-			    label      	"<<include>>"
-			    pctDist    	1.022637
-			    height     	44
-			    orientation 	1)
-			line_color 	3342489
-			quidu      	"6B057D5B0208"
-			client     	@55
-			supplier   	@30
-			vertices   	(list Points
-			    (2273, 1963)
-			    (1743, 1951)
-			    (1294, 1584))
-			line_style 	0)
 		    (object DependencyView "" @86
 			font       	(object Font
 			    size       	10
@@ -2361,46 +2267,6 @@
 			    (1788, 309)
 			    (1455, 780)
 			    (1084, 929))
-			line_style 	0)
-		    (object DependencyView "" @108
-			font       	(object Font
-			    size       	10
-			    face       	"Arial"
-			    bold       	FALSE
-			    italics    	FALSE
-			    underline  	FALSE
-			    strike     	FALSE
-			    color      	0
-			    default_color 	TRUE)
-			stereotype 	(object SegLabel @109
-			    Parent_View 	@108
-			    location   	(1509, 1023)
-			    font       	(object Font
-				size       	10
-				face       	"Arial"
-				bold       	FALSE
-				italics    	FALSE
-				underline  	FALSE
-				strike     	FALSE
-				color      	0
-				default_color 	TRUE)
-			    anchor     	10
-			    anchor_loc 	1
-			    nlines     	1
-			    max_width  	450
-			    justify    	0
-			    label      	"<<include>>"
-			    pctDist    	0.655710
-			    height     	95
-			    orientation 	1)
-			line_color 	3342489
-			quidu      	"6AF7140A01B3"
-			client     	@63
-			supplier   	@30
-			vertices   	(list Points
-			    (1854, 309)
-			    (1647, 1055)
-			    (1153, 1332))
 			line_style 	0)
 		    (object DependencyView "" @110
 			font       	(object Font

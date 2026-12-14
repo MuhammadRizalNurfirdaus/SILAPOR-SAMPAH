@@ -1,7 +1,7 @@
 # Keterlacakan Sequence Diagram SILAPOR SAMPAH
 
 Tujuh belas diagram menghubungkan langkah skenario dan aktivitas dengan pesan sequence serta operasi class. Pada UC-01, pengguna yang gagal login kembali mengisi username dan password. Hanya pengguna yang berhasil masuk yang mencapai akhir aktivitas. Pada UC-02 sampai UC-06, diagram aktivitas mencontohkan satu rangkaian kerja Admin. Setelah membaca daftar, Admin menambah data, mengubahnya, lalu menghapusnya. Sistem memperbarui daftar setiap kali tindakan berhasil. Jika Tambah atau Ubah gagal, Admin kembali ke isian pada tahap tersebut. Jika Hapus gagal, Admin kembali memilih data dan mengonfirmasi penghapusan.
-Setiap diagram aktivitas memiliki satu panah menuju End dari langkah yang berhasil. Jika terjadi kesalahan, alur kembali ke langkah yang perlu diperbaiki. Ketiga aktor UC-07 berbagi langkah terakhir untuk membaca jadwal sesuai peran. Kedua aktor UC-13 juga berbagi langkah terakhir. Pada UC-16, kegagalan ekspor mengembalikan pengguna ke pilihan filter. Laporan yang sudah tersimpan tetap tersedia.
+Setiap diagram aktivitas memiliki satu panah menuju End dari langkah yang berhasil. Jika terjadi kesalahan, alur kembali ke langkah yang perlu diperbaiki. Ketiga aktor UC-07 berbagi langkah terakhir untuk membaca jadwal sesuai peran. Kedua aktor UC-13 juga berbagi langkah terakhir. Pada UC-16, jika ekspor gagal, Kepala Bidang kembali memilih bulan dan tahun. Data operasional yang sudah tersimpan tetap tersedia.
 Setiap diagram memiliki tiga partisipan: aktor, Sistem, dan Database. Nama peran ditempatkan di bawah simbol aktor; Sistem dan Database memakai kotak Object kuning muda. Seluruh nama partisipan tanpa awalan titik dua. Lifeline vertikal putus-putus; interaksi memakai panah terbuka, self message dan return message putus-putus. Tidak ada judul atas, kotak fragment atau stereotype.
 Sistem mencakup antarmuka web, logika aplikasi, autentikasi, GPS perangkat, verifikasi keamanan, penyimpanan foto dan ekspor. Database merangkum penyimpanan data aplikasi; nama tabel terkait dicatat pada matriks di bawah. Layanan serta tabel tidak digambar sebagai partisipan terpisah.
 Destruction marker (X) digunakan hanya ketika objek benar-benar diakhiri. Logout mengakhiri sesi, sementara objek layanan autentikasi tetap hidup; akhir garis kehidupan biasa tidak diberi X.
@@ -29,7 +29,7 @@ Word/PDF memakai A3 portrait dengan teks pesan minimal 10 pt. Diagram panjang be
 | UC-13 | Memantau Posisi Armada dan Status Pengangkutan | Kepala Bidang Pengelolaan Sampah, Masyarakat. | lokasi_armada, armada, perjalanan | uc-13-memantau-posisi-armada-dan-status-pengangkutan |
 | UC-14 | Memeriksa Foto Bukti Pengangkutan | Kepala Bidang Pengelolaan Sampah. | bukti_pengangkutan | uc-14-memeriksa-foto-bukti-pengangkutan |
 | UC-15 | Menerima dan Merespon Aduan Masyarakat | Kepala Bidang Pengelolaan Sampah. | aduan, bukti_pengangkutan, respon_aduan | uc-15-menerima-dan-merespon-aduan-masyarakat |
-| UC-16 | Membuat Laporan dan Ekspor Excel (.xlsx) | Kepala Bidang Pengelolaan Sampah, Admin. | laporan_operasional, bukti_pengangkutan, perjalanan, jadwal_pengangkutan | uc-16-membuat-laporan-dan-ekspor-excel-xlsx |
+| UC-16 | Membuat Laporan Bulanan dan Ekspor Excel (.xlsx) | Kepala Bidang Pengelolaan Sampah. | laporan_operasional, bukti_pengangkutan, perjalanan, jadwal_pengangkutan | uc-16-membuat-laporan-dan-ekspor-excel-xlsx |
 | UC-17 | Logout Sistem | Admin, Sopir, Kepala Bidang Pengelolaan Sampah. |  | uc-17-logout-sistem |
 
 ## Pemetaan sumber
@@ -130,11 +130,11 @@ Prasyarat: Kepala Bidang Pengelolaan Sampah telah login dan membuka Aduan Masyar
 
 Sumber: `frontend/src/app/kabid/actions.ts`, `supabase/migrations/20261116061302_init_schema.sql`.
 
-### UC-16: Membuat Laporan dan Ekspor Excel (.xlsx)
+### UC-16. Membuat Laporan Bulanan dan Ekspor Excel (.xlsx)
 
-Prasyarat: Aktor telah login dengan hak akses Kepala Bidang/Admin dan membuka Laporan. Data yang akan diekspor tersedia pada periode pilihan.
+Kepala Bidang Pengelolaan Sampah telah login dan memiliki akses ke menu Laporan. Hanya Kepala Bidang yang dapat membuat dan mengekspor laporan. Setiap laporan mencakup satu bulan kalender, dari tanggal pertama hingga tanggal terakhir bulan dan tahun pilihan menurut WIB.
 
-Sumber: `frontend/src/app/kabid/actions.ts`, `frontend/src/app/api/laporan/route.ts`.
+Gambar 31 pada [wireframe](docs/wireframe/Wireframe-SILAPOR-SAMPAH.docx) menunjukkan pilihan bulan, tahun, dan cakupan sopir. Kode terkait berada di `frontend/src/app/kabid/actions.ts` dan `frontend/src/app/api/laporan/route.ts`. Perbedaan antara rancangan dan aplikasi saat ini dijelaskan di [daftar use case](README.md#daftar-use-case).
 
 ### UC-17: Logout Sistem
 
@@ -836,53 +836,53 @@ Pesan 20–21 memuat penolakan, kegagalan atau pemulihan yang berlaku secara ber
 
 ### UC-16 — kesesuaian skenario, activity dan class
 
-Operasi class terkait: `laporan_operasional.simpan()`, `laporan_operasional.eksporExcel()`, `bukti_pengangkutan.validasi()`.
+Operasi terkait meliputi `laporan_operasional.simpan()`, `laporan_operasional.eksporExcel(bulan, tahun)`, dan `bukti_pengangkutan.validasi()`. Data operasional dicatat per kegiatan. Rekap bulanan dapat dibuat dari data yang sudah tersimpan tanpa menginput ulang.
 
 | Langkah skenario | Pesan sequence |
 |---|---|
-| 1. Aktor membuka Laporan dan, jika perlu, mengisi waktu operasional, armada, personil, lokasi, biaya BBM, serta bukti/catatan opsional. | 1; 4 |
-| 2. Sistem memvalidasi isian dan menyimpan laporan operasional. | 5–10 |
-| 3. Aktor memilih semua sopir atau satu sopir, mengisi tanggal awal dan akhir, lalu menekan Unduh Laporan (.xlsx). | 11 |
-| 4. Sistem memeriksa hak akses, rentang tanggal, ketersediaan data, dan batas jumlah baris. | 12–17 |
-| 5. Sistem menyusun lembar laporan sesuai data, termasuk operasional dan BBM, perjalanan dan bukti, serta jadwal pengangkutan. | 18 |
-| 6. Sistem mengirim berkas .xlsx ke perangkat aktor dan menampilkan informasi unduhan. | 19 |
+| 1. Kepala Bidang membuka Laporan Bulanan dan, bila perlu, mengisi waktu, armada, personel, lokasi, biaya BBM, serta bukti atau catatan. | 1–4 |
+| 2. Sistem memeriksa hak akses Kepala Bidang. Jika ada masukan baru, sistem memvalidasi dan menyimpan data operasional. | 2, 5–10 |
+| 3. Kepala Bidang memilih bulan, tahun, dan cakupan sopir, lalu menekan Unduh Laporan (.xlsx). | 11 |
+| 4. Sistem memeriksa hak akses, bulan, dan tahun. Sistem mengambil data satu bulan kalender dalam WIB dan memeriksa batas 10.000 baris. | 12–17 |
+| 5. Sistem menyusun rekap bulanan yang memuat data operasional dan BBM, perjalanan dan bukti, serta jadwal pengangkutan. | 18 |
+| 6. Sistem mengirim berkas Excel (.xlsx) ke perangkat Kepala Bidang. | 19 |
 
 | Node activity | Aktivitas | Pesan sequence |
 |---|---|---|
-| n1 | Membuka Laporan | 1 |
+| n1 | Membuka Laporan Bulanan | 1 |
 | n2 | Menampilkan formulir operasional | 3 |
-| n3 | Menampilkan pilihan ekspor | 3 |
-| n4 | Menentukan kebutuhan input laporan | 4 |
-| n5 | Memeriksa pilihan input laporan | 4 |
+| n3 | Menampilkan opsi ekspor bulanan | 3 |
+| n4 | Menentukan perlu tidaknya input data | 4 |
+| n5 | Memeriksa pilihan input data | 4 |
 | n7 | Mengisi waktu dan armada | 4 |
-| n8 | Mengisi personil dan lokasi | 4 |
+| n8 | Mengisi personel dan lokasi | 4 |
 | n9 | Mengisi biaya BBM | 4 |
 | n10 | Melampirkan bukti atau catatan opsional | 4 |
 | n11 | Menekan Simpan | 4 |
-| n12 | Memeriksa hak akses pelaporan | 2 |
+| n12 | Memeriksa akses Kepala Bidang | 2 |
 | n13 | Memvalidasi isian operasional | 5 |
 | n15 | Menyimpan laporan operasional | 8 |
 | n17 | Memperbarui daftar laporan | 10 |
 | n18 | Memeriksa laporan tersimpan | 10 |
-| n19 | Memilih semua atau satu Sopir | 11 |
-| n20 | Mengisi tanggal awal dan akhir | 11 |
-| n21 | Menekan Unduh Laporan .xlsx | 11 |
-| n22 | Memeriksa hak akses ekspor | 12 |
-| n23 | Memeriksa tanggal maksimal 366 hari | 12 |
-| n24 | Mengambil data sesuai filter | 13 |
+| n19 | Memilih bulan dan tahun laporan | 11 |
+| n20 | Memilih satu atau semua sopir | 11 |
+| n21 | Menekan Unduh Laporan (.xlsx) | 11 |
+| n22 | Memeriksa akses Kepala Bidang | 12 |
+| n23 | Memvalidasi bulan dan tahun pilihan | 12 |
+| n24 | Mengambil data satu bulan kalender (WIB) | 13–16 |
 | n25 | Memeriksa data dan batas 10.000 baris | 17 |
 | n27 | Menyusun lembar operasional dan BBM | 18 |
 | n28 | Menyusun lembar perjalanan dan bukti | 18 |
 | n29 | Menyusun lembar jadwal pengangkutan | 18 |
-| n30 | Membentuk berkas Excel | 18 |
-| n32 | Mengirim berkas .xlsx | 19 |
+| n30 | Menyusun berkas Excel bulanan | 18 |
+| n32 | Mengirim laporan bulanan (.xlsx) | 19 |
 | n33 | Menyimpan hasil unduhan | 19 |
 | n34 | Menampilkan kesalahan laporan operasional | 20 |
 | n35 | Menampilkan kegagalan penyimpanan laporan | 21 |
-| n36 | Menampilkan kesalahan filter atau data | 22 |
+| n36 | Menampilkan kesalahan bulan, tahun, atau data | 22 |
 | n37 | Menampilkan kegagalan ekspor | 23 |
 
-Pesan 20–23 memuat penolakan, kegagalan atau pemulihan yang berlaku secara bersyarat; jalur ini tidak dijalankan setelah keberhasilan.
+Pesan 20–21 mengembalikan Kepala Bidang ke isian operasional jika data tidak valid atau gagal disimpan. Pesan 22–23 mengembalikan Kepala Bidang ke pilihan bulan dan tahun jika periode tidak valid, data kosong, jumlah baris melebihi 10.000, atau ekspor gagal. Hanya unduhan yang berhasil mencapai End.
 
 ### UC-17 — kesesuaian skenario, activity dan class
 
