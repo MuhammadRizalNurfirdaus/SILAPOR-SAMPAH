@@ -1,6 +1,7 @@
 # Keterlacakan Sequence Diagram SILAPOR SAMPAH
 
-Tujuh belas diagram menghubungkan langkah skenario dan aktivitas dengan pesan sequence serta operasi class. Pada UC-01, pengguna yang gagal login kembali mengisi username dan password. Hanya pengguna yang berhasil masuk yang mencapai akhir aktivitas. Pada UC-02 sampai UC-06, diagram aktivitas mencontohkan satu rangkaian kerja Admin. Setelah membaca daftar, Admin menambah data, mengubahnya, lalu menghapusnya. Sistem memperbarui daftar setiap kali tindakan berhasil. Jika suatu tahap gagal, sistem menampilkan kesalahan dan alur berakhir.
+Tujuh belas diagram menghubungkan langkah skenario dan aktivitas dengan pesan sequence serta operasi class. Pada UC-01, pengguna yang gagal login kembali mengisi username dan password. Hanya pengguna yang berhasil masuk yang mencapai akhir aktivitas. Pada UC-02 sampai UC-06, diagram aktivitas mencontohkan satu rangkaian kerja Admin. Setelah membaca daftar, Admin menambah data, mengubahnya, lalu menghapusnya. Sistem memperbarui daftar setiap kali tindakan berhasil. Jika Tambah atau Ubah gagal, Admin kembali ke isian pada tahap tersebut. Jika Hapus gagal, Admin kembali memilih data dan mengonfirmasi penghapusan.
+Setiap diagram aktivitas memiliki satu panah menuju End dari langkah yang berhasil. Jika terjadi kesalahan, alur kembali ke langkah yang perlu diperbaiki. Pada UC-07 dan UC-13, kedua peran berbagi langkah terakhir. Pada UC-16, kegagalan ekspor mengembalikan pengguna ke pilihan filter. Laporan yang sudah tersimpan tetap tersedia.
 Setiap diagram memiliki tiga partisipan: aktor, Sistem, dan Database. Nama peran ditempatkan di bawah simbol aktor; Sistem dan Database memakai kotak Object kuning muda. Seluruh nama partisipan tanpa awalan titik dua. Lifeline vertikal putus-putus; interaksi memakai panah terbuka, self message dan return message putus-putus. Tidak ada judul atas, kotak fragment atau stereotype.
 Sistem mencakup antarmuka web, logika aplikasi, autentikasi, GPS perangkat, verifikasi keamanan, penyimpanan foto dan ekspor. Database merangkum penyimpanan data aplikasi; nama tabel terkait dicatat pada matriks di bawah. Layanan serta tabel tidak digambar sebagai partisipan terpisah.
 Destruction marker (X) digunakan hanya ketika objek benar-benar diakhiri. Logout mengakhiri sesi, sementara objek layanan autentikasi tetap hidup; akhir garis kehidupan biasa tidak diberi X.
@@ -496,7 +497,6 @@ Operasi class terkait: `sopir.lihatJadwal()`, `jadwal_pengangkutan.lihatJadwal()
 | n9 | Memeriksa ketersediaan tugas | 4 |
 | n11 | Menampilkan TPS, armada, hari, dan sesi | 5 |
 | n12 | Menampilkan jadwal masih kosong | 13 |
-| n13 | Membaca informasi jadwal pribadi | 5 |
 | n14 | Menampilkan kegagalan memuat jadwal | 15 |
 | n16 | Membuka Jadwal Armada | 6 |
 | n17 | Menampilkan tab hari berjalan WIB | 7 |
@@ -507,7 +507,7 @@ Operasi class terkait: `sopir.lihatJadwal()`, `jadwal_pengangkutan.lihatJadwal()
 | n25 | Menampilkan TPS, armada, dan pengemudi | 12 |
 | n26 | Menampilkan hari dan sesi tugas | 12 |
 | n27 | Menampilkan jadwal masih kosong | 13 |
-| n28 | Membaca informasi jadwal pilihan | 12 |
+| n28 | Membaca jadwal sesuai peran | 5, 12 |
 | n29 | Menampilkan kesalahan tanggal | 14 |
 | n30 | Menampilkan kegagalan memuat jadwal | 15 |
 
@@ -732,7 +732,6 @@ Operasi class terkait: `lokasi_armada.lihatPosisiTerbaru()`, `lokasi_armada.liha
 | n13 | Menampilkan jenis dan waktu posisi | 7 |
 | n14 | Menampilkan peta tanpa penanda terkait | 25 |
 | n15 | Membaca informasi pada peta | 7 |
-| n16 | Memperbarui posisi ketika data diterima | 8 |
 | n18 | Membuka Pemantauan | 11 |
 | n19 | Memeriksa akses Kepala Bidang | 12 |
 | n20 | Memuat ringkasan status armada | 13 |
@@ -745,7 +744,7 @@ Operasi class terkait: `lokasi_armada.lihatPosisiTerbaru()`, `lokasi_armada.liha
 | n28 | Menampilkan rincian armada sesuai akses | 21 |
 | n29 | Menampilkan peta tanpa penanda terkait | 25 |
 | n30 | Memeriksa perkembangan pengangkutan | 21 |
-| n31 | Memperbarui posisi selama mode Live | 22 |
+| n31 | Memperbarui posisi sesuai hak akses saat data diterima | 8–10, 22–24 |
 
 Pesan 25–26 memuat penolakan, kegagalan atau pemulihan yang berlaku secara bersyarat; jalur ini tidak dijalankan setelah keberhasilan.
 
@@ -904,7 +903,7 @@ Operasi class terkait: `profiles.logout()`.
 
 Pesan 7–7 memuat penolakan, kegagalan atau pemulihan yang berlaku secara bersyarat; jalur ini tidak dijalankan setelah keberhasilan.
 
-Seluruh 447 node aksi berteks pada 17 activity dan seluruh langkah bernomor skenario memiliki rujukan pesan.
+Seluruh 445 node aksi berteks pada 17 activity dan seluruh langkah bernomor skenario memiliki rujukan pesan.
 ## Acuan
 
 `skenariousecase.docx`, `activityusecase.drawio`, `classdiagram.drawio`, dan fungsi aplikasi terkait.
