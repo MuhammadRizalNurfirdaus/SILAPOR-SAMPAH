@@ -10,7 +10,7 @@ import { formatWIBShort, resolveTanggalFilter } from '@/lib/format/date';
 
 export const metadata: Metadata = {
   title: 'Daftar Aduan Masyarakat | SILAPOR SAMPAH DLH Kuningan',
-  description: 'Pengelolaan dan respons terhadap laporan TPS yang belum diangkut masyarakat Kabupaten Kuningan.',
+  description: 'Pengelolaan dan respon terhadap laporan TPS yang belum diangkut masyarakat Kabupaten Kuningan.',
 };
 
 export const dynamic = 'force-dynamic';
@@ -119,7 +119,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
   const columns: Column<AduanListItem>[] = [
     {
       key: 'kode_tiket',
-      header: 'Nomor Aduan',
+      header: 'Nomor Laporan',
       render: (item) => (
         <span className="font-mono font-bold text-gray-900 tracking-wide">
           {item.kode_tiket}
@@ -156,7 +156,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
       render: (item) => (
         <div className="space-y-0.5 max-w-xs">
           {item.tps && (
-            <span className="block text-xs font-semibold text-primary-dark">
+            <span className="inline-block text-[11px] font-semibold text-primary-dark bg-emerald-50 px-2 py-0.5 rounded-full">
               {item.tps.nama} ({item.tps.kecamatan})
             </span>
           )}
@@ -181,7 +181,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
             href={`/kabid/aduan/${item.id}`}
             className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary-dark transition-colors min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Tanggapi Aduan
+            Lihat &amp; Respon
           </Link>
         </div>
       ),
@@ -189,14 +189,19 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-primary-dark tracking-tight">
-            Daftar Aduan
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+            Daftar Aduan Masyarakat
           </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Kelola laporan TPS yang belum diangkut dari warga dan berikan respon tindak lanjut.
+          </p>
         </div>
-        {!dateFilterError && <p className="text-sm text-gray-600">{totalCount} aduan</p>}
+        {!dateFilterError && <div className="shrink-0 text-xs font-medium text-gray-600 bg-surface px-3 py-2 rounded-lg border border-gray-200 self-start sm:self-auto">
+          Total: <strong className="text-gray-900">{totalCount}</strong> aduan
+        </div>}
       </div>
 
       {/* Filter Bar */}
@@ -218,7 +223,7 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
         keyExtractor={(item) => item.id}
         emptyMessage="Tidak ada data aduan masyarakat yang sesuai dengan filter."
         renderCard={(item) => (
-          <Card padding="none" className="min-w-0 p-4 space-y-3">
+          <Card padding="none" className="min-w-0 p-4 sm:p-6 space-y-3 border border-gray-200 shadow-2xs">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <span className="font-mono font-bold text-base text-gray-900 tracking-wide block break-words">
@@ -231,15 +236,17 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
               <Badge status={item.status} size="sm" />
             </div>
 
-            <div className="text-sm text-gray-700 space-y-2">
-              <p>
+            <div className="text-sm text-gray-700 space-y-3 pt-3 border-t border-gray-100">
+              <div>
+                <span className="text-gray-500 block text-xs">Pelapor:</span>
                 <span className="font-medium text-gray-900">
                   {item.nama_pelapor} ({item.no_telepon})
                 </span>
-              </p>
+              </div>
               <div>
+                <span className="text-gray-500 block text-xs">TPS &amp; Lokasi:</span>
                 {item.tps && (
-                  <span className="block text-sm font-semibold text-primary-dark break-words">
+                  <span className="inline-block max-w-full text-xs font-semibold text-primary-dark bg-emerald-50 px-2 py-1 rounded-lg mb-1 break-words">
                     {item.tps.nama} ({item.tps.kecamatan})
                   </span>
                 )}
@@ -247,12 +254,15 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="pt-2 border-t border-gray-100 flex items-center gap-2">
               <Link
                 href={`/kabid/aduan/${item.id}`}
                 className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-primary hover:bg-primary-dark text-white text-sm font-semibold min-h-[44px] transition-colors shadow-xs text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                Tanggapi Aduan
+                <span>Lihat &amp; Respon</span>
+                <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
               </Link>
             </div>
           </Card>

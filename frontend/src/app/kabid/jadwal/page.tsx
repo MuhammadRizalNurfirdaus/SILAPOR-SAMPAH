@@ -52,16 +52,19 @@ export default async function JadwalArmadaPage({
       <div><span className="font-semibold text-gray-900">{item.plat_nomor}</span>
         <span className="block text-xs text-gray-600">{item.jenis_armada}</span></div>
     ) },
-    { key: 'pengemudi', header: 'Sopir', className: 'break-words' },
+    { key: 'pengemudi', header: 'Pengemudi', className: 'break-words' },
     { key: 'sesi', header: 'Sesi', render: (item) =>
       [item.keterangan, item.sesi_2].filter(Boolean).map(formatSesiLabel).join(' dan ') || 'Belum ditentukan' },
   ];
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-bold text-primary-dark tracking-tight">Jadwal Armada</h1>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Jadwal Armada</h1>
+        <p className="mt-1 text-sm text-gray-600">Pilih hari untuk melihat TPS, armada, pengemudi, dan sesi pengangkutan.</p>
+      </div>
 
-      <div className="min-w-0 border-y border-primary/20 py-3">
+      <Card padding="none" className="min-w-0 p-4 sm:p-6">
         <form action="/kabid/jadwal" method="get" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="w-full min-w-0 sm:max-w-xs">
             <Input id="tanggal-jadwal" label="Tanggal pengangkutan (WIB)" type="date" name="tanggal"
@@ -72,16 +75,16 @@ export default async function JadwalArmadaPage({
             Hari Ini
           </Link>
         </form>
-      </div>
+      </Card>
 
       {pekan.length > 0 && (
-        <nav aria-label="Hari jadwal armada" className="flex gap-2 overflow-x-auto pb-1">
+        <nav aria-label="Hari jadwal armada" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
           {pekan.map((jadwalHari) => {
             const aktif = jadwalHari.tanggal === tanggalFilter;
             return (
               <Link key={jadwalHari.tanggal} href={`/kabid/jadwal?tanggal=${jadwalHari.tanggal}`}
                 aria-current={aktif ? 'date' : undefined}
-                className={`flex min-h-[44px] shrink-0 items-center justify-center rounded-lg border px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${aktif
+                className={`flex min-h-[44px] items-center justify-center rounded-lg border px-3 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${aktif
                   ? 'border-primary bg-primary text-white'
                   : 'border-gray-200 bg-surface text-gray-700 hover:bg-primary-light hover:text-primary-dark'}`}>
                 {jadwalHari.label}
@@ -94,7 +97,7 @@ export default async function JadwalArmadaPage({
       {hari && (
         <section aria-labelledby="jadwal-harian" className="space-y-3">
           <div>
-            <h2 id="jadwal-harian" className="text-base font-semibold text-gray-900">
+            <h2 id="jadwal-harian" className="text-lg font-bold text-gray-900">
               {hari.label}, {new Intl.DateTimeFormat('id-ID', {
                 timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric',
               }).format(new Date(`${hari.tanggal}T00:00:00+07:00`))}
@@ -107,11 +110,11 @@ export default async function JadwalArmadaPage({
             <TableCard data={jadwal} columns={columns} keyExtractor={(item) => item.id}
               emptyMessage="Tidak ada jadwal pada tanggal ini. Pilih tanggal lain atau hubungi admin."
               renderCard={(item) => (
-                <Card padding="none" className="min-w-0 p-4 space-y-2 break-words">
+                <Card padding="none" className="min-w-0 p-4 sm:p-6 space-y-3 break-words">
                   <h3 className="font-semibold text-gray-900">{item.lokasi}</h3>
                   <dl className="space-y-2 text-sm">
                     <div><dt className="text-gray-600">Armada</dt><dd className="font-medium text-gray-900">{item.plat_nomor} ({item.jenis_armada})</dd></div>
-                    <div><dt className="text-gray-600">Sopir</dt><dd className="text-gray-900">{item.pengemudi}</dd></div>
+                    <div><dt className="text-gray-600">Pengemudi</dt><dd className="text-gray-900">{item.pengemudi}</dd></div>
                     <div><dt className="text-gray-600">Sesi</dt><dd className="text-gray-900">{[item.keterangan, item.sesi_2].filter(Boolean).map(formatSesiLabel).join(' dan ') || 'Belum ditentukan'}</dd></div>
                   </dl>
                 </Card>
