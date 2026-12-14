@@ -1,11 +1,11 @@
 # Keterlacakan Sequence Diagram SILAPOR SAMPAH
 
-Tujuh belas diagram mengikuti ID, nama, peran pengguna, urutan skenario serta activity terbaru, dan operasi classdiagram. Pada UC-02 sampai UC-06, Admin memilih satu tindakan. Panah Tambah, Ubah, dan Hapus mengarah langsung ke alur masing-masing. Nomor pesan untuk langkah pemilihan mengikuti tindakan yang dipilih. Bagian alternatif menampilkan penolakan, kegagalan dan pemulihan dengan kondisi eksplisit; bagian tersebut tidak dijalankan setelah keberhasilan.
+Tujuh belas diagram menghubungkan langkah skenario dan aktivitas dengan pesan sequence serta operasi class. Pada UC-01, pengguna yang gagal login kembali mengisi username dan password. Hanya pengguna yang berhasil masuk yang mencapai akhir aktivitas. Pada UC-02 sampai UC-06, diagram aktivitas mencontohkan satu rangkaian kerja Admin. Setelah membaca daftar, Admin menambah data, mengubahnya, lalu menghapusnya. Sistem memperbarui daftar setiap kali tindakan berhasil. Jika suatu tahap gagal, sistem menampilkan kesalahan dan alur berakhir.
 Setiap diagram memiliki tiga partisipan: aktor, Sistem, dan Database. Nama peran ditempatkan di bawah simbol aktor; Sistem dan Database memakai kotak Object kuning muda. Seluruh nama partisipan tanpa awalan titik dua. Lifeline vertikal putus-putus; interaksi memakai panah terbuka, self message dan return message putus-putus. Tidak ada judul atas, kotak fragment atau stereotype.
 Sistem mencakup antarmuka web, logika aplikasi, autentikasi, GPS perangkat, verifikasi keamanan, penyimpanan foto dan ekspor. Database merangkum penyimpanan data aplikasi; nama tabel terkait dicatat pada matriks di bawah. Layanan serta tabel tidak digambar sebagai partisipan terpisah.
 Destruction marker (X) digunakan hanya ketika objek benar-benar diakhiri. Logout mengakhiri sesi, sementara objek layanan autentikasi tetap hidup; akhir garis kehidupan biasa tidak diberi X.
 Pesan menggambarkan interaksi logis. Pembacaan/penyimpanan data terjadi antara Sistem dan Database; autentikasi, penyimpanan foto, pengambilan GPS, validasi dan ekspor yang rinci dirangkum sebagai aktivitas Sistem. Masyarakat mengakses data melalui Sistem. Database pada Logout tidak menerima pesan karena tidak ada akses tabel aplikasi yang diperlukan.
-Label singkat dalam tanda kurung siku menunjukkan kondisi pesan, seperti [Tambah], [Ubah], [Hapus], [Sopir] atau [Kepala Bidang]. Hanya pesan dengan kondisi yang sesuai dijalankan. Tidak ada kalimat pemisah di antara pesan. Pada kegagalan, hentikan proses utama pada titik yang gagal dan jalankan pesan kegagalan atau pemulihan yang sesuai.
+Pada diagram sequence, label [Tambah], [Ubah], dan [Hapus] menandai kelompok pesan untuk setiap tindakan. Dalam aplikasi, Admin dapat menjalankan tiap tindakan secara terpisah. Label peran seperti [Sopir] atau [Kepala Bidang] menunjukkan siapa yang menjalankan langkah tersebut. Pesan kegagalan dan pemulihan hanya berlaku ketika kondisi terkait terjadi.
 Pada Hapus TPS, pencatatan audit berlaku setelah penghapusan fisik; jalur penonaktifan akibat riwayat mengembalikan hasil tanpa langkah audit tersebut.
 Pada input laporan, laporan operasional dan validasi bukti terpilih disimpan bersama; kegagalan membatalkan seluruh perubahan. Pada ekspor, pesan merangkum pengambilan data dan penyusunan lembar operasional/BBM, perjalanan/bukti serta jadwal sesuai skenario.
 Diagram tidak memiliki judul atas. Caption Word dan nama halaman draw.io mengidentifikasi setiap use case.
@@ -186,7 +186,6 @@ Operasi class terkait: `armada.simpan()`, `armada.hapusAtauNonaktifkan()`, `audi
 | n1 | Membuka tab Armada | 1 |
 | n2 | Menampilkan daftar armada | 5 |
 | n3 | Membaca daftar armada | 5 |
-| n4 | Admin memilih satu tindakan | 6 atau 15 atau 29 |
 | n7 | Memilih Tambah Armada | 6 |
 | n8 | Menampilkan formulir armada | 7 |
 | n9 | Mengisi plat nomor, jenis, dan status | 8 |
@@ -247,7 +246,6 @@ Operasi class terkait: `profiles.simpanAkun()`, `profiles.hapusAkun()`, `audit_l
 | n1 | Membuka tab Pengguna | 1 |
 | n2 | Menampilkan daftar pengguna | 5 |
 | n3 | Membaca daftar pengguna | 5 |
-| n4 | Admin memilih satu tindakan | 6 atau 16 atau 28 |
 | n7 | Memilih Tambah Pengguna | 6 |
 | n8 | Menampilkan formulir pengguna | 7 |
 | n9 | Mengisi username, nama, dan peran | 8 |
@@ -315,7 +313,6 @@ Operasi class terkait: `sopir.simpan()`, `sopir.hapus()`, `jadwal_pengangkutan.s
 | n1 | Membuka tab Sopir | 1 |
 | n2 | Menampilkan daftar sopir | 5 |
 | n3 | Membaca daftar sopir | 5 |
-| n4 | Admin memilih satu tindakan | 6 atau 17 atau 32 |
 | n7 | Memilih Tambah Sopir | 6 |
 | n8 | Menampilkan formulir sopir | 7 |
 | n9 | Memilih akun Sopir dan armada | 8 |
@@ -376,7 +373,6 @@ Operasi class terkait: `tps.simpan()`, `tps.hapusAtauNonaktifkan()`, `audit_log.
 | n1 | Membuka tab TPS | 1 |
 | n2 | Menampilkan daftar TPS | 5 |
 | n3 | Membaca daftar TPS | 5 |
-| n4 | Admin memilih satu tindakan | 6 atau 15 atau 26 |
 | n7 | Memilih Tambah TPS | 6 |
 | n8 | Menampilkan formulir TPS | 7 |
 | n9 | Mengisi nama, alamat, jenis, dan status | 8 |
@@ -432,7 +428,6 @@ Operasi class terkait: `jadwal_pengangkutan.simpan()`, `jadwal_pengangkutan.hapu
 | n1 | Membuka tab Jadwal | 1 |
 | n2 | Menampilkan daftar jadwal | 5 |
 | n3 | Membaca daftar jadwal | 5 |
-| n4 | Admin memilih satu tindakan | 6 atau 19 atau 34 |
 | n7 | Memilih Tambah Jadwal | 6 |
 | n8 | Menampilkan formulir jadwal | 7 |
 | n9 | Memilih sopir dan TPS | 8 |
@@ -909,7 +904,7 @@ Operasi class terkait: `profiles.logout()`.
 
 Pesan 7–7 memuat penolakan, kegagalan atau pemulihan yang berlaku secara bersyarat; jalur ini tidak dijalankan setelah keberhasilan.
 
-Seluruh 452 node aksi berteks pada 17 activity dan seluruh langkah bernomor skenario memiliki rujukan pesan.
+Seluruh 447 node aksi berteks pada 17 activity dan seluruh langkah bernomor skenario memiliki rujukan pesan.
 ## Acuan
 
 `skenariousecase.docx`, `activityusecase.drawio`, `classdiagram.drawio`, dan fungsi aplikasi terkait.
