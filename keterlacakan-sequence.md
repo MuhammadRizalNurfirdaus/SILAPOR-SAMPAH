@@ -1,11 +1,12 @@
 # Keterlacakan Sequence Diagram SILAPOR SAMPAH
 
-Tujuh belas diagram mengikuti ID, nama, peran pengguna, urutan skenario serta activity terbaru, dan operasi classdiagram. Tambah, Ubah dan Hapus memiliki urutan pesan masing-masing dalam satu diagram use case. Bagian alternatif menampilkan penolakan, kegagalan dan pemulihan dengan kondisi eksplisit; bagian tersebut tidak dijalankan setelah keberhasilan.
+Tujuh belas diagram menghubungkan langkah skenario dan aktivitas dengan pesan sequence serta operasi class. Pada UC-01, pengguna yang gagal login kembali mengisi username dan password. Hanya pengguna yang berhasil masuk yang mencapai akhir aktivitas. Pada UC-02 sampai UC-06, diagram aktivitas mencontohkan satu rangkaian kerja Admin. Setelah membaca daftar, Admin menambah data, mengubahnya, lalu menghapusnya. Sistem memperbarui daftar setiap kali tindakan berhasil. Jika Tambah atau Ubah gagal, Admin kembali ke isian pada tahap tersebut. Jika Hapus gagal, Admin kembali memilih data dan mengonfirmasi penghapusan.
+Setiap diagram aktivitas memiliki satu panah menuju End dari langkah yang berhasil. Jika terjadi kesalahan, alur kembali ke langkah yang perlu diperbaiki. Pada UC-07 dan UC-13, kedua peran berbagi langkah terakhir. Pada UC-16, kegagalan ekspor mengembalikan pengguna ke pilihan filter. Laporan yang sudah tersimpan tetap tersedia.
 Setiap diagram memiliki tiga partisipan: aktor, Sistem, dan Database. Nama peran ditempatkan di bawah simbol aktor; Sistem dan Database memakai kotak Object kuning muda. Seluruh nama partisipan tanpa awalan titik dua. Lifeline vertikal putus-putus; interaksi memakai panah terbuka, self message dan return message putus-putus. Tidak ada judul atas, kotak fragment atau stereotype.
 Sistem mencakup antarmuka web, logika aplikasi, autentikasi, GPS perangkat, verifikasi keamanan, penyimpanan foto dan ekspor. Database merangkum penyimpanan data aplikasi; nama tabel terkait dicatat pada matriks di bawah. Layanan serta tabel tidak digambar sebagai partisipan terpisah.
 Destruction marker (X) digunakan hanya ketika objek benar-benar diakhiri. Logout mengakhiri sesi, sementara objek layanan autentikasi tetap hidup; akhir garis kehidupan biasa tidak diberi X.
 Pesan menggambarkan interaksi logis. Pembacaan/penyimpanan data terjadi antara Sistem dan Database; autentikasi, penyimpanan foto, pengambilan GPS, validasi dan ekspor yang rinci dirangkum sebagai aktivitas Sistem. Masyarakat mengakses data melalui Sistem. Database pada Logout tidak menerima pesan karena tidak ada akses tabel aplikasi yang diperlukan.
-Label singkat dalam tanda kurung siku menunjukkan kondisi pesan, seperti [Tambah], [Ubah], [Hapus], [Sopir] atau [Kepala Bidang]. Hanya pesan dengan kondisi yang sesuai dijalankan. Tidak ada kalimat pemisah di antara pesan. Pada kegagalan, hentikan proses utama pada titik yang gagal dan jalankan pesan kegagalan atau pemulihan yang sesuai.
+Pada diagram sequence, label [Tambah], [Ubah], dan [Hapus] menandai kelompok pesan untuk setiap tindakan. Dalam aplikasi, Admin dapat menjalankan tiap tindakan secara terpisah. Label peran seperti [Sopir] atau [Kepala Bidang] menunjukkan siapa yang menjalankan langkah tersebut. Pesan kegagalan dan pemulihan hanya berlaku ketika kondisi terkait terjadi.
 Pada Hapus TPS, pencatatan audit berlaku setelah penghapusan fisik; jalur penonaktifan akibat riwayat mengembalikan hasil tanpa langkah audit tersebut.
 Pada input laporan, laporan operasional dan validasi bukti terpilih disimpan bersama; kegagalan membatalkan seluruh perubahan. Pada ekspor, pesan merangkum pengambilan data dan penyusunan lembar operasional/BBM, perjalanan/bukti serta jadwal sesuai skenario.
 Diagram tidak memiliki judul atas. Caption Word dan nama halaman draw.io mengidentifikasi setiap use case.
@@ -186,8 +187,6 @@ Operasi class terkait: `armada.simpan()`, `armada.hapusAtauNonaktifkan()`, `audi
 | n1 | Membuka tab Armada | 1 |
 | n2 | Menampilkan daftar armada | 5 |
 | n3 | Membaca daftar armada | 5 |
-| n4 | Memilih tindakan pengelolaan | 6 |
-| n5 | Memeriksa pilihan Tambah | 6 |
 | n7 | Memilih Tambah Armada | 6 |
 | n8 | Menampilkan formulir armada | 7 |
 | n9 | Mengisi plat nomor, jenis, dan status | 8 |
@@ -200,7 +199,6 @@ Operasi class terkait: `armada.simpan()`, `armada.hapusAtauNonaktifkan()`, `audi
 | n18 | Memperbarui daftar armada | 14 |
 | n19 | Menampilkan kesalahan data armada | 41 |
 | n20 | Menampilkan kegagalan menyimpan armada | 42 |
-| n22 | Memeriksa pilihan Ubah | 15 |
 | n24 | Memilih armada tujuan | 15 |
 | n25 | Memilih Ubah Armada | 15 |
 | n26 | Menampilkan formulir armada | 18 |
@@ -215,7 +213,6 @@ Operasi class terkait: `armada.simpan()`, `armada.hapusAtauNonaktifkan()`, `audi
 | n37 | Memperbarui daftar armada | 28 |
 | n38 | Menampilkan kesalahan data armada | 41 |
 | n39 | Menampilkan kegagalan menyimpan armada | 42 |
-| n41 | Memeriksa pilihan Hapus | 29 |
 | n43 | Memilih armada tujuan | 29 |
 | n44 | Memilih Hapus Armada | 29 |
 | n45 | Menampilkan konfirmasi penghapusan | 30 |
@@ -250,8 +247,6 @@ Operasi class terkait: `profiles.simpanAkun()`, `profiles.hapusAkun()`, `audit_l
 | n1 | Membuka tab Pengguna | 1 |
 | n2 | Menampilkan daftar pengguna | 5 |
 | n3 | Membaca daftar pengguna | 5 |
-| n4 | Memilih tindakan pengelolaan | 6 |
-| n5 | Memeriksa pilihan Tambah | 6 |
 | n7 | Memilih Tambah Pengguna | 6 |
 | n8 | Menampilkan formulir pengguna | 7 |
 | n9 | Mengisi username, nama, dan peran | 8 |
@@ -267,7 +262,6 @@ Operasi class terkait: `profiles.simpanAkun()`, `profiles.hapusAkun()`, `audit_l
 | n22 | Menampilkan kegagalan membuat akun | 42 |
 | n23 | Mencoba membatalkan akun baru | 43 |
 | n24 | Menampilkan kegagalan menyimpan profil | 44 |
-| n26 | Memeriksa pilihan Ubah | 16 |
 | n28 | Memilih pengguna tujuan | 16 |
 | n29 | Memilih Ubah Pengguna | 16 |
 | n30 | Menampilkan formulir pengguna | 19 |
@@ -284,7 +278,6 @@ Operasi class terkait: `profiles.simpanAkun()`, `profiles.hapusAkun()`, `audit_l
 | n43 | Memperbarui daftar pengguna | 27 |
 | n44 | Menampilkan kesalahan data pengguna | 41 |
 | n45 | Menampilkan kegagalan menyimpan pengguna | 44 |
-| n47 | Memeriksa pilihan Hapus | 28 |
 | n49 | Memilih pengguna tujuan | 28 |
 | n50 | Memilih Hapus Pengguna | 28 |
 | n51 | Menampilkan konfirmasi penghapusan | 29 |
@@ -321,8 +314,6 @@ Operasi class terkait: `sopir.simpan()`, `sopir.hapus()`, `jadwal_pengangkutan.s
 | n1 | Membuka tab Sopir | 1 |
 | n2 | Menampilkan daftar sopir | 5 |
 | n3 | Membaca daftar sopir | 5 |
-| n4 | Memilih tindakan pengelolaan | 6 |
-| n5 | Memeriksa pilihan Tambah | 6 |
 | n7 | Memilih Tambah Sopir | 6 |
 | n8 | Menampilkan formulir sopir | 7 |
 | n9 | Memilih akun Sopir dan armada | 8 |
@@ -336,7 +327,6 @@ Operasi class terkait: `sopir.simpan()`, `sopir.hapus()`, `jadwal_pengangkutan.s
 | n19 | Memperbarui daftar sopir | 16 |
 | n20 | Menampilkan kesalahan data sopir | 41 |
 | n21 | Menampilkan kegagalan menyimpan sopir | 42 |
-| n23 | Memeriksa pilihan Ubah | 17 |
 | n25 | Memilih sopir tujuan | 17 |
 | n26 | Memilih Ubah Sopir | 17 |
 | n27 | Menampilkan formulir sopir | 20 |
@@ -352,7 +342,6 @@ Operasi class terkait: `sopir.simpan()`, `sopir.hapus()`, `jadwal_pengangkutan.s
 | n39 | Memperbarui daftar sopir | 31 |
 | n40 | Menampilkan kesalahan data sopir | 41 |
 | n41 | Menampilkan kegagalan menyimpan sopir | 42 |
-| n43 | Memeriksa pilihan Hapus | 32 |
 | n45 | Memilih sopir tujuan | 32 |
 | n46 | Memilih Hapus Sopir | 32 |
 | n47 | Menampilkan konfirmasi penghapusan | 33 |
@@ -385,8 +374,6 @@ Operasi class terkait: `tps.simpan()`, `tps.hapusAtauNonaktifkan()`, `audit_log.
 | n1 | Membuka tab TPS | 1 |
 | n2 | Menampilkan daftar TPS | 5 |
 | n3 | Membaca daftar TPS | 5 |
-| n4 | Memilih tindakan pengelolaan | 6 |
-| n5 | Memeriksa pilihan Tambah | 6 |
 | n7 | Memilih Tambah TPS | 6 |
 | n8 | Menampilkan formulir TPS | 7 |
 | n9 | Mengisi nama, alamat, jenis, dan status | 8 |
@@ -398,7 +385,6 @@ Operasi class terkait: `tps.simpan()`, `tps.hapusAtauNonaktifkan()`, `audit_log.
 | n17 | Memperbarui daftar TPS | 14 |
 | n18 | Menampilkan kesalahan data TPS | 38 |
 | n19 | Menampilkan kegagalan menyimpan TPS | 39 |
-| n21 | Memeriksa pilihan Ubah | 15 |
 | n23 | Memilih TPS tujuan | 15 |
 | n24 | Memilih Ubah TPS | 15 |
 | n25 | Menampilkan formulir TPS | 18 |
@@ -411,7 +397,6 @@ Operasi class terkait: `tps.simpan()`, `tps.hapusAtauNonaktifkan()`, `audit_log.
 | n34 | Memperbarui daftar TPS | 25 |
 | n35 | Menampilkan kesalahan data TPS | 38 |
 | n36 | Menampilkan kegagalan menyimpan TPS | 39 |
-| n38 | Memeriksa pilihan Hapus | 26 |
 | n40 | Memilih TPS tujuan | 26 |
 | n41 | Memilih Hapus TPS | 26 |
 | n42 | Menampilkan konfirmasi penghapusan | 27 |
@@ -444,8 +429,6 @@ Operasi class terkait: `jadwal_pengangkutan.simpan()`, `jadwal_pengangkutan.hapu
 | n1 | Membuka tab Jadwal | 1 |
 | n2 | Menampilkan daftar jadwal | 5 |
 | n3 | Membaca daftar jadwal | 5 |
-| n4 | Memilih tindakan pengelolaan | 6 |
-| n5 | Memeriksa pilihan Tambah | 6 |
 | n7 | Memilih Tambah Jadwal | 6 |
 | n8 | Menampilkan formulir jadwal | 7 |
 | n9 | Memilih sopir dan TPS | 8 |
@@ -461,7 +444,6 @@ Operasi class terkait: `jadwal_pengangkutan.simpan()`, `jadwal_pengangkutan.hapu
 | n21 | Memperbarui daftar jadwal | 18 |
 | n22 | Menampilkan kesalahan data jadwal | 43 |
 | n23 | Menampilkan kegagalan menyimpan jadwal | 44 |
-| n25 | Memeriksa pilihan Ubah | 19 |
 | n27 | Memilih jadwal tujuan | 19 |
 | n28 | Memilih Ubah Jadwal | 19 |
 | n29 | Menampilkan formulir jadwal | 22 |
@@ -478,7 +460,6 @@ Operasi class terkait: `jadwal_pengangkutan.simpan()`, `jadwal_pengangkutan.hapu
 | n42 | Memperbarui daftar jadwal | 33 |
 | n43 | Menampilkan kesalahan data jadwal | 43 |
 | n44 | Menampilkan kegagalan menyimpan jadwal | 44 |
-| n46 | Memeriksa pilihan Hapus | 34 |
 | n48 | Memilih jadwal tujuan | 34 |
 | n49 | Memilih Hapus Jadwal | 34 |
 | n50 | Menampilkan konfirmasi penghapusan | 35 |
@@ -516,7 +497,6 @@ Operasi class terkait: `sopir.lihatJadwal()`, `jadwal_pengangkutan.lihatJadwal()
 | n9 | Memeriksa ketersediaan tugas | 4 |
 | n11 | Menampilkan TPS, armada, hari, dan sesi | 5 |
 | n12 | Menampilkan jadwal masih kosong | 13 |
-| n13 | Membaca informasi jadwal pribadi | 5 |
 | n14 | Menampilkan kegagalan memuat jadwal | 15 |
 | n16 | Membuka Jadwal Armada | 6 |
 | n17 | Menampilkan tab hari berjalan WIB | 7 |
@@ -527,7 +507,7 @@ Operasi class terkait: `sopir.lihatJadwal()`, `jadwal_pengangkutan.lihatJadwal()
 | n25 | Menampilkan TPS, armada, dan pengemudi | 12 |
 | n26 | Menampilkan hari dan sesi tugas | 12 |
 | n27 | Menampilkan jadwal masih kosong | 13 |
-| n28 | Membaca informasi jadwal pilihan | 12 |
+| n28 | Membaca jadwal sesuai peran | 5, 12 |
 | n29 | Menampilkan kesalahan tanggal | 14 |
 | n30 | Menampilkan kegagalan memuat jadwal | 15 |
 
@@ -752,7 +732,6 @@ Operasi class terkait: `lokasi_armada.lihatPosisiTerbaru()`, `lokasi_armada.liha
 | n13 | Menampilkan jenis dan waktu posisi | 7 |
 | n14 | Menampilkan peta tanpa penanda terkait | 25 |
 | n15 | Membaca informasi pada peta | 7 |
-| n16 | Memperbarui posisi ketika data diterima | 8 |
 | n18 | Membuka Pemantauan | 11 |
 | n19 | Memeriksa akses Kepala Bidang | 12 |
 | n20 | Memuat ringkasan status armada | 13 |
@@ -765,7 +744,7 @@ Operasi class terkait: `lokasi_armada.lihatPosisiTerbaru()`, `lokasi_armada.liha
 | n28 | Menampilkan rincian armada sesuai akses | 21 |
 | n29 | Menampilkan peta tanpa penanda terkait | 25 |
 | n30 | Memeriksa perkembangan pengangkutan | 21 |
-| n31 | Memperbarui posisi selama mode Live | 22 |
+| n31 | Memperbarui posisi sesuai hak akses saat data diterima | 8–10, 22–24 |
 
 Pesan 25–26 memuat penolakan, kegagalan atau pemulihan yang berlaku secara bersyarat; jalur ini tidak dijalankan setelah keberhasilan.
 
@@ -924,7 +903,7 @@ Operasi class terkait: `profiles.logout()`.
 
 Pesan 7–7 memuat penolakan, kegagalan atau pemulihan yang berlaku secara bersyarat; jalur ini tidak dijalankan setelah keberhasilan.
 
-Seluruh 467 node aksi berteks pada 17 activity dan seluruh langkah bernomor skenario memiliki rujukan pesan.
+Seluruh 445 node aksi berteks pada 17 activity dan seluruh langkah bernomor skenario memiliki rujukan pesan.
 ## Acuan
 
 `skenariousecase.docx`, `activityusecase.drawio`, `classdiagram.drawio`, dan fungsi aplikasi terkait.

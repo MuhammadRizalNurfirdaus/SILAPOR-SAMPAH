@@ -36,7 +36,7 @@ Aplikasi web untuk aduan TPS, jadwal pengangkutan, pelacakan armada, bukti foto,
 
 ### Dokumen dan alur operasional
 
-- Skenario, activity, dan sequence memakai ID UC-01 sampai UC-17. Sequence mencakup 424 pesan dan pemetaan 467 aktivitas, dengan partisipan aktor, Sistem, serta Database. Tautan seluruh format tersedia pada [dokumen perancangan](#dokumen-perancangan).
+- Skenario, activity, dan sequence memakai ID UC-01 sampai UC-17. Sequence mencakup 424 pesan dan pemetaan 445 aktivitas, dengan partisipan aktor, Sistem, serta Database. Tautan seluruh format tersedia pada [dokumen perancangan](#dokumen-perancangan).
 - Sopir memakai navigasi **Beranda**, **Jadwal Saya**, dan **Perjalanan**. Aplikasi memeriksa ulang GPS saat tombol mulai ditekan, memeriksa penugasan dan sesi WIB, serta menolak perjalanan baru bila seluruh TPS hari itu sudah selesai.
 - Pelacak GPS berada pada layout Sopir agar tetap terpasang saat berpindah ke unggah bukti atau akhiri perjalanan. Setelah halaman dimuat ulang, pelacak memulihkan metrik dan titik acuan dari riwayat tersimpan sebelum mengirim posisi berikutnya.
 - Form laporan mengirim beberapa lokasi dan biaya BBM dalam satu permintaan. Penyimpanan laporan dan validasi bukti terkait memakai satu transaksi; pengiriman ulang dengan ID yang sama tidak menggandakan laporan. Penerapan migrasi terkait tetap diperlukan.
@@ -92,7 +92,7 @@ Uji browser dan lapangan tidak diulang dalam pembaruan dokumentasi ini. Catatan 
 |---|---|
 | Kebutuhan produk | [PRD](PRD.md), [panduan implementasi](BUILD_GUIDE.md), [spesifikasi responsif](RESPONSIVE_SPEC.md), [workflow pengembangan](MASTER_PROMPT.md) |
 | Skenario 17 use case | [Word](skenariousecase.docx) |
-| Activity diagram, 17 halaman diagram | [Word](activityusecase.docx), [PDF](activityusecase.pdf), [draw.io](activityusecase.drawio), [ZIP PNG/SVG](activityusecase-gambar.zip) |
+| 17 diagram aktivitas, 32 halaman cetak | [Word](activityusecase.docx), [PDF](activityusecase.pdf), [draw.io](activityusecase.drawio), [ZIP PNG/SVG](activityusecase-gambar.zip) |
 | Class diagram | [Word](classdiagram.docx), [PDF](classdiagram.pdf), [draw.io](classdiagram.drawio), [PNG](classdiagram.png), [SVG](classdiagram.svg), [ZIP](classdiagram-gambar.zip) |
 | Tampilan class dengan rincian database | [draw.io](classdiagram-database.drawio), [PNG](classdiagram-database.png), [SVG](classdiagram-database.svg) |
 | Sequence diagram | [Word](sequencediagram.docx), [PDF](sequencediagram.pdf), [draw.io](sequencediagram.drawio), [ZIP 17 PNG + 17 SVG](sequencediagram-gambar.zip) |
