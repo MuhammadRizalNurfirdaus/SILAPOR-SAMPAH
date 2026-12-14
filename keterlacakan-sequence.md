@@ -1,7 +1,7 @@
 # Keterlacakan Sequence Diagram SILAPOR SAMPAH
 
 Tujuh belas diagram menghubungkan langkah skenario dan aktivitas dengan pesan sequence serta operasi class. Pada UC-01, pengguna yang gagal login kembali mengisi username dan password. Hanya pengguna yang berhasil masuk yang mencapai akhir aktivitas. Pada UC-02 sampai UC-06, diagram aktivitas mencontohkan satu rangkaian kerja Admin. Setelah membaca daftar, Admin menambah data, mengubahnya, lalu menghapusnya. Sistem memperbarui daftar setiap kali tindakan berhasil. Jika Tambah atau Ubah gagal, Admin kembali ke isian pada tahap tersebut. Jika Hapus gagal, Admin kembali memilih data dan mengonfirmasi penghapusan.
-Setiap diagram aktivitas memiliki satu panah menuju End dari langkah yang berhasil. Jika terjadi kesalahan, alur kembali ke langkah yang perlu diperbaiki. Pada UC-07 dan UC-13, kedua peran berbagi langkah terakhir. Pada UC-16, kegagalan ekspor mengembalikan pengguna ke pilihan filter. Laporan yang sudah tersimpan tetap tersedia.
+Setiap diagram aktivitas memiliki satu panah menuju End dari langkah yang berhasil. Jika terjadi kesalahan, alur kembali ke langkah yang perlu diperbaiki. Ketiga aktor UC-07 berbagi langkah terakhir untuk membaca jadwal sesuai peran. Kedua aktor UC-13 juga berbagi langkah terakhir. Pada UC-16, kegagalan ekspor mengembalikan pengguna ke pilihan filter. Laporan yang sudah tersimpan tetap tersedia.
 Setiap diagram memiliki tiga partisipan: aktor, Sistem, dan Database. Nama peran ditempatkan di bawah simbol aktor; Sistem dan Database memakai kotak Object kuning muda. Seluruh nama partisipan tanpa awalan titik dua. Lifeline vertikal putus-putus; interaksi memakai panah terbuka, self message dan return message putus-putus. Tidak ada judul atas, kotak fragment atau stereotype.
 Sistem mencakup antarmuka web, logika aplikasi, autentikasi, GPS perangkat, verifikasi keamanan, penyimpanan foto dan ekspor. Database merangkum penyimpanan data aplikasi; nama tabel terkait dicatat pada matriks di bawah. Layanan serta tabel tidak digambar sebagai partisipan terpisah.
 Destruction marker (X) digunakan hanya ketika objek benar-benar diakhiri. Logout mengakhiri sesi, sementara objek layanan autentikasi tetap hidup; akhir garis kehidupan biasa tidak diberi X.
@@ -20,7 +20,7 @@ Word/PDF memakai A3 portrait dengan teks pesan minimal 10 pt. Diagram panjang be
 | UC-04 | Kelola Data Sopir | Admin. | sopir, audit_log, jadwal_pengangkutan | uc-04-kelola-data-sopir |
 | UC-05 | Kelola Data TPS | Admin. | tps, audit_log, aduan | uc-05-kelola-data-tps |
 | UC-06 | Kelola Data Jadwal | Admin. | jadwal_pengangkutan, sopir, audit_log | uc-06-kelola-data-jadwal |
-| UC-07 | Melihat Jadwal Armada | Sopir, Kepala Bidang Pengelolaan Sampah. | sopir, jadwal_pengangkutan | uc-07-melihat-jadwal-armada |
+| UC-07 | Melihat Jadwal Armada | Sopir, Kepala Bidang Pengelolaan Sampah, dan Masyarakat. | sopir, jadwal_pengangkutan | uc-07-melihat-jadwal-armada |
 | UC-08 | Memulai Perjalanan Armada (Rute Garasi) | Sopir. | perjalanan, lokasi_armada | uc-08-memulai-perjalanan-armada-rute-garasi |
 | UC-09 | Mengunggah Foto TPS yang Sudah Diangkut | Sopir. | perjalanan, bukti_pengangkutan | uc-09-mengunggah-foto-tps-yang-sudah-diangkut |
 | UC-10 | Mengakhiri Perjalanan Armada (Kembali ke Garasi) | Sopir. | perjalanan, bukti_pengangkutan, armada | uc-10-mengakhiri-perjalanan-armada-kembali-ke-garasi |
@@ -72,9 +72,15 @@ Sumber: `frontend/src/app/admin/actions.ts`, `frontend/src/lib/jadwal.ts`.
 
 ### UC-07: Melihat Jadwal Armada
 
-Prasyarat: Sopir atau Kepala Bidang Pengelolaan Sampah telah login dan membuka menu jadwal sesuai perannya.
+Sopir dan Kepala Bidang telah login. Masyarakat mengakses halaman publik tanpa login.
 
-Sumber: `frontend/src/lib/sopir/jadwal.ts`, `frontend/src/lib/kabid/jadwal.ts`, `frontend/src/app/kabid/jadwal/page.tsx`.
+| Aktor | Jadwal yang ditampilkan | Sumber di `frontend/src/` |
+|---|---|---|
+| Sopir | Jadwal Saya memuat penugasan pribadi dan menandai tugas hari ini (WIB). | `app/sopir/JadwalSopir.tsx`, `lib/sopir/jadwal.ts` |
+| Kepala Bidang Pengelolaan Sampah | Jadwal Armada memuat TPS, jenis armada, sesi, pelat nomor, dan nama pengemudi. | `app/kabid/jadwal/page.tsx`, `lib/kabid/jadwal.ts` |
+| Masyarakat | Jadwal Armada di `/jadwal` hanya memuat TPS, jenis armada, dan sesi untuk tanggal pilihan. | `app/jadwal/page.tsx`, `app/jadwal/JadwalPublik.tsx`, `app/api/public/jadwal/route.ts` |
+
+Pengujian BB-27–BB-29 mencakup Sopir dan Kepala Bidang. Gambar 7 pada laporan pengujian 17 use case dan Gambar A.8 pada laporan Uji Web memperlihatkan jadwal publik. Pengujian `frontend/src/app/api/public/jadwal/route.test.mts` memeriksa data yang dapat dilihat tanpa login.
 
 ### UC-08: Memulai Perjalanan Armada (Rute Garasi)
 
@@ -475,43 +481,44 @@ Pesan 43–46 memuat penolakan, kegagalan atau pemulihan yang berlaku secara ber
 
 ### UC-07 — kesesuaian skenario, activity dan class
 
-Operasi class terkait: `sopir.lihatJadwal()`, `jadwal_pengangkutan.lihatJadwal()`.
+Sistem menggunakan `sopir.lihatJadwal()` untuk penugasan pribadi dan `jadwal_pengangkutan.lihatJadwal()` untuk membaca jadwal. Pesan 1–5 berlaku untuk Sopir, 6–12 untuk Kepala Bidang, dan 13–19 untuk Masyarakat. Setiap aktor mengikuti satu jalur. Saat halaman Jadwal Armada dibuka, hari ini (WIB) menjadi pilihan awal.
 
 | Langkah skenario | Pesan sequence |
 |---|---|
-| 1. Sopir membuka Jadwal Pengangkutan, atau Kepala Bidang membuka Jadwal Armada. | 1; 6 |
-| 2. Sistem memuat jadwal sesuai peran. Sistem menandai tugas hari ini menurut WIB dan mengaktifkan tab hari ini pada halaman Kepala Bidang. | 2–5; 7 |
-| 3. Sopir memeriksa jadwal pribadinya, atau Kepala Bidang memilih hari maupun tanggal lain. | 8 |
-| 4. Sistem menampilkan TPS, plat dan jenis armada, hari, serta sesi tugas. Kepala Bidang juga melihat nama pengemudi. | 3–5; 10–12 |
-| 5. Aktor memeriksa rincian tugas. Kepala Bidang dapat memilih Hari Ini untuk kembali ke tanggal berjalan. | 8 |
-| 6. Sistem menampilkan jadwal pada tampilan kartu atau tabel sesuai perangkat. | 5; 12 |
+| 1. Sopir membuka Jadwal Saya. Kepala Bidang atau Masyarakat membuka Jadwal Armada. | 1, 6, 13 |
+| 2. Sistem menandai tugas hari ini pada jadwal pribadi Sopir. Pada Jadwal Armada, sistem menampilkan jadwal hari ini (WIB). | 2–5, 7–12, 14–19 |
+| 3. Sopir memeriksa tugasnya. Kepala Bidang atau Masyarakat dapat memilih hari atau tanggal lain. | 5, 8, 15 |
+| 4. Sistem menampilkan TPS, jenis armada, dan sesi. Sopir juga melihat hari tugas dan pelat nomor. Kepala Bidang juga melihat pelat nomor dan nama pengemudi. | 3–5, 9–12, 16–19 |
+| 5. Kepala Bidang atau Masyarakat dapat memilih Hari Ini. | 8, 15 |
+| 6. Sistem kembali menampilkan jadwal hari ini (WIB) sesuai hak akses dalam bentuk kartu atau tabel. | 9–12, 16–19 |
 
 | Node activity | Aktivitas | Pesan sequence |
 |---|---|---|
-| n1 | Membuka menu jadwal sesuai peran | 1 |
-| n2 | Memeriksa peran Sopir | 2 |
-| n4 | Membuka Jadwal Pengangkutan | 1 |
+| n1 | Memilih menu jadwal sesuai peran | 1, 6, 13 |
+| n2 | Memeriksa peran Sopir | 2, 6, 13 |
+| n4 | Membuka Jadwal Saya setelah login | 1 |
 | n5 | Memeriksa akun Sopir | 2 |
 | n6 | Mengambil jadwal pribadi | 3 |
 | n8 | Menandai hari berjalan menurut WIB | 5 |
 | n9 | Memeriksa ketersediaan tugas | 4 |
-| n11 | Menampilkan TPS, armada, hari, dan sesi | 5 |
-| n12 | Menampilkan jadwal masih kosong | 13 |
-| n14 | Menampilkan kegagalan memuat jadwal | 15 |
-| n16 | Membuka Jadwal Armada | 6 |
-| n17 | Menampilkan tab hari berjalan WIB | 7 |
-| n18 | Memilih hari, tanggal, atau Hari Ini | 8 |
-| n19 | Memeriksa tanggal dan tahun pilihan | 9 |
-| n21 | Mengambil jadwal harian | 10 |
-| n23 | Memeriksa ketersediaan tugas | 11 |
-| n25 | Menampilkan TPS, armada, dan pengemudi | 12 |
-| n26 | Menampilkan hari dan sesi tugas | 12 |
-| n27 | Menampilkan jadwal masih kosong | 13 |
-| n28 | Membaca jadwal sesuai peran | 5, 12 |
-| n29 | Menampilkan kesalahan tanggal | 14 |
-| n30 | Menampilkan kegagalan memuat jadwal | 15 |
+| n11 | Menampilkan TPS, pelat, jenis armada, hari, dan sesi | 4–5 |
+| n12 | Menampilkan jadwal masih kosong | 20 |
+| n14 | Menampilkan kegagalan memuat jadwal | 22 |
+| n16 | Membuka Jadwal Armada | 6, 13 |
+| n17 | Menampilkan hari ini (WIB) | 7, 14 |
+| n18 | Memilih hari, tanggal, atau Hari Ini | 8, 15 |
+| n19 | Memeriksa tanggal pilihan | 9, 16 |
+| n21 | Memuat jadwal sesuai hak akses | 10, 17 |
+| n23 | Memeriksa ketersediaan jadwal | 11, 18 |
+| n32 | Memeriksa akses Masyarakat | 9, 13, 17 |
+| n25 | Menampilkan TPS, jenis armada, sesi, pelat, dan pengemudi untuk Kepala Bidang | 11–12 |
+| n26 | Menampilkan TPS, jenis armada, dan sesi untuk Masyarakat tanpa login | 18–19 |
+| n27 | Menampilkan jadwal masih kosong | 20 |
+| n28 | Membaca jadwal sesuai peran | 5, 12, 19 |
+| n29 | Menampilkan kesalahan tanggal | 21 |
+| n30 | Menampilkan kegagalan memuat jadwal | 22 |
 
-Pesan 13–15 memuat penolakan, kegagalan atau pemulihan yang berlaku secara bersyarat; jalur ini tidak dijalankan setelah keberhasilan.
+Pesan 20–22 hanya berlaku jika jadwal kosong, tanggal tidak valid, atau data gagal dimuat. Sopir kembali ke Jadwal Saya. Kepala Bidang dan Masyarakat kembali ke pilihan tanggal. Setelah jadwal tampil, ketiga jalur berakhir di n28 dengan satu panah menuju End.
 
 ### UC-08 — kesesuaian skenario, activity dan class
 
@@ -903,10 +910,10 @@ Operasi class terkait: `profiles.logout()`.
 
 Pesan 7–7 memuat penolakan, kegagalan atau pemulihan yang berlaku secara bersyarat; jalur ini tidak dijalankan setelah keberhasilan.
 
-Seluruh 445 node aksi berteks pada 17 activity dan seluruh langkah bernomor skenario memiliki rujukan pesan.
+Seluruh 446 node aksi berteks pada 17 activity dan seluruh langkah bernomor skenario memiliki rujukan pesan.
 ## Acuan
 
-`skenariousecase.docx`, `activityusecase.drawio`, `classdiagram.drawio`, dan fungsi aplikasi terkait.
+`usecase.jpeg`, `skenariousecase.docx`, `activityusecase.drawio`, `classdiagram.drawio`, dan fungsi aplikasi terkait.
 Model Rational Rose `perancangan.mdl` memuat struktur use case lama; penamaan yang digunakan adalah 17 skenario dan activity terbaru.
 Pemetaan use case lama: Kelola Data Armada dan Pengguna diuraikan menjadi UC-02–UC-06; Melihat Posisi Armada Pengangkut Sampah menjadi jalur Masyarakat pada UC-13; Memantau Status Penanganan Aduan menjadi UC-12; Menggunggah Foto TPS yang sudah diangkut diselaraskan ejaannya dengan UC-09. Use case lain mengikuti tujuan dan aktor yang sama. UC-07 mengikuti skenario dan activity Jadwal terbaru.
 Pemeriksaan merupakan pencocokan dokumen, model, sumber aplikasi, dan render; tidak menjalankan transaksi operasional atau mengubah database.

@@ -36,7 +36,7 @@ Aplikasi web untuk aduan TPS, jadwal pengangkutan, pelacakan armada, bukti foto,
 
 ### Dokumen dan alur operasional
 
-- Skenario, activity, dan sequence memakai ID UC-01 sampai UC-17. Sequence mencakup 424 pesan dan pemetaan 445 aktivitas, dengan partisipan aktor, Sistem, serta Database. Tautan seluruh format tersedia pada [dokumen perancangan](#dokumen-perancangan).
+- Skenario, activity, dan sequence memakai ID UC-01 sampai UC-17. Sequence mencakup 431 pesan dan pemetaan 446 aktivitas, dengan partisipan aktor, Sistem, serta Database. Tautan seluruh format tersedia pada [dokumen perancangan](#dokumen-perancangan).
 - Sopir memakai navigasi **Beranda**, **Jadwal Saya**, dan **Perjalanan**. Aplikasi memeriksa ulang GPS saat tombol mulai ditekan, memeriksa penugasan dan sesi WIB, serta menolak perjalanan baru bila seluruh TPS hari itu sudah selesai.
 - Pelacak GPS berada pada layout Sopir agar tetap terpasang saat berpindah ke unggah bukti atau akhiri perjalanan. Setelah halaman dimuat ulang, pelacak memulihkan metrik dan titik acuan dari riwayat tersimpan sebelum mengirim posisi berikutnya.
 - Form laporan mengirim beberapa lokasi dan biaya BBM dalam satu permintaan. Penyimpanan laporan dan validasi bukti terkait memakai satu transaksi; pengiriman ulang dengan ID yang sama tidak menggandakan laporan. Penerapan migrasi terkait tetap diperlukan.
@@ -57,9 +57,9 @@ GPS memerlukan izin lokasi dan portal Sopir tetap terbuka. Pelacak meminta Scree
 
 - Menu **Jadwal Armada** berada di sebelah kiri **Pemantauan**, untuk Kabid dan Admin.
 - Tab **Senin, Selasa, Rabu, Kamis, Jumat, Sabtu, dan Minggu** menampilkan hari dalam pekan tanggal pilihan. Saat membuka halaman tanpa filter tanggal, hari ini menurut WIB langsung aktif.
-- Pemilih tanggal dan tombol **Hari Ini** tetap tersedia. Jadwal menampilkan TPS/lokasi, plat dan jenis armada, pengemudi, serta sesi pagi/siang dari jadwal mingguan dan tahun yang sesuai.
+- Pemilih tanggal dan tombol **Hari Ini** tetap tersedia. Pada halaman Kepala Bidang, jadwal memuat TPS, pelat nomor, jenis armada, pengemudi, dan sesi pengangkutan.
 - Pengguna HP melihat kartu jadwal; pengguna tablet dan desktop melihat tabel.
-- Masyarakat dapat membuka **Jadwal Armada** tanpa login. Sopir melihat penugasan pribadinya pada **Jadwal Saya**; Admin menghubungkan akun Sopir, master Sopir, armada, TPS, hari, dan sesi.
+- Masyarakat dapat membuka **Jadwal Armada** tanpa login untuk melihat TPS, jenis armada, dan sesi pada tanggal pilihan. Halaman publik tidak menampilkan pelat nomor atau nama pengemudi. Sopir melihat penugasan pribadinya pada **Jadwal Saya**. Admin menghubungkan akun Sopir, master Sopir, armada, TPS, hari, dan sesi.
 - Sesi Pagi berlangsung 06.00 sampai sebelum 11.00 WIB, Siang 11.00 sampai sebelum 16.00 WIB. Sesi kedua opsional; pengangkutan mingguan menghitung hari per TPS tanpa menggandakan dua sesi pada hari yang sama.
 - Nama TPS mendukung hingga 250 karakter; kecamatan dan penanda Container opsional. Aduan baru memerlukan TPS aktif yang belum memiliki aduan Baru atau Diproses.
 
@@ -75,12 +75,12 @@ Migrasi mencakup metadata GPS, penyimpanan laporan dalam satu transaksi, serta v
 
 Retensi manual dan otomatis pada aplikasi ditunda menunggu keputusan DLH. Pengelola perlu menyelaraskan penerapan kebijakan tersebut pada lingkungan tujuan. Seluruh perubahan skema proyek tetap melalui berkas di `supabase/migrations/`.
 
-| Pemeriksaan 13 Desember 2026 | Hasil |
+| Pemeriksaan | Hasil untuk aplikasi pada 13 Desember dan dokumen pada 14 Desember 2026 |
 |---|---|
 | `npm test` dari `frontend/` | 508 tes lulus; 0 gagal dan 0 dilewati. Mencakup alur laporan/ekspor, validasi aduan, penugasan sopir, GPS, dan galeri dengan mock/stub sesuai tes. |
 | `npm run lint` dari `frontend/` | 0 error; 6 warning variabel tidak terpakai pada modul Admin. |
 | `npm run build` dari `frontend/` | Lulus kompilasi, TypeScript, dan pembuatan halaman. |
-| Sequence diagram | 17 diagram, 51 lifeline, 424 pesan, 17 caption, 28 halaman A3; isi draw.io, SVG, Word, PDF dan ZIP konsisten, font pesan minimal 10 pt. |
+| Sequence diagram | 17 diagram, 51 lifeline, 431 pesan, 17 keterangan gambar, dan 28 halaman A3. Pesan 13–19 pada UC-07 menunjukkan akses Masyarakat tanpa login. |
 
 Uji browser dan lapangan tidak diulang dalam pembaruan dokumentasi ini. Catatan browser 11 Desember mencakup jadwal, metadata peta, kembali ke Live, galeri, dan ukuran layar 320 sampai 1920 px; hasil tersebut bukan UAT produksi terbaru. Rincian GPS tersedia pada [desain](docs/superpowers/specs/2026-12-11-gps-riwayat-rute-design.md) dan [rencana implementasi](docs/superpowers/plans/2026-12-11-gps-schedule-gallery.md).
 
@@ -91,6 +91,7 @@ Uji browser dan lapangan tidak diulang dalam pembaruan dokumentasi ini. Catatan 
 | Dokumen | Berkas |
 |---|---|
 | Kebutuhan produk | [PRD](PRD.md), [panduan implementasi](BUILD_GUIDE.md), [spesifikasi responsif](RESPONSIVE_SPEC.md), [workflow pengembangan](MASTER_PROMPT.md) |
+| Diagram use case | [Hubungan aktor dengan 17 use case](usecase.jpeg) |
 | Skenario 17 use case | [Word](skenariousecase.docx) |
 | 17 diagram aktivitas, 32 halaman cetak | [Word](activityusecase.docx), [PDF](activityusecase.pdf), [draw.io](activityusecase.drawio), [ZIP PNG/SVG](activityusecase-gambar.zip) |
 | Class diagram | [Word](classdiagram.docx), [PDF](classdiagram.pdf), [draw.io](classdiagram.drawio), [PNG](classdiagram.png), [SVG](classdiagram.svg), [ZIP](classdiagram-gambar.zip) |
@@ -111,7 +112,7 @@ Dokumen kebutuhan dan model terdahulu memuat sebagian rancangan awal. Untuk peri
 | UC-04 | Kelola Data Sopir | Admin |
 | UC-05 | Kelola Data TPS | Admin |
 | UC-06 | Kelola Data Jadwal | Admin |
-| UC-07 | Melihat Jadwal Armada | Sopir, Kepala Bidang |
+| UC-07 | Melihat Jadwal Armada | Sopir, Kepala Bidang, Masyarakat |
 | UC-08 | Memulai Perjalanan Armada (Rute Garasi) | Sopir |
 | UC-09 | Mengunggah Foto TPS yang Sudah Diangkut | Sopir |
 | UC-10 | Mengakhiri Perjalanan Armada (Kembali ke Garasi) | Sopir |
@@ -143,7 +144,7 @@ Ada tiga peran akun internal, `sopir`, `kabid`, dan `admin`, serta akses publik 
 - **Kode Tiket Instan**: Tiket acak format `SLP-YYMM-XXXXXXXX` diterbitkan langsung untuk warga.
 - **Cek Status Aduan**: Lihat aduan dan respons publik, cari berdasarkan nomor aduan, nama TPS, atau lokasi. Nama dan telepon pelapor tidak ditampilkan.
 - **Peta Armada**: Pembaruan setiap lima detik, plat disamarkan, tanpa nama sopir. Posisi yang lebih tua dari sepuluh menit tidak ditampilkan.
-- **Jadwal Armada**: Jadwal publik menurut tanggal WIB dengan data operasional yang dipilih untuk tampilan publik.
+- **Jadwal Armada** menampilkan TPS, jenis armada, dan sesi pengangkutan berdasarkan tanggal WIB. Pilih tab hari, masukkan tanggal, atau pilih **Hari Ini**.
 
 ### 2. Sopir
 
