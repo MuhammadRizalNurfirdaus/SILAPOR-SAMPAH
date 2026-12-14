@@ -36,7 +36,7 @@ Aplikasi web untuk aduan TPS, jadwal pengangkutan, pelacakan armada, bukti foto,
 
 ### Dokumen dan alur operasional
 
-- Skenario, activity, dan sequence memakai ID UC-01 sampai UC-17. Sequence mencakup 424 pesan dan pemetaan 467 aktivitas, dengan partisipan aktor, Sistem, serta Database. Tautan seluruh format tersedia pada [dokumen perancangan](#dokumen-perancangan).
+- Skenario, activity, dan sequence memakai ID UC-01 sampai UC-17. Sequence mencakup 424 pesan dan pemetaan 452 aktivitas, dengan partisipan aktor, Sistem, serta Database. Tautan seluruh format tersedia pada [dokumen perancangan](#dokumen-perancangan).
 - Sopir memakai navigasi **Beranda**, **Jadwal Saya**, dan **Perjalanan**. Aplikasi memeriksa ulang GPS saat tombol mulai ditekan, memeriksa penugasan dan sesi WIB, serta menolak perjalanan baru bila seluruh TPS hari itu sudah selesai.
 - Pelacak GPS berada pada layout Sopir agar tetap terpasang saat berpindah ke unggah bukti atau akhiri perjalanan. Setelah halaman dimuat ulang, pelacak memulihkan metrik dan titik acuan dari riwayat tersimpan sebelum mengirim posisi berikutnya.
 - Form laporan mengirim beberapa lokasi dan biaya BBM dalam satu permintaan. Penyimpanan laporan dan validasi bukti terkait memakai satu transaksi; pengiriman ulang dengan ID yang sama tidak menggandakan laporan. Penerapan migrasi terkait tetap diperlukan.
