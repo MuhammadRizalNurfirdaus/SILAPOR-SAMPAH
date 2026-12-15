@@ -123,7 +123,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
                 href="/login"
                 className="min-h-[44px] flex items-center rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-primary"
               >
-                Masuk Staf
+                Login Sistem
               </Link>
             )}
           </div>
@@ -261,7 +261,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
                   onClick={() => setIsOpen(false)}
                   className="w-full text-center border border-gray-300 text-primary-dark font-semibold py-2.5 rounded-lg min-h-[44px] flex items-center justify-center hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  Masuk Staf
+                  Login Sistem
                 </Link>
               )}
             </div>

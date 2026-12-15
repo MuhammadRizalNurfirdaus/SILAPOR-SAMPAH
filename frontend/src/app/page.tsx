@@ -465,7 +465,7 @@ export default function Home() {
                 Akses Petugas
               </h4>
               <Link href="/login" className="text-gray-400 hover:text-white transition-colors">
-                Masuk Portal Petugas
+                Login Sistem
               </Link>
               <span className="text-xs text-gray-500">
                 Khusus Sopir Armada, Kepala Bidang, & Administrator DLH Kuningan.

@@ -3,8 +3,8 @@ import { Card } from '@/components/ui/Card';
 import { LoginForm } from './LoginForm';
 
 export const metadata: Metadata = {
-  title: 'Masuk Staf | SILAPOR SAMPAH DLH Kuningan',
-  description: 'Portal masuk staf operasional, pimpinan, dan administrator SILAPOR SAMPAH DLH Kabupaten Kuningan.',
+  title: 'Login Sistem | SILAPOR SAMPAH DLH Kuningan',
+  description: 'Login Sistem SILAPOR SAMPAH untuk staf operasional, pimpinan, dan administrator DLH Kabupaten Kuningan.',
 };
 
 export default function LoginPage() {
@@ -13,7 +13,7 @@ export default function LoginPage() {
       <Card padding="none" className="w-full max-w-sm p-4 sm:p-6 space-y-6">
         <div className="space-y-2">
           <h1 className="text-2xl font-bold text-primary-dark tracking-tight">
-            Masuk Staf
+            Login Sistem
           </h1>
           <p className="text-base text-gray-600">
             Gunakan akun staf DLH untuk masuk.

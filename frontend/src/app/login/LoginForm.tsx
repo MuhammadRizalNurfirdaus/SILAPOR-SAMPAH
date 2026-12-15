@@ -14,16 +14,12 @@ export function LoginForm() {
   );
 
   return (
-    <form action={formAction} className="space-y-5">
-      {state.error && (
-        <Alert type="error" title="Gagal Masuk">
-          {state.error}
-        </Alert>
-      )}
+    <form action={formAction} noValidate className="space-y-5">
+      {state.error && <Alert type="error">{state.error}</Alert>}
 
       <div>
         <Input
-          label="Nama Pengguna"
+          label="Username"
           id="username"
           name="username"
           type="text"
@@ -33,21 +29,21 @@ export function LoginForm() {
           spellCheck={false}
           requiredIndicator
           required
-          placeholder="Masukkan nama pengguna staf"
+          placeholder="Username"
           disabled={isPending}
         />
       </div>
 
       <div>
         <Input
-          label="Kata Sandi"
+          label="Password"
           id="password"
           name="password"
           type="password"
           autoComplete="current-password"
           requiredIndicator
           required
-          placeholder="••••••••"
+          placeholder="Password"
           disabled={isPending}
         />
       </div>
@@ -58,7 +54,7 @@ export function LoginForm() {
         isLoading={isPending}
         className="mt-2 min-h-[48px] text-base"
       >
-        {isPending ? 'Memproses...' : 'Masuk'}
+        {isPending ? 'Memproses...' : 'Login'}
       </Button>
 
       <div className="pt-2 text-center">

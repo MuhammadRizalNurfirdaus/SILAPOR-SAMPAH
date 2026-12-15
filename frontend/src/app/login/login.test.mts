@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+const { loadTs, find, text }: typeof import('../kabid/test-helpers.mjs') = await import(new URL('../kabid/test-helpers.mts', import.meta.url).href);
+
+const error = 'Username atau password salah';
+
+for (const kasus of ['username kosong', 'password kosong', 'salah', 'nonaktif']) {
+  test(`Login ${kasus} menghasilkan pesan generik`, async () => {
+    let signedOut = false;
+    const profile = {
+      select: () => profile, eq: () => profile,
+      single: () => ({ data: { is_active: false, role: 'admin' } }),
+    };
+    const { login } = loadTs<typeof import('./actions')>(new URL('./actions.ts', import.meta.url), {
+      'next/navigation': { redirect: () => assert.fail('Login gagal tidak boleh mengalihkan halaman') },
+      '@/lib/auth/username': { toEmail: () => 'uji@example.invalid' },
+      '@/lib/supabase/server': { createClient: () => {
+        assert.ok(!kasus.includes('kosong'));
+        return {
+          auth: {
+            signInWithPassword: () => ({ data: { user: { id: 'uji' } }, error: kasus === 'salah' }),
+            signOut: () => { signedOut = true; },
+          },
+          from: () => profile,
+        };
+      } },
+    });
+    const form = new FormData();
+    form.set('username', kasus === 'username kosong' ? ' ' : 'uji');
+    form.set('password', kasus === 'password kosong' ? '' : 'uji');
+    assert.deepEqual(await login(null, form), { error });
+    assert.equal(signedOut, kasus === 'nonaktif');
+  });
+}
+
+test('Login mempertahankan kolom wajib dan menampilkan satu pesan dari server', () => {
+  const { LoginForm } = loadTs<typeof import('./LoginForm')>(new URL('./LoginForm.tsx', import.meta.url), {
+    react: { useActionState: () => [{ error }, () => {}, false] },
+    'next/link': {}, './actions': {}, '@/components/ui/Input': { Input: 'input' },
+    '@/components/ui/Button': { Button: 'button' }, '@/components/ui/Alert': { Alert: 'alert' },
+  });
+  const root = LoginForm();
+  assert.equal(find(root, n => n.type === 'form')?.props?.noValidate, true);
+  for (const label of ['Username', 'Password']) {
+    const input = find(root, n => n.props?.name === label.toLowerCase())?.props;
+    assert.equal(input?.required, true);
+    assert.equal(input?.label, label);
+    assert.equal(input?.placeholder, label);
+  }
+  const alert = find(root, n => n.type === 'alert');
+  assert.equal(alert?.props?.title, undefined);
+  assert.equal(text(alert), error);
+  assert.equal(text(find(root, n => n.type === 'button')), 'Login');
+});

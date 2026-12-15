@@ -9,7 +9,7 @@ const base = new URL('http://localhost:3002');
 const sizes = [[320, 640], [360, 800], [390, 844], [412, 915], [768, 1024], [844, 390], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]];
 const routes = {
   publik: [['/', /^Layanan Sampah Kuningan$/], ['/peta', /^Peta Armada$/], ['/jadwal', /^Jadwal Armada$/],
-    ['/aduan/baru', /^Buat Aduan$/], ['/cek-status', /^Cek Status Aduan$/], ['/login', /Masuk Staf/]],
+    ['/aduan/baru', /^Buat Aduan$/], ['/cek-status', /^Cek Status Aduan$/], ['/login', /^Login Sistem$/]],
   sopir: [['/sopir', /^Beranda Sopir$/], ['/sopir?tab=jadwal', /^Jadwal Saya$/], ['/sopir?tab=mulai', /^Mulai Perjalanan$/]],
   kabid: [['/kabid', /Pemantauan Operasional/], ['/kabid/jadwal', /^Jadwal Armada$/], ['/kabid/galeri', /Bukti Pengangkutan/],
     ['/kabid/aduan', /Daftar Aduan/], ['/kabid/laporan', /Laporan Operasional/]],
