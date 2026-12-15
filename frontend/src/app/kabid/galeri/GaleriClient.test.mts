@@ -9,7 +9,7 @@ const compiled = ts.transpileModule(readFileSync(new URL('./GaleriClient.tsx', i
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
 
-test('foto yang hilang setelah refresh tidak mengganti target validasi secara diam-diam', async () => {
+function setup() {
   const states: unknown[] = [];
   let cursor = 0;
   const submissions: Record<string, unknown>[] = [];
@@ -57,13 +57,29 @@ test('foto yang hilang setelah refresh tidak mengganti target validasi secara di
     const node = root as Element;
     return predicate(node) ? node : find(node.props?.children, predicate);
   }
+  return { render, find, submissions, a, b, photo, setItems(next: typeof items) { items = next; } };
+}
+
+test('galeri memuat dua foto awal segera dan menunda foto berikutnya', () => {
+  const { render, find, a, b, photo, setItems } = setup();
+  setItems([a, b, photo('foto-c', null)]);
+  const loading: unknown[] = [];
+  find(render(), node => {
+    if (node.props?.src === '/test.png') loading.push(node.props.loading);
+    return false;
+  });
+  assert.deepEqual(loading, ['eager', 'eager', 'lazy']);
+});
+
+test('foto yang hilang setelah refresh tidak mengganti target validasi secara diam-diam', async () => {
+  const { render, find, submissions, b, setItems } = setup();
   let tree = render();
   (find(tree, node => node.props?.role === 'button')!.props!.onClick as () => void)();
   tree = render();
   (find(tree, node => node.type === 'input' && node.props?.maxLength === 300)!.props!.onChange as (e: unknown) => void)({ target: { value: 'catatan A' } });
   tree = render();
   await (find(tree, node => node.type === 'button' && node.props?.children === '✓ Valid')!.props!.onClick as () => Promise<void>)();
-  items = [b];
+  setItems([b]);
   tree = render();
   assert.equal(find(tree, node => node.props?.['aria-label'] === 'Tutup lightbox'), undefined,
     'Lightbox harus tertutup ketika foto terpilih hilang dari hasil filter');

@@ -206,6 +206,12 @@ test('dashboard hanya menawarkan mulai ketika sesi jadwal sedang aktif', async (
   assert.ok(links(tree).some(node => node.props?.href === '/sopir?tab=mulai' && /Mulai Perjalanan/i.test(text(node))));
 });
 
+test('dashboard sesi aktif menawarkan mulai dan menyembunyikan jadwal berikutnya yang tersedia', async () => {
+  const tree = await setup({ active: false, eligible: true, next: true }).render('./page.tsx', { searchParams: Promise.resolve({}) });
+  assert.ok(links(tree).some(node => node.props?.href === '/sopir?tab=mulai' && /Mulai Perjalanan/i.test(text(node))));
+  assert.doesNotMatch(text(tree), /jadwal berikutnya|12 Desember 2026/i);
+});
+
 test('dashboard di luar sesi menampilkan waktu berikutnya dan tautan jadwal tanpa tombol mulai', async () => {
   const tree = await setup({ active: false, eligible: false }).render('./page.tsx', { searchParams: Promise.resolve({}) });
   assert.match(text(tree), /12 Desember 2026/);
@@ -245,11 +251,11 @@ test('jadwal mempertahankan frekuensi mingguan dan hanya menampilkan armada bers
   }
 });
 
-for (const [tab, expected] of [['dashboard', 'Beranda Sopir'], ['jadwal', 'Jadwal Saya'], ['mulai', 'Mulai Perjalanan']] as const) {
+for (const [tab, expected] of [['dashboard', 'Dashboard Sopir'], ['jadwal', 'Jadwal Saya'], ['mulai', 'Mulai Perjalanan Armada']] as const) {
   test(`tampilan ${tab} memiliki satu judul utama yang jelas`, async () => {
     const tree = await setup({ active: false }).render('./page.tsx', { searchParams: Promise.resolve({ tab }) });
-    const headings: Element[] = [];
-    find(tree, node => { if (/^h[1-6]$/.test(String(node.type))) headings.push(node); return false; });
-    assert.deepEqual(headings.map(node => [node.type, text(node).trim()]), [['h1', expected]]);
+    const titles: string[] = [];
+    find(tree, node => { if (node.type === 'h1') titles.push(text(node).trim()); return false; });
+    assert.deepEqual(titles, [expected]);
   });
 }

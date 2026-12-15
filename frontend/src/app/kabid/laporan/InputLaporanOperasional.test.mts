@@ -23,15 +23,15 @@ const success: Result = { success: true, message: serverMessage };
 
 const photo = (id: string, lokasi: string) => ({
   id, lokasi, signed_url: '/test.png', created_at: '2026-12-12T01:00:00Z', keterangan: null,
-  sopir_nama: 'Pengemudi', armada_id: armadaId, plat_nomor: 'E 1234 AB', jenis_armada: 'Arm Roll',
+  sopir_id: 'sopir-a', sopir_nama: 'Pengemudi', armada_id: armadaId, plat_nomor: 'E 1234 AB', jenis_armada: 'Arm Roll',
   status_validasi: 'menunggu', kecamatan: null,
 });
 const fixtures = {
   armadaList: [armadaId, armadaLainId].map(id => ({ id, plat_nomor: 'E 1234 AB', jenis: 'Arm Roll', wilayah: null })),
-  sopirList: [{ id: 'sopir-a', nama_lengkap: 'Pengemudi' }, { id: 'sopir-b', nama_lengkap: 'Pengemudi Lain' }],
+  sopirList: [{ id: 'sopir-a', username: 'satu', nama_lengkap: 'Pengemudi' }, { id: 'sopir-b', username: 'dua', nama_lengkap: 'Pengemudi Lain' }],
   buktiSopirList: [photo(buktiA, 'TPS A'), photo(buktiB, 'TPS B')],
   jadwalList: ['Pengemudi', 'Pengemudi Lain'].flatMap(pengemudi => ['TPS A', 'TPS B'].map(lokasi => ({
-    pengemudi, lokasi, armada_id: armadaId, plat_nomor: 'E 1234 AB', pengangkut: null,
+    pengemudi, lokasi, profile_id: null as string | null, armada_id: armadaId, plat_nomor: 'E 1234 AB', pengangkut: null,
   }))),
   initialLogs: [],
 };
@@ -128,7 +128,7 @@ function setup(action: (form: FormData) => Promise<Result> = async () => success
   }
   function fill() {
     set('waktu', '2026-12-12T08:15');
-    set('personil', 'Pengemudi');
+    set('personil', 'sopir-a');
     set('bbm', '250000');
     set('catatan', '  Ritasi pagi  ');
   }
@@ -139,6 +139,50 @@ function setup(action: (form: FormData) => Promise<Result> = async () => success
     updateProps: (updated: Partial<typeof fixtures>) => { props = { ...props, ...updated }; },
   };
 }
+
+test('sopir senama dapat dibedakan dan hanya bukti milik sopir terpilih yang dikirim', async () => {
+  const form = setup(undefined, {
+    sopirList: fixtures.sopirList.map(s => ({ ...s, nama_lengkap: 'Pengemudi' })),
+    buktiSopirList: [photo(buktiA, 'TPS A'), { ...photo(buktiB, 'TPS B'), sopir_id: 'sopir-b' }],
+  });
+  const options = form.control('personil').options as { value: string; label: string }[];
+  assert.deepEqual(options.map(o => o.value), ['sopir-a', 'sopir-b']);
+  assert.notEqual(options[0].label, options[1].label);
+  form.set('personil', options[1].value);
+  await form.submit();
+  assert.equal(form.submissions[0].get('personil'), 'Pengemudi');
+  assert.deepEqual(items(form.submissions[0]).map(item => item.bukti_id), [buktiB]);
+});
+
+test('jadwal sopir senama menentukan armada dan lokasi berdasarkan profil', () => {
+  const [a, b] = fixtures.jadwalList;
+  const form = setup(undefined, {
+    sopirList: fixtures.sopirList.map(s => ({ ...s, nama_lengkap: 'Pengemudi' })),
+    buktiSopirList: [],
+    jadwalList: [
+      { ...a, profile_id: 'sopir-a' },
+      { ...b, profile_id: 'sopir-b', armada_id: armadaLainId },
+      { ...a, lokasi: 'TPS tanpa profil' },
+    ],
+  });
+  assert.deepEqual(form.control('lokasi').options, ['Semua Lokasi', 'TPS A']);
+  assert.equal(form.control('armada').value, armadaId);
+  form.set('personil', 'sopir-b');
+  assert.equal(form.control('armada').value, armadaLainId);
+  assert.deepEqual(form.control('lokasi').options, ['Semua Lokasi', 'TPS B']);
+  form.updateProps({ jadwalList: [a] });
+  form.set('personil', 'sopir-a');
+  assert.equal(form.control('armada').value, '');
+  assert.deepEqual(form.control('lokasi').options, []);
+});
+
+test('nama unik hanya mencocokkan jadwal tanpa profil', () => {
+  const [a, b] = fixtures.jadwalList;
+  const form = setup(undefined, { buktiSopirList: [], jadwalList: [
+    { ...a, pengemudi: ' PENGEMUDI ' }, { ...b, profile_id: 'sopir-b' },
+  ] });
+  assert.deepEqual(form.control('lokasi').options, ['Semua Lokasi', 'TPS A']);
+});
 
 test('dua foto disimpan melalui satu batch dan BBM hanya dibebankan pada item pertama', async () => {
   const form = setup();
@@ -177,7 +221,7 @@ test('gangguan jaringan menjelaskan retry aman dan mempertahankan payload besert
   await form.submit();
   const firstItems = items(form.submissions[0]);
   assert.match(text(form.render()), /aman.*data yang sama/i);
-  assert.equal(form.control('personil').value, 'Pengemudi');
+  assert.equal(form.control('personil').value, 'sopir-a');
   assert.equal(form.control('bbm').value, '250000');
   assert.equal(form.refreshes(), 0);
   await form.submit();
@@ -190,7 +234,7 @@ test('gangguan jaringan menjelaskan retry aman dan mempertahankan payload besert
 for (const [field, changed] of [
   ['waktu', '2026-12-12T09:15'],
   ['armada', armadaLainId],
-  ['personil', 'Pengemudi Lain'],
+  ['personil', 'sopir-b'],
   ['catatan', 'Ritasi sore'],
   ['bbm', '300000'],
   ['lokasi', 'TPS A'],

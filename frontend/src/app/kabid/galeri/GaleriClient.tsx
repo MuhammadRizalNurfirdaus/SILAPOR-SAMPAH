@@ -399,7 +399,7 @@ export function GaleriClient({
                     unoptimized
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
                     className="object-cover"
-                    loading="lazy"
+                    loading={idx < 2 ? 'eager' : 'lazy'}
                     onError={() =>
                       setFailedImages((prev) => ({ ...prev, [item.id]: true }))
                     }

@@ -205,6 +205,45 @@ test('ekspor sopir terpilih menerapkan filter personil serta batas waktu WIB', a
   assert.equal(ws.getRow(3).getCell(6).value, 150000);
 });
 
+const sopirSenama = '77777777-7777-4777-8777-777777777777';
+const operasiSenama = [
+  { ...operational, id: 'a', bukti_id: ids.bukti, bukti: { sopir_id: ids.sopir, foto_path: 'a.png' } },
+  { ...operational, id: 'b', lokasi: 'TPS B', biaya_bbm: 90000, bukti_id: 'bukti-b', bukti: { sopir_id: sopirSenama, foto_path: 'b.png' } },
+];
+
+for (const jenis of ['semua', 'operasional', 'supir']) test(`ekspor ${jenis} menyaring sopir senama dan mempertahankan input tanpa bukti`, async () => {
+  const s = setup({ rows: { laporan_operasional: [...operasiSenama, { ...operational, id: 'c', biaya_bbm: 20000 }] } });
+  const response = await s.GET(`jenis=${jenis}&from=2026-12-12&to=2026-12-12&sopirId=${ids.sopir}`);
+  assert.equal(response.status, 200);
+  const wb = await readWorkbook(response);
+  const ws = wb.getWorksheet(jenis === 'supir' ? 'Sopir Fixture' : 'Operasional & BBM')!;
+  assert.equal(ws.lastRow!.getCell(6).value, 170000);
+  assert.equal(ws.rowCount, jenis === 'supir' ? 7 : 4);
+  assert.deepEqual(s.downloads.map(({ path }) => path), ['a.png']);
+  const query = s.hits.find(({ table }) => table === 'laporan_operasional')!.url.searchParams;
+  assert.match(query.get('select')!, /bukti:bukti_id\([^)]*sopir_id/);
+});
+
+test('rekap per sopir senama memisahkan BBM dan lokasi sesuai bukti', async () => {
+  const s = setup({ rows: {
+    profiles: [ids.sopir, sopirSenama].map((id) => ({ id, nama_lengkap: operational.personil })),
+    laporan_operasional: operasiSenama,
+  } });
+  const wb = await readWorkbook(await s.GET('jenis=supir&from=2026-12-12&to=2026-12-12'));
+  const summary = wb.getWorksheet('Ringkasan Per Sopir')!;
+  assert.equal(summary.getRow(2).getCell(4).value, 150000);
+  assert.equal(summary.getRow(3).getCell(4).value, 90000);
+  assert.equal(wb.getWorksheet('Sopir Fixture')!.getRow(5).getCell(4).value, 'TPS Fixture');
+  assert.equal(wb.getWorksheet('Sopir Fixture (2)')!.getRow(5).getCell(4).value, 'TPS B');
+});
+
+test('rekap semua tanpa filter menyertakan kedua sopir senama', async () => {
+  const s = setup({ rows: { laporan_operasional: operasiSenama } });
+  const wb = await readWorkbook(await s.GET('jenis=semua&from=2026-12-12&to=2026-12-12'));
+  assert.equal(wb.getWorksheet('Operasional & BBM')!.lastRow!.getCell(6).value, 240000);
+  assert.deepEqual(s.downloads.map(({ path }) => path), ['a.png', 'b.png']);
+});
+
 for (const [kind, names] of [
   ['operasional', ['Operasional & BBM']], ['aduan', ['Aduan']], ['perjalanan', ['Perjalanan & Bukti']],
   ['jadwal', ['Jadwal Armada 2026']], ['supir', ['Ringkasan Per Sopir', 'Sopir Fixture']],

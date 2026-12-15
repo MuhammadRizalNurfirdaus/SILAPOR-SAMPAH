@@ -29,7 +29,7 @@ export default async function KabidLaporanPage() {
       .order('plat_nomor'),
     supabase
       .from('profiles')
-      .select('id, nama_lengkap')
+      .select('id, nama_lengkap, username')
       .eq('role', 'sopir')
       .eq('is_active', true)
       .order('nama_lengkap'),
@@ -59,6 +59,7 @@ export default async function KabidLaporanPage() {
         lokasi_nama,
         created_at,
         status_validasi,
+        sopir_id,
         sopir:sopir_id (nama_lengkap),
         perjalanan:perjalanan_id (
           armada_id,
@@ -70,7 +71,7 @@ export default async function KabidLaporanPage() {
       .limit(60),
     supabase
       .from('jadwal_pengangkutan')
-      .select('*')
+      .select('*, sopir:sopir_id(profile_id)')
       .order('nomor_urut', { ascending: true })
       .order('lokasi', { ascending: true }),
   ]);
@@ -96,6 +97,7 @@ export default async function KabidLaporanPage() {
     lokasi_nama: string | null;
     created_at: string;
     status_validasi: string;
+    sopir_id: string;
     sopir: { nama_lengkap: string } | null;
     perjalanan: {
       armada_id: string;
@@ -160,6 +162,7 @@ export default async function KabidLaporanPage() {
           signed_url: signedUrl,
           created_at: b.created_at,
           keterangan: b.keterangan,
+          sopir_id: b.sopir_id,
           sopir_nama: b.sopir?.nama_lengkap || 'Sopir',
           armada_id: b.perjalanan?.armada_id || '',
           plat_nomor: b.perjalanan?.armada?.plat_nomor || '-',
@@ -189,6 +192,7 @@ export default async function KabidLaporanPage() {
         sopirList={sopirRes.data || []}
         buktiSopirList={buktiSopirList}
         jadwalList={jadwalList.map((j) => ({
+          profile_id: j.sopir?.profile_id ?? null,
           armada_id: j.armada_id,
           plat_nomor: j.plat_nomor,
           pengemudi: j.pengemudi,

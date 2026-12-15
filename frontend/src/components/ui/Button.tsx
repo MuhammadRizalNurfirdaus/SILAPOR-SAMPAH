@@ -8,54 +8,52 @@ export interface ButtonProps
   isLoading?: boolean;
 }
 
+export function buttonClasses({
+  variant = "primary",
+  size = "md",
+  fullWidth,
+  className = "",
+  disabled,
+}: Pick<ButtonProps, "variant" | "size" | "fullWidth" | "className" | "disabled">) {
+  const baseStyles =
+    "inline-flex items-center justify-center font-semibold rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 select-none active:scale-[0.98]";
+
+  const variantStyles = {
+    primary:
+      "bg-primary text-white hover:bg-primary-dark focus-visible:ring-primary shadow-xs disabled:bg-gray-300 disabled:text-gray-500",
+    secondary:
+      "bg-primary-light text-primary-dark hover:bg-emerald-100 focus-visible:ring-primary disabled:bg-gray-100 disabled:text-gray-400",
+    outline:
+      "border border-gray-300 text-gray-700 bg-surface hover:bg-gray-50 focus-visible:ring-primary disabled:opacity-50",
+    danger:
+      "bg-danger text-white hover:bg-red-700 focus-visible:ring-danger shadow-xs disabled:bg-gray-300",
+    ghost:
+      "text-gray-700 hover:bg-gray-100 focus-visible:ring-primary disabled:opacity-50",
+  };
+
+  const sizeStyles = {
+    sm: "text-sm px-3 py-1.5 min-h-[44px] min-w-[44px]",
+    md: "text-sm sm:text-base px-4 py-2.5 min-h-[44px]",
+    lg: "text-base px-6 py-3 min-h-[52px]",
+  };
+
+  return `
+    ${baseStyles}
+    ${variantStyles[variant]}
+    ${sizeStyles[size]}
+    ${fullWidth ? "w-full" : ""}
+    ${disabled ? "cursor-not-allowed opacity-75 active:scale-100" : ""}
+    ${className}
+  `;
+}
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  (
-    {
-      children,
-      variant = "primary",
-      size = "md",
-      fullWidth = false,
-      isLoading = false,
-      className = "",
-      disabled,
-      ...props
-    },
-    ref
-  ) => {
-    const baseStyles =
-      "inline-flex items-center justify-center font-semibold rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 select-none active:scale-[0.98]";
-
-    const variantStyles = {
-      primary:
-        "bg-primary text-white hover:bg-primary-dark focus-visible:ring-primary shadow-xs disabled:bg-gray-300 disabled:text-gray-500",
-      secondary:
-        "bg-primary-light text-primary-dark hover:bg-emerald-100 focus-visible:ring-primary disabled:bg-gray-100 disabled:text-gray-400",
-      outline:
-        "border border-gray-300 text-gray-700 bg-surface hover:bg-gray-50 focus-visible:ring-primary disabled:opacity-50",
-      danger:
-        "bg-danger text-white hover:bg-red-700 focus-visible:ring-danger shadow-xs disabled:bg-gray-300",
-      ghost:
-        "text-gray-700 hover:bg-gray-100 focus-visible:ring-primary disabled:opacity-50",
-    };
-
-    const sizeStyles = {
-      sm: "text-sm px-3 py-1.5 min-h-[44px] min-w-[44px]",
-      md: "text-sm sm:text-base px-4 py-2.5 min-h-[44px]",
-      lg: "text-base px-6 py-3 min-h-[52px]",
-    };
-
+  ({ children, variant, size, fullWidth, isLoading = false, className, disabled, ...props }, ref) => {
     return (
       <button
         ref={ref}
         disabled={disabled || isLoading}
-        className={`
-          ${baseStyles}
-          ${variantStyles[variant]}
-          ${sizeStyles[size]}
-          ${fullWidth ? "w-full" : ""}
-          ${disabled || isLoading ? "cursor-not-allowed opacity-75 active:scale-100" : ""}
-          ${className}
-        `}
+        className={buttonClasses({ variant, size, fullWidth, className, disabled: disabled || isLoading })}
         {...props}
       >
         {isLoading && (

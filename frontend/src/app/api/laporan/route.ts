@@ -8,6 +8,16 @@ import { hitungPengangkutanMingguan } from '@/lib/jadwal';
 export const dynamic = 'force-dynamic';
 
 type FotoRef = { bucket: StorageBucket; path: string };
+type BuktiOperasional = { sopir_id: string; foto_path: string };
+
+function milikSopir(
+  row: { personil: string; bukti: BuktiOperasional | null },
+  sopir: { id: string; nama_lengkap: string }
+) {
+  return row.bukti?.sopir_id
+    ? row.bukti.sopir_id === sopir.id
+    : row.personil.trim().toLowerCase() === sopir.nama_lengkap.trim().toLowerCase();
+}
 
 const LAPORAN_PAGE_SIZE = 1000;
 const MAX_REPORT_ROWS = 10000;
@@ -292,7 +302,7 @@ export async function GET(request: NextRequest) {
           bukti_id,
           catatan,
           armada:armada_id (plat_nomor, jenis),
-          bukti:bukti_id (foto_path)
+          bukti:bukti_id (sopir_id, foto_path)
         `)
         .gte('tanggal_operasional', startIso)
         .lte('tanggal_operasional', endIso)
@@ -352,7 +362,7 @@ export async function GET(request: NextRequest) {
         bukti_id: string | null;
         catatan: string | null;
         armada: { plat_nomor: string; jenis: string } | null;
-        bukti: { foto_path: string } | null;
+        bukti: BuktiOperasional | null;
       }
 
       interface DriverReportItem {
@@ -381,9 +391,7 @@ export async function GET(request: NextRequest) {
       for (const driver of drivers) {
         driverIdx++;
         const driverNameNorm = driver.nama_lengkap.trim().toLowerCase();
-        const driverOps = opsList.filter(
-          (o) => o.personil.trim().toLowerCase() === driverNameNorm
-        );
+        const driverOps = opsList.filter((o) => milikSopir(o, driver));
         const usedBuktiIds = new Set(
           driverOps.map((o) => o.bukti_id).filter((id): id is string => Boolean(id))
         );
@@ -537,7 +545,7 @@ export async function GET(request: NextRequest) {
           catatan,
           armada:armada_id (plat_nomor, jenis),
           pembuat:dibuat_oleh (nama_lengkap),
-          bukti:bukti_id (foto_path)
+          bukti:bukti_id (sopir_id, foto_path)
         `)
         .gte('tanggal_operasional', startIso)
         .lte('tanggal_operasional', endIso)
@@ -569,10 +577,11 @@ export async function GET(request: NextRequest) {
         catatan: string | null;
         armada: { plat_nomor: string; jenis: string } | null;
         pembuat: { nama_lengkap: string } | null;
-        bukti: { foto_path: string } | null;
+        bukti: BuktiOperasional | null;
       }
 
-      const rows = (opsRows || []) as unknown as OpsExportRow[];
+      const opsList = (opsRows || []) as unknown as OpsExportRow[];
+      const rows = selectedSopir ? opsList.filter((o) => milikSopir(o, selectedSopir)) : opsList;
       totalRowsCount += rows.length;
 
       const wsOps = wb.addWorksheet('Operasional & BBM');

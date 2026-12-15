@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { FormMulaiPerjalanan } from './FormMulaiPerjalanan';
 import { formatWIB, getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
+import { getJadwalBerikutnya, isJadwalSesuaiWaktuWib } from '@/lib/jadwal';
 import { jadwalUntukArmada, lokasiBukti, normalisasiLokasi } from '@/lib/sopir/bukti';
 import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
 import { JadwalSopir } from './JadwalSopir';
@@ -30,9 +31,11 @@ export default async function SopirDashboardPage({
   if (tripError) return <SopirQueryError message="Gagal memuat perjalanan aktif." href={`/sopir?tab=${activeTab}`} />;
 
   // 2. Cek jadwal & armada tetap milik sopir ini dari jadwal_pengangkutan (WIB)
-  const todayDateWib = resolveTanggalFilter(undefined);
+  const now = new Date();
+  const today = getTodayJadwalColumnWib(now);
+  const todayDateWib = resolveTanggalFilter(undefined, now);
 
-  const { data: jadwalSaya, error: jadwalError } = await ambilJadwalSopir(supabase, user.id);
+  const { data: jadwalSaya, error: jadwalError } = await ambilJadwalSopir(supabase, user.id, now);
   if (jadwalError) return <SopirQueryError message="Gagal memuat jadwal pengangkutan." href={`/sopir?tab=${activeTab}`} />;
 
   // Helper typing for joined armada
@@ -46,9 +49,12 @@ export default async function SopirDashboardPage({
   const armada = activeTrip?.armada as unknown as JoinedArmada | null;
   const assignedArmada = (jadwalSaya?.[0]?.armada as unknown as JoinedArmada | null) ?? null;
 
+  const jadwalHariIniList = assignedArmada
+    ? jadwalUntukArmada(jadwalSaya ?? [], user.id, assignedArmada.id, assignedArmada.plat_nomor)
+        .filter((j) => Boolean(j[today.key]))
+    : [];
   let semuaTpsSelesaiHariIni = false;
   if (!activeTrip && assignedArmada) {
-    const today = getTodayJadwalColumnWib();
     const startOfDayWibIso = new Date(`${todayDateWib}T00:00:00+07:00`).toISOString();
     const { data: todayTrips, error: progressError } = await supabase
       .from('perjalanan')
@@ -57,13 +63,6 @@ export default async function SopirDashboardPage({
       .gte('mulai_at', startOfDayWibIso);
     if (progressError) return <SopirQueryError message="Gagal memuat progres TPS hari ini." href={`/sopir?tab=${activeTab}`} />;
 
-    const jadwalHariIni = jadwalUntukArmada(
-      jadwalSaya ?? [],
-      user.id,
-      assignedArmada.id,
-      assignedArmada.plat_nomor
-    ).filter((j) => Boolean(j[today.key]));
-
     const uploadedToday = new Set(
       (todayTrips ?? [])
         .flatMap((t) => (t.bukti_pengangkutan ?? []) as Array<{ lokasi_nama?: string | null; keterangan?: string | null }>)
@@ -71,19 +70,16 @@ export default async function SopirDashboardPage({
     );
 
     semuaTpsSelesaiHariIni =
-      jadwalHariIni.length > 0 &&
-      jadwalHariIni.every((j) => uploadedToday.has(normalisasiLokasi(j.lokasi)));
+      jadwalHariIniList.length > 0 &&
+      jadwalHariIniList.every((j) => uploadedToday.has(normalisasiLokasi(j.lokasi)));
   }
 
-  const today = getTodayJadwalColumnWib();
-  const jadwalHariIniList = assignedArmada
-    ? jadwalUntukArmada(
-        jadwalSaya ?? [],
-        user.id,
-        assignedArmada.id,
-        assignedArmada.plat_nomor
-      ).filter((j) => Boolean(j[today.key]))
-    : [];
+  const bisaMulai = !activeTrip && !semuaTpsSelesaiHariIni &&
+    assignedArmada?.status !== 'perawatan' && assignedArmada?.status !== 'beroperasi' &&
+    jadwalHariIniList.some((j) => isJadwalSesuaiWaktuWib(j, now));
+  const berikutnya = activeTab === 'dashboard' && !activeTrip && !bisaMulai && assignedArmada
+    ? getJadwalBerikutnya(jadwalSaya ?? [], now, semuaTpsSelesaiHariIni)
+    : null;
 
   return (
     <div className="space-y-6">
@@ -98,7 +94,7 @@ export default async function SopirDashboardPage({
         </h1>
         <p className="text-sm leading-relaxed text-gray-600">
           Selamat bertugas, <span className="font-semibold text-gray-800">{profile.nama_lengkap}</span>.
-          {activeTab === 'dashboard' && ' Pilih menu di atas atau mulai tugas hari ini dengan cepat.'}
+          {activeTab === 'dashboard' && bisaMulai && ' Pilih menu di atas atau mulai tugas hari ini dengan cepat.'}
           {activeTab === 'jadwal' && ' Lihat jadwal pengangkutan Anda dan langsung mulai perjalanan jika terjadwal hari ini.'}
           {activeTab === 'mulai' && ' Pastikan GPS aktif sebelum memulai perjalanan armada (Rute Garasi).'}
         </p>
@@ -147,20 +143,33 @@ export default async function SopirDashboardPage({
                 </div>
                 <Badge status={semuaTpsSelesaiHariIni ? 'selesai' : jadwalHariIniList.length > 0 ? 'primary' : 'gray'} size="sm">
                   {semuaTpsSelesaiHariIni
-                    ? 'Selesai Hari Ini'
+                    ? 'Tugas hari ini selesai'
                     : jadwalHariIniList.length > 0
                     ? `${jadwalHariIniList.length} TPS Hari Ini`
                     : 'Tidak Ada Jadwal Hari Ini'}
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {berikutnya ? (
+                <p className="text-sm text-gray-700">
+                  Jadwal berikutnya pada {new Date(`${berikutnya.tanggal}T00:00:00+07:00`).toLocaleDateString('id-ID', {
+                    timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+                  })}, sesi {berikutnya.sesi} {berikutnya.mulai}–{berikutnya.selesai} WIB
+                </p>
+              ) : !bisaMulai && (
+                <p className="text-sm text-gray-700">
+                  {assignedArmada ? 'Belum ada jadwal berikutnya tahun ini.' : 'Hubungi admin untuk mendapatkan penugasan.'}
+                </p>
+              )}
+              <div className={`grid grid-cols-1 gap-3 ${bisaMulai ? 'sm:grid-cols-2' : ''}`}>
                 <Link href="/sopir?tab=jadwal" className="flex min-h-[56px] items-center justify-center rounded-lg border border-gray-300 bg-surface px-4 py-3 text-center text-sm sm:text-base font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                   Lihat Jadwal Saya ({jadwalSaya?.length ?? 0} TPS)
                 </Link>
-                <Link href="/sopir?tab=mulai" className="flex min-h-[56px] items-center justify-center rounded-lg bg-primary px-4 py-3 text-center text-sm sm:text-base font-bold text-white shadow-xs transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                  Mulai Perjalanan &rarr;
-                </Link>
+                {bisaMulai && (
+                  <Link href="/sopir?tab=mulai" className="flex min-h-[56px] items-center justify-center rounded-lg bg-primary px-4 py-3 text-center text-sm sm:text-base font-bold text-white shadow-xs transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Mulai Perjalanan &rarr;
+                  </Link>
+                )}
               </div>
             </Card>
           )}

@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { aduanSchema } from '@/lib/validation/aduan';
 
 interface FormErrors {
   global?: string;
@@ -30,6 +31,7 @@ export function FormAduan() {
   // Form states
   const [namaPelapor, setNamaPelapor] = useState('');
   const [noTelepon, setNoTelepon] = useState('');
+  const [teleponTouched, setTeleponTouched] = useState(false);
   const [deskripsiLokasi, setDeskripsiLokasi] = useState('');
   const [fotoFile, setFotoFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -171,6 +173,20 @@ export function FormAduan() {
       URL.revokeObjectURL(sourceUrl);
       setIsCompressing(false);
     }
+  };
+
+  const validateTelepon = (input: HTMLInputElement, showError: boolean) => {
+    const result = aduanSchema.shape.no_telepon.safeParse(input.value);
+    const message = result.error?.issues[0].message;
+    input.setCustomValidity(message ?? '');
+    if (showError) {
+      setErrors((prev) => ({ ...prev, no_telepon: message ? [message] : undefined }));
+    }
+  };
+
+  const showTeleponError = (e: React.SyntheticEvent<HTMLInputElement>) => {
+    setTeleponTouched(true);
+    validateTelepon(e.currentTarget, true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -345,7 +361,12 @@ export function FormAduan() {
           inputMode="tel"
           autoComplete="tel"
           value={noTelepon}
-          onChange={(e) => setNoTelepon(e.target.value)}
+          onChange={(e) => {
+            setNoTelepon(e.currentTarget.value);
+            validateTelepon(e.currentTarget, teleponTouched);
+          }}
+          onBlur={showTeleponError}
+          onInvalid={showTeleponError}
           placeholder="Contoh: 081234567890"
           requiredIndicator
           required

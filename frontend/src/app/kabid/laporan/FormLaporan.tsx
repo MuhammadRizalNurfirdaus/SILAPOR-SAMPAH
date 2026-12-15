@@ -9,6 +9,7 @@ import { Alert } from '@/components/ui/Alert';
 
 interface SopirOption {
   id: string;
+  username: string;
   nama_lengkap: string;
 }
 
@@ -19,6 +20,8 @@ interface FormLaporanProps {
 const DOWNLOAD_ERROR_MESSAGE = 'Laporan gagal diunduh. Periksa koneksi internet Anda, lalu coba lagi.';
 
 export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
+  const namaSopir = sopirList.map((s) => s.nama_lengkap.trim().toLowerCase());
+  const namaGanda = new Set(namaSopir.filter((nama, i) => namaSopir.indexOf(nama) !== i));
   // Hitung default tanggal (30 hari terakhir sampai hari ini dalam WIB)
   const today = new Date();
   const past30 = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -166,7 +169,7 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
                 <option value="semua">Semua Sopir ({sopirList.length})</option>
                 {sopirList.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.nama_lengkap}
+                    {s.nama_lengkap}{namaGanda.has(s.nama_lengkap.trim().toLowerCase()) && ` (@${s.username})`}
                   </option>
                 ))}
               </Select>

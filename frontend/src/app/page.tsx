@@ -2,7 +2,7 @@ import Link from "next/link";
 import HeaderDLH from "@/components/layout/HeaderDLH";
 import Navbar from "@/components/layout/Navbar";
 import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
+import { buttonClasses } from "@/components/ui/Button";
 
 export default function Home() {
   return (
@@ -65,10 +65,8 @@ export default function Home() {
                 </div>
               </div>
               <div className="pt-2 sm:pt-6">
-                <Link href="/peta" className="w-full block">
-                  <Button variant="outline" fullWidth className="font-semibold">
-                    Lihat Peta
-                  </Button>
+                <Link href="/peta" className={buttonClasses({ variant: "outline", fullWidth: true })}>
+                  Lihat Peta
                 </Link>
               </div>
             </Card>
@@ -89,10 +87,8 @@ export default function Home() {
                 </div>
               </div>
               <div className="pt-2 sm:pt-6">
-                <Link href="/aduan/baru" className="w-full block">
-                  <Button variant="primary" fullWidth className="font-bold shadow-xs">
-                    Buat Aduan Sekarang
-                  </Button>
+                <Link href="/aduan/baru" className={buttonClasses({ fullWidth: true, className: "font-bold" })}>
+                  Buat Aduan Sekarang
                 </Link>
               </div>
             </Card>
@@ -113,10 +109,8 @@ export default function Home() {
                 </div>
               </div>
               <div className="pt-2 sm:pt-6">
-                <Link href="/cek-status" className="w-full block">
-                  <Button variant="outline" fullWidth className="font-semibold">
-                    Melihat Aduan
-                  </Button>
+                <Link href="/cek-status" className={buttonClasses({ variant: "outline", fullWidth: true })}>
+                  Melihat Aduan
                 </Link>
               </div>
             </Card>
@@ -406,16 +400,12 @@ export default function Home() {
                     Jangan biarkan TPS penuh menumpuk. Laporkan segera agar tim armada DLH Kuningan dapat menjadwalkan pengangkutan.
                   </p>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
-                  <Link href="/aduan/baru">
-                    <Button variant="primary" className="w-full sm:w-auto font-bold px-6">
-                      Kirim Laporan Sekarang
-                    </Button>
+                <div className="flex flex-col sm:flex-row sm:items-start gap-3 justify-center lg:justify-start">
+                  <Link href="/aduan/baru" className={buttonClasses({ className: "w-full sm:w-auto font-bold px-6" })}>
+                    Kirim Laporan Sekarang
                   </Link>
-                  <Link href="/peta">
-                    <Button variant="outline" className="w-full sm:w-auto font-semibold px-6">
-                      Pantau Armada
-                    </Button>
+                  <Link href="/peta" className={buttonClasses({ variant: "outline", className: "w-full sm:w-auto px-6" })}>
+                    Pantau Armada
                   </Link>
                 </div>
               </div>

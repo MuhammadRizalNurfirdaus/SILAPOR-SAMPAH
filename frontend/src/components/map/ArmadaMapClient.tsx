@@ -83,6 +83,9 @@ export default function ArmadaMapClient() {
   const [armadaList, setArmadaList] = useState<ArmadaData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState(false);
+  const [tileError, setTileError] = useState(false);
+  const tileLayer = useRef<L.TileLayer>(null);
+  const tileBatchFailed = useRef(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [followedId, setFollowedId] = useState<string | null>(null);
   const autoFollowInitialized = useRef(false);
@@ -162,6 +165,14 @@ export default function ArmadaMapClient() {
             Memuat data posisi armada...
           </div>
         )}
+        {tileError && (
+          <div className="absolute bottom-10 inset-x-3 z-[1000] mx-auto w-fit max-w-full flex flex-wrap items-center justify-center gap-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-950 shadow">
+            <p role="status">Peta dasar gagal dimuat.</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => tileLayer.current?.redraw()}>
+              Muat Ulang Peta
+            </Button>
+          </div>
+        )}
         <MapContainer
           center={KUNINGAN_CENTER}
           zoom={12}
@@ -173,6 +184,18 @@ export default function ArmadaMapClient() {
           <MapResizeHandler />
           <FollowArmadaHandler target={followedArmada} />
           <TileLayer
+            ref={tileLayer}
+            eventHandlers={{
+              loading: () => { tileBatchFailed.current = false; },
+              tileerror: () => {
+                tileBatchFailed.current = true;
+                setTileError(true);
+              },
+              // Leaflet juga mengirim load jika sebagian ubin gagal.
+              load: () => {
+                if (!tileBatchFailed.current) setTileError(false);
+              },
+            }}
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />

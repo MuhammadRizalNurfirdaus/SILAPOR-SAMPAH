@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { Textarea } from '@/components/ui/Textarea';
 import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
@@ -25,6 +26,7 @@ export interface ArmadaOption {
 
 export interface SopirOption {
   id: string;
+  username: string;
   nama_lengkap: string;
 }
 
@@ -34,6 +36,7 @@ export interface BuktiSopirOption {
   created_at: string;
   keterangan: string | null;
   sopir_nama: string;
+  sopir_id: string;
   armada_id: string;
   plat_nomor: string;
   jenis_armada: string;
@@ -57,6 +60,7 @@ export interface LaporanOperasionalItem {
 }
 
 export interface JadwalSopirOption {
+  profile_id: string | null;
   armada_id: string | null;
   plat_nomor: string;
   pengemudi: string;
@@ -249,7 +253,8 @@ export function InputLaporanOperasional({
 
   const [tanggalOperasional, setTanggalOperasional] = useState(getDefaultWibDateTime);
   const [armadaId, setArmadaId] = useState(armadaList[0]?.id || '');
-  const [personil, setPersonil] = useState('');
+  const [sopirId, setSopirId] = useState('');
+  const personil = sopirList.find((s) => s.id === sopirId)?.nama_lengkap || '';
   const [lokasi, setLokasi] = useState('');
   const [biayaBbm, setBiayaBbm] = useState('');
   const [selectedBuktiId, setSelectedBuktiId] = useState('');
@@ -295,12 +300,17 @@ export function InputLaporanOperasional({
     return false;
   };
 
-  const sopirKey = personil.trim().toLowerCase();
-  const jadwalSopir = personil
-    ? jadwalList.filter((j) => j.pengemudi.trim().toLowerCase() === sopirKey)
-    : [];
+  const profilPerNama = new Map<string, string | null>();
+  for (const s of sopirList) {
+    const nama = s.nama_lengkap.trim().toLowerCase();
+    profilPerNama.set(nama, profilPerNama.has(nama) ? null : s.id);
+  }
+  const jadwalUntuk = (id: string) => jadwalList.filter((j) =>
+    (j.profile_id ?? profilPerNama.get(j.pengemudi.trim().toLowerCase())) === id
+  );
+  const jadwalSopir = jadwalUntuk(sopirId);
   const buktiSopir = personil
-    ? buktiSopirList.filter((b) => b.sopir_nama.toLowerCase() === sopirKey)
+    ? buktiSopirList.filter((b) => b.sopir_id === sopirId)
     : [];
 
   const lokasiSopir = personil
@@ -310,7 +320,7 @@ export function InputLaporanOperasional({
             ...buktiSopir.map((b) => b.lokasi),
             ...jadwalSopir.map((j) => j.lokasi),
             ...initialLogs
-              .filter((l) => l.personil.trim().toLowerCase() === sopirKey)
+              .filter((l) => profilPerNama.get(l.personil.trim().toLowerCase()) === sopirId)
               .map((l) => l.lokasi),
           ]
             .map((l) => l?.trim())
@@ -327,21 +337,18 @@ export function InputLaporanOperasional({
       : buktiSopir.filter((b) => cocokLokasi(b, lokasi))
     : [];
 
-  const handleSelectPersonil = (namaSopir: string) => {
-    setPersonil(namaSopir);
+  const handleSelectPersonil = (id: string) => {
+    setSopirId(id);
     setSelectedBuktiId('');
 
-    const key = namaSopir.trim().toLowerCase();
-    const jSopir = jadwalList.filter((j) => j.pengemudi.trim().toLowerCase() === key);
-    const bSopir = buktiSopirList.filter((b) => b.sopir_nama.trim().toLowerCase() === key);
+    const jSopir = jadwalUntuk(id);
+    const bSopir = buktiSopirList.filter((b) => b.sopir_id === id);
 
     const matchedArmadaId =
       jSopir.find((j) => j.armada_id)?.armada_id ||
       armadaList.find((a) => jSopir.some((j) => j.plat_nomor === a.plat_nomor))?.id ||
       bSopir.find((b) => b.armada_id)?.armada_id;
-    if (matchedArmadaId) {
-      setArmadaId(matchedArmadaId);
-    }
+    setArmadaId(matchedArmadaId || '');
 
     setLokasi(bSopir.length > 0 || jSopir.length > 0 ? SEMUA_LOKASI : '');
   };
@@ -395,7 +402,7 @@ export function InputLaporanOperasional({
       personil,
       catatan: catatan.trim(),
     };
-    const signature = JSON.stringify({ ...sharedFields, items: itemsToSave });
+    const signature = JSON.stringify({ sopirId, ...sharedFields, items: itemsToSave });
 
     submittingRef.current = true;
     setIsSubmitting(true);
@@ -418,7 +425,7 @@ export function InputLaporanOperasional({
 
       setSuccessMsg(res.message || 'Laporan operasional berhasil disimpan.');
       submissionRef.current = null;
-      setPersonil('');
+      setSopirId('');
       setLokasi('');
       setBiayaBbm('');
       setSelectedBuktiId('');
@@ -515,15 +522,12 @@ export function InputLaporanOperasional({
                 required
                 className="min-w-0 text-base"
               >
-                {armadaList.length === 0 ? (
-                  <option value="">Belum ada armada aktif</option>
-                ) : (
-                  armadaList.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.plat_nomor} — {a.jenis}
-                    </option>
-                  ))
-                )}
+                <option value="">{armadaList.length ? 'Pilih armada' : 'Belum ada armada aktif'}</option>
+                {armadaList.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.plat_nomor} — {a.jenis}
+                  </option>
+                ))}
               </Select>
             </div>
 
@@ -554,11 +558,11 @@ export function InputLaporanOperasional({
               <label htmlFor="operasional-personil" className="block text-sm font-semibold text-gray-700 mb-1.5">
                 Sopir Bertugas <span className="text-danger">*</span>
               </label>
-              <SearchableDropdown
+              <SearchableSelect
                 id="operasional-personil"
-                value={personil}
+                value={sopirId}
                 onChange={handleSelectPersonil}
-                options={sopirList.map((s) => s.nama_lengkap)}
+                options={sopirList.map((s) => ({ value: s.id, label: `${s.nama_lengkap} (@${s.username})` }))}
                 placeholder="Pilih 1 nama sopir..."
                 searchPlaceholder="Cari nama sopir..."
                 emptyText="Nama sopir tidak ditemukan."
