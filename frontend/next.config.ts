@@ -53,6 +53,7 @@ const nextConfig: NextConfig = {
       allowedOrigins: [
         "localhost:3002",
         "127.0.0.1:3002",
+        "*.vercel.app",
         "*.trycloudflare.com",
         "*.devtunnels.ms",
         "*.asse.devtunnels.ms",

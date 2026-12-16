@@ -329,8 +329,8 @@ export function KelolaDataClient({
         setAddPlat('');
         router.refresh();
       }
-    } catch {
-      setAddArmadaError('Data belum lengkap');
+    } catch (err: unknown) {
+      setAddArmadaError(err instanceof Error ? err.message : 'Terjadi kesalahan saat menyimpan armada.');
     } finally {
       setAddArmadaLoading(false);
     }
@@ -433,8 +433,8 @@ export function KelolaDataClient({
         setAddPassword('');
         router.refresh();
       }
-    } catch {
-      setAddUserError('Data belum lengkap');
+    } catch (err: unknown) {
+      setAddUserError(err instanceof Error ? err.message : 'Terjadi kesalahan saat membuat akun.');
     } finally {
       setAddUserLoading(false);
     }
