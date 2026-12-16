@@ -48,7 +48,16 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   allowedDevOrigins: ["*.trycloudflare.com", "*.devtunnels.ms"],
   experimental: {
-    serverActions: { bodySizeLimit: "5mb" }, // selaras batas unggah foto 5 MB (Bab 4.3.2a)
+    serverActions: {
+      bodySizeLimit: "5mb", // selaras batas unggah foto 5 MB (Bab 4.3.2a)
+      allowedOrigins: [
+        "localhost:3002",
+        "127.0.0.1:3002",
+        "*.trycloudflare.com",
+        "*.devtunnels.ms",
+        "*.asse.devtunnels.ms",
+      ],
+    },
   },
   images: {
     remotePatterns: [
