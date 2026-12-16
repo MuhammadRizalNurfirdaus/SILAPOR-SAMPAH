@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const aduanSchema = z.object({
-  nama_pelapor: z.string().trim().min(2, 'Minimal 2 karakter').max(100),
+  nama_pelapor: z.string().trim().min(2, 'Minimal 2 karakter').max(100).regex(/^[^0-9]+$/, 'Nama pelapor hanya boleh berisi huruf tanpa angka'),
   no_telepon: z
     .string()
     .trim()

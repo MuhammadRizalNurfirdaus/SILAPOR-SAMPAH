@@ -1203,7 +1203,12 @@ export async function hapusJadwalAction(id: string) {
 
 const sopirSchema = z.object({
   profile_id: z.string().uuid('Akun Sopir wajib dipilih'),
-  nama: z.string().trim().min(2, 'Nama sopir minimal 2 karakter').max(100, 'Nama sopir maksimal 100 karakter'),
+  nama: z
+    .string()
+    .trim()
+    .min(2, 'Nama sopir minimal 2 karakter')
+    .max(100, 'Nama sopir maksimal 100 karakter')
+    .regex(/^[^0-9]+$/, 'Nama sopir hanya boleh berisi huruf tanpa angka'),
   armada_id: z.string().uuid('Armada yang dipakai wajib dipilih'),
   no_hp: z.preprocess(
     (v) => {

@@ -341,7 +341,18 @@ export function FormAduan() {
           autoComplete="name"
           className="min-w-0 sm:text-base"
           value={namaPelapor}
-          onChange={(e) => setNamaPelapor(e.target.value)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setNamaPelapor(val);
+            if (/\d/.test(val)) {
+              setErrors((prev) => ({
+                ...prev,
+                nama_pelapor: ['Nama pelapor hanya boleh berisi huruf tanpa angka.'],
+              }));
+            } else if (errors.nama_pelapor?.[0] === 'Nama pelapor hanya boleh berisi huruf tanpa angka.') {
+              setErrors((prev) => ({ ...prev, nama_pelapor: undefined }));
+            }
+          }}
           placeholder="Contoh: Ahmad Hidayat"
           requiredIndicator
           required
