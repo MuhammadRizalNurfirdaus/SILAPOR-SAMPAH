@@ -83,6 +83,7 @@ const SEMUA_LOKASI = 'Semua Lokasi';
 
 interface InputLaporanOperasionalProps {
   initialTanggal?: string;
+  initialRiwayatSopir?: string;
   armadaList: ArmadaOption[];
   sopirList: SopirOption[];
   buktiSopirList: BuktiSopirOption[];
@@ -256,6 +257,7 @@ function formatRupiah(nominal: number): string {
 
 export function InputLaporanOperasional({
   initialTanggal,
+  initialRiwayatSopir = 'semua',
   armadaList,
   sopirList,
   buktiSopirList,
@@ -272,7 +274,6 @@ export function InputLaporanOperasional({
   const [biayaBbm, setBiayaBbm] = useState('');
   const [selectedBuktiId, setSelectedBuktiId] = useState('');
   const [catatan, setCatatan] = useState('');
-  const [riwayatSopirFilter, setRiwayatSopirFilter] = useState('semua');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -473,12 +474,7 @@ export function InputLaporanOperasional({
     }
   };
 
-  const filteredLogs =
-    riwayatSopirFilter === 'semua'
-      ? initialLogs
-      : initialLogs.filter(item => item.sopir_id === riwayatSopirFilter);
-
-  const totalBbm = filteredLogs.reduce((sum, item) => sum + (item.biaya_bbm || 0), 0);
+  const totalBbm = initialLogs.reduce((sum, item) => sum + (item.biaya_bbm || 0), 0);
 
   return (
     <div className="min-w-0 space-y-5 break-words">
@@ -727,36 +723,38 @@ export function InputLaporanOperasional({
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 id="riwayat-laporan" className="text-base font-semibold text-gray-900">
-              Riwayat laporan ({filteredLogs.length})
+              Riwayat laporan ({initialLogs.length})
             </h2>
           </div>
           <div className="min-w-0 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
             <label htmlFor="riwayat-sopir" className="text-sm text-gray-700">Sopir</label>
             <Select
               id="riwayat-sopir"
-              value={riwayatSopirFilter}
-              onChange={(e) => setRiwayatSopirFilter(e.target.value)}
+              value={initialRiwayatSopir}
+              onChange={(e) => router.replace(`/kabid/laporan?${new URLSearchParams({
+                tanggal: initialTanggal || hariWib, sopir: e.target.value,
+              })}`, { scroll: false })}
               aria-label="Filter riwayat laporan berdasarkan sopir"
               className="min-w-0 text-base"
             >
               <option value="semua">Semua Sopir</option>
               {sopirList.map((s) => (
                    <option key={s.id} value={s.id}>
-                  {s.nama_lengkap}
+                  {s.nama_lengkap} (@{s.username})
                 </option>
               ))}
             </Select>
-            <p className="min-w-0 text-sm font-semibold text-primary-dark">Total BBM: {formatRupiah(totalBbm)}</p>
+            <p className="min-w-0 text-sm font-semibold text-primary-dark">Total BBM halaman ini: {formatRupiah(totalBbm)}</p>
           </div>
         </div>
 
-        {filteredLogs.length === 0 ? (
+        {initialLogs.length === 0 ? (
           <p className="text-sm text-gray-500 py-6 text-center">
             Belum ada data laporan operasional &amp; BBM untuk filter ini.
           </p>
         ) : (
           <div className="divide-y divide-primary/15 sm:max-h-[420px] sm:overflow-y-auto sm:pr-1">
-            {filteredLogs.map((item) => (
+            {initialLogs.map((item) => (
               <div
                 key={item.id}
                 className="min-w-0 py-4 flex flex-col sm:flex-row gap-3 justify-between"

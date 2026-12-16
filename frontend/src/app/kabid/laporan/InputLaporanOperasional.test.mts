@@ -71,10 +71,11 @@ function items(form: FormData): Item[] {
   return parsed;
 }
 
-function setup(action: (form: FormData) => Promise<Result> = async () => success, overrides: Partial<typeof fixtures> = {}) {
+function setup(action: (form: FormData) => Promise<Result> = async () => success, overrides: Partial<typeof fixtures> & { initialTanggal?: string; initialRiwayatSopir?: string } = {}) {
   const hooks: unknown[] = [];
   let cursor = 0;
   let refreshes = 0;
+  const replaces: string[] = [];
   const submissions: FormData[] = [];
   let props = { ...fixtures, ...overrides };
   const react = {
@@ -95,7 +96,7 @@ function setup(action: (form: FormData) => Promise<Result> = async () => success
   const dependencies: Record<string, unknown> = {
     react,
     'next/image': { default() {} },
-    'next/navigation': { useRouter: () => ({ refresh() { refreshes++; } }) },
+    'next/navigation': { useRouter: () => ({ refresh() { refreshes++; }, replace(url: string) { replaces.push(url); } }) },
     '../actions': {
       tambahLaporanOperasionalAction: async (form: FormData) => {
         submissions.push(form);
@@ -145,7 +146,7 @@ function setup(action: (form: FormData) => Promise<Result> = async () => success
   }
   fill();
   return {
-    submissions, submit, set, fill, render, control,
+    submissions, submit, set, fill, render, control, replaces,
     refreshes: () => refreshes,
     updateProps: (updated: Partial<typeof fixtures>) => { props = { ...props, ...updated }; },
   };
@@ -366,4 +367,14 @@ test('sukses memakai pesan server, mereset isian, dan memberi ID baru saat data 
   await form.submit();
   assert.notEqual(items(form.submissions[1])[0].id, previousId);
   assert.equal(form.refreshes(), 2);
+});
+
+test('filter riwayat meminta seluruh data sopir dari halaman pertama tanpa menghapus isian BBM', () => {
+  const form = setup(undefined, { initialTanggal: '2026-12-12', initialRiwayatSopir: 'sopir-a' });
+  const select = find(form.render(), node => node.props?.id === 'riwayat-sopir')!.props!;
+  assert.equal(select.value, 'sopir-a');
+  (select.onChange as (event: unknown) => void)({ target: { value: 'sopir-b' } });
+  assert.deepEqual(form.replaces, ['/kabid/laporan?tanggal=2026-12-12&sopir=sopir-b']);
+  assert.equal(form.control('bbm').value, '250000');
+  assert.match(text(form.render()), /Total BBM halaman ini/);
 });

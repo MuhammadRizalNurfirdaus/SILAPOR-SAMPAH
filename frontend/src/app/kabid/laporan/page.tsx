@@ -21,14 +21,37 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function KabidLaporanPage({ searchParams }: { searchParams?: Promise<{ tanggal?: string; halaman?: string }> } = {}) {
+export default async function KabidLaporanPage({ searchParams }: { searchParams?: Promise<{ tanggal?: string; halaman?: string; sopir?: string }> } = {}) {
   const supabase = await createClient();
   const params = await searchParams;
   const tanggal = resolveTanggalFilter(params?.tanggal) || resolveTanggalFilter(undefined);
-  const halaman = Math.max(1, Math.min(200000, Number(params?.halaman) || 1));
+  const halaman = Math.max(1, Math.min(200000, Math.floor(Number(params?.halaman)) || 1));
   const pageSize = 50;
   const sopirRes = await ambilBarisLaporan(supabase.from('profiles')
     .select('id, nama_lengkap, username, is_active').eq('role', 'sopir').order('nama_lengkap').order('id'));
+  const riwayatSopir = sopirRes.data?.find(s => s.id === params?.sopir)?.id || 'semua';
+  let logsQuery = supabase
+    .from('laporan_operasional')
+    .select(`
+      id,
+      tanggal_operasional,
+      personil,
+      sopir_id,
+      pengangkut,
+      lokasi,
+      biaya_bbm,
+      foto_path,
+      bukti_id,
+      catatan,
+      armada:armada_id (plat_nomor, jenis),
+      pembuat:dibuat_oleh (nama_lengkap),
+      sopir:sopir_id (nama_lengkap),
+      bukti:bukti_id (foto_path, keterangan, status_validasi, created_at)
+    `, { count: 'exact' })
+    .gte('tanggal_operasional', `${tanggal}T00:00:00+07:00`)
+    .lte('tanggal_operasional', `${tanggal}T23:59:59.999+07:00`);
+  if (riwayatSopir !== 'semua') logsQuery = logsQuery.eq('sopir_id', riwayatSopir);
+  const riwayatHref = (page: number) => `?${new URLSearchParams({ tanggal, sopir: riwayatSopir, halaman: String(page) })}`;
 
   const result = await Promise.all([
     ambilBarisLaporan(supabase
@@ -36,26 +59,7 @@ export default async function KabidLaporanPage({ searchParams }: { searchParams?
       .select('id, plat_nomor, jenis, wilayah')
       .eq('is_active', true)
       .order('plat_nomor').order('id')),
-    supabase
-      .from('laporan_operasional')
-      .select(`
-        id,
-        tanggal_operasional,
-        personil,
-        sopir_id,
-        pengangkut,
-        lokasi,
-        biaya_bbm,
-        foto_path,
-        bukti_id,
-        catatan,
-        armada:armada_id (plat_nomor, jenis),
-        pembuat:dibuat_oleh (nama_lengkap),
-        sopir:sopir_id (nama_lengkap),
-        bukti:bukti_id (foto_path, keterangan, status_validasi, created_at)
-       `, { count: 'exact' })
-      .gte('tanggal_operasional', `${tanggal}T00:00:00+07:00`)
-      .lte('tanggal_operasional', `${tanggal}T23:59:59.999+07:00`)
+    logsQuery
       .order('tanggal_operasional', { ascending: false })
       .order('id').range((halaman - 1) * pageSize, halaman * pageSize - 1),
     ambilBarisLaporan(supabase
@@ -224,7 +228,8 @@ export default async function KabidLaporanPage({ searchParams }: { searchParams?
 
        <InputLaporanOperasional
          key={tanggal}
-         initialTanggal={tanggal}
+          initialTanggal={tanggal}
+          initialRiwayatSopir={riwayatSopir}
         armadaList={armadaRes.data || []}
         sopirList={sopirRes.data || []}
         buktiSopirList={buktiSopirList}
@@ -244,8 +249,8 @@ export default async function KabidLaporanPage({ searchParams }: { searchParams?
        />
 
        <nav aria-label="Halaman riwayat laporan" className="flex flex-wrap gap-4 text-sm">
-         {halaman > 1 && <Link className="inline-flex min-h-11 items-center underline" href={`?tanggal=${tanggal}&halaman=${halaman - 1}`}>Riwayat sebelumnya</Link>}
-         {(logsRes.count || 0) > halaman * pageSize && <Link className="inline-flex min-h-11 items-center underline" href={`?tanggal=${tanggal}&halaman=${halaman + 1}`}>Riwayat berikutnya</Link>}
+          {halaman > 1 && <Link className="inline-flex min-h-11 items-center underline" href={riwayatHref(halaman - 1)}>Riwayat sebelumnya</Link>}
+          {(logsRes.count || 0) > halaman * pageSize && <Link className="inline-flex min-h-11 items-center underline" href={riwayatHref(halaman + 1)}>Riwayat berikutnya</Link>}
        </nav>
 
       <FormLaporan sopirList={sopirRes.data || []} />
