@@ -374,8 +374,21 @@ export function FormAduan() {
           autoComplete="tel"
           value={noTelepon}
           onChange={(e) => {
-            setNoTelepon(e.currentTarget.value);
-            validateTelepon(e.currentTarget, teleponTouched);
+            const cleaned = e.currentTarget.value.replace(/(?!^\+)[^\d]/g, '');
+            setNoTelepon(cleaned);
+            const isValidPrefix = /^(?:0(?:8(?:[1-9]\d*)?)?|6(?:2(?:8(?:[1-9]\d*)?)?)?|\+(?:6(?:2(?:8(?:[1-9]\d*)?)?)?)?)?$/.test(cleaned);
+            if (cleaned && !isValidPrefix) {
+              setErrors((prev) => ({
+                ...prev,
+                no_telepon: ['Hanya nomor telepon Indonesia (08..., 628..., atau +628...) yang diperbolehkan.'],
+              }));
+              return;
+            }
+            if (!cleaned || teleponTouched) {
+              validateTelepon(e.currentTarget, teleponTouched);
+            } else {
+              setErrors((prev) => ({ ...prev, no_telepon: undefined }));
+            }
           }}
           onBlur={showTeleponError}
           onInvalid={showTeleponError}
