@@ -357,12 +357,12 @@ export function GaleriClient({
         </div>
 
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600">
-        <p>{items.length} foto bukti</p>
+      <div className="space-y-2 text-sm text-gray-600">
         <details className="max-w-xl">
           <summary className="min-h-[44px] cursor-pointer rounded py-3 font-semibold focus-visible:outline-2 focus-visible:outline-primary">Petunjuk verifikasi</summary>
           <p className="pb-3 leading-relaxed">Pilih foto untuk memeriksa dan menandainya Valid atau Tidak Valid. Tambahkan catatan bila diperlukan. Muat ulang halaman jika foto tidak terbuka.</p>
         </details>
+        <p>{items.length} foto bukti</p>
       </div>
 
       {/* Grid Foto Bukti */}
