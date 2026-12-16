@@ -158,10 +158,10 @@ export default async function KabidDashboardPage() {
       <KabidAutoRefresh />
       {/* Header Halaman */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+        <h1 className="text-2xl font-bold text-primary-dark tracking-tight">
           Pemantauan Operasional DLH
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-gray-700 mt-1">
           Pantau sebaran armada sampah, perjalanan pengangkutan aktif, dan status aduan masyarakat.
         </p>
       </div>

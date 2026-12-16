@@ -53,7 +53,7 @@ export default async function AkhiriPerjalananPage() {
       </nav>
 
       <div className="space-y-1">
-        <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+        <h1 className="text-xl sm:text-2xl font-bold text-primary-dark tracking-tight">
           Akhiri Tugas Perjalanan
         </h1>
         <p className="text-sm text-gray-600">

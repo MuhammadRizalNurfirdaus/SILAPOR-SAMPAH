@@ -91,7 +91,7 @@ export default async function UnggahBuktiPage({
       </nav>
 
       <div className="space-y-1">
-        <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+        <h1 className="text-xl sm:text-2xl font-bold text-primary-dark tracking-tight">
           Unggah Bukti Pengangkutan
         </h1>
         <p className="text-sm text-gray-600">

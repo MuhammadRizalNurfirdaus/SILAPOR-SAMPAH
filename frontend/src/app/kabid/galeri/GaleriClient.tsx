@@ -44,20 +44,20 @@ interface GaleriClientProps {
 function StatusValidasiBadge({ status }: { status: BuktiItem['status_validasi'] }) {
   if (status === 'valid') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-primary text-white">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-emerald-200 text-xs font-semibold bg-primary-light text-primary-dark">
         ✓ Valid
       </span>
     );
   }
   if (status === 'tidak_valid') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-red-600 text-white">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-red-200 text-xs font-semibold bg-danger-bg text-danger-text">
         ✕ Tidak Valid
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-warning-bg text-warning-text">
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-amber-200 text-xs font-semibold bg-warning-bg text-warning-text">
       Menunggu
     </span>
   );

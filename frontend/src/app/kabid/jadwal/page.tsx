@@ -60,8 +60,8 @@ export default async function JadwalArmadaPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Jadwal Armada</h1>
-        <p className="mt-1 text-sm text-gray-600">Pilih hari untuk melihat TPS, armada, pengemudi, dan sesi pengangkutan.</p>
+        <h1 className="text-2xl font-bold text-primary-dark tracking-tight">Jadwal Armada</h1>
+        <p className="mt-1 text-sm text-gray-700">Pilih hari untuk melihat TPS, armada, pengemudi, dan sesi pengangkutan.</p>
       </div>
 
       <Card padding="none" className="min-w-0 p-4 sm:p-6">

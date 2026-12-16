@@ -200,10 +200,10 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-primary-dark tracking-tight">
             Daftar Aduan Masyarakat
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-gray-700 mt-1">
             Kelola laporan TPS yang belum diangkut dari warga dan berikan respon tindak lanjut.
           </p>
         </div>

@@ -24,12 +24,12 @@ export default async function AdminLayout({
       {/* Official DLH Header Banner */}
       <HeaderDLH />
 
-      <header className="w-full bg-surface border-b border-gray-200 sticky top-0 z-30">
+      <header className="w-full bg-primary-dark border-b border-green-900/30 shadow-xs sticky top-0 z-30">
         <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-wrap items-center gap-x-4">
             <Link
               href="/"
-              className="flex min-h-[44px] items-center text-base font-bold tracking-tight text-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-primary sm:text-lg"
+              className="flex min-h-[44px] items-center text-base font-bold tracking-tight text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-lg"
             >
               SILAPOR SAMPAH
             </Link>

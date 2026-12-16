@@ -148,7 +148,7 @@ export default async function KabidDetailAduanPage({ params }: PageProps) {
             &larr; Kembali ke Daftar Aduan
           </Link>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="min-w-0 break-words text-xl sm:text-2xl font-bold font-mono text-gray-900 tracking-tight">
+            <h1 className="min-w-0 break-words text-xl sm:text-2xl font-bold font-mono text-primary-dark tracking-tight">
               {aduan.kode_tiket}
             </h1>
             <Badge status={aduan.status} size="md" />

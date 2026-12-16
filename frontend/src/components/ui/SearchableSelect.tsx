@@ -87,7 +87,7 @@ export function SearchableSelect({
         onClick={() => setOpen((prev) => !prev)}
         className={`w-full ${
           compact ? 'min-h-[42px] text-xs px-3' : 'min-h-[44px] text-sm px-3.5'
-        } py-2 text-left bg-white border border-gray-300 rounded-lg flex items-center justify-between gap-2 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-primary disabled:bg-gray-100 disabled:cursor-not-allowed`}
+        } py-2 text-left bg-surface border border-gray-300 rounded-lg flex items-center justify-between gap-2 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-primary disabled:bg-gray-100 disabled:cursor-not-allowed`}
       >
         <span
           className={
@@ -111,7 +111,7 @@ export function SearchableSelect({
       </button>
 
       {open && (
-        <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
+        <div className="absolute z-30 mt-1 w-full bg-surface border border-gray-200 rounded-lg shadow-lg overflow-hidden">
           <div className="p-2 border-b border-gray-100 bg-gray-50">
             <input
               type="text"
@@ -126,7 +126,7 @@ export function SearchableSelect({
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
               autoFocus
-              className="w-full px-3 py-1.5 text-xs sm:text-sm bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-3 py-1.5 text-xs sm:text-sm bg-surface border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
 
