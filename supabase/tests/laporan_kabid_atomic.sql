@@ -161,23 +161,28 @@ end;
 $$;
 
 set local request.jwt.claim.sub = '7e57cafe-1000-4000-8000-000000000001';
-update public.bukti_pengangkutan
-set status_validasi = 'tidak_valid', catatan_validasi = 'Ditolak setelah simpan',
-    diverifikasi_oleh = '7e57cafe-1000-4000-8000-000000000002',
-    diverifikasi_at = '2026-12-02 00:00:00+00'
-where id = '7e57cafe-1300-4000-8000-000000000001';
 do $$
 begin
+  begin
+    update public.bukti_pengangkutan
+    set status_validasi = 'tidak_valid', catatan_validasi = 'Ditolak setelah simpan',
+        diverifikasi_oleh = '7e57cafe-1000-4000-8000-000000000002',
+        diverifikasi_at = '2026-12-02 00:00:00+00'
+    where id = '7e57cafe-1300-4000-8000-000000000001';
+    raise exception 'Keputusan final seharusnya tidak dapat dibalik';
+  exception when check_violation then
+    null;
+  end;
   if public.simpan_laporan_operasional_batch(jsonb_build_array(
     pg_temp.laporan(1, 1), pg_temp.laporan(2, 2))) is distinct from 2 then
-    raise exception 'Retry sesudah bukti ditolak harus tetap idempoten';
+    raise exception 'Retry sesudah pembalikan ditolak harus tetap idempoten';
   end if;
   if not exists (select 1 from public.bukti_pengangkutan
     where id = '7e57cafe-1300-4000-8000-000000000001'
-      and status_validasi = 'tidak_valid' and catatan_validasi = 'Ditolak setelah simpan'
-      and diverifikasi_oleh = '7e57cafe-1000-4000-8000-000000000002'
-      and diverifikasi_at = '2026-12-02 00:00:00+00') then
-    raise exception 'Retry tidak boleh memverifikasi ulang bukti yang kemudian ditolak';
+      and status_validasi = 'valid' and catatan_validasi is null
+      and diverifikasi_oleh = '7e57cafe-1000-4000-8000-000000000001'
+      and diverifikasi_at = now()) then
+    raise exception 'Retry harus mempertahankan keputusan dan metadata verifikasi pertama';
   end if;
 end;
 $$;

@@ -7,6 +7,7 @@ import { TableCard, Column } from '@/components/ui/TableCard';
 import { Alert } from '@/components/ui/Alert';
 import { AduanFilterBar } from './AduanFilterBar';
 import { formatWIBShort, resolveTanggalFilter } from '@/lib/format/date';
+import { isAduanExpired } from '@/lib/kabid/aduan-expiry';
 
 export const metadata: Metadata = {
   title: 'Daftar Aduan Masyarakat | SILAPOR SAMPAH DLH Kuningan',
@@ -130,9 +131,16 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
       key: 'created_at',
       header: 'Tanggal',
       render: (item) => (
-        <span className="text-xs text-gray-500 whitespace-nowrap">
-          {formatWIBShort(item.created_at)}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-gray-500 whitespace-nowrap">
+            {formatWIBShort(item.created_at)}
+          </span>
+          {isAduanExpired(item.status, item.created_at) && (
+            <span className="inline-flex min-h-6 items-center rounded-full border border-amber-300 bg-warning-bg px-2 text-xs font-semibold text-warning-text">
+              Kedaluwarsa
+            </span>
+          )}
+        </div>
       ),
     },
     {
@@ -229,9 +237,16 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
                 <span className="font-mono font-bold text-base text-gray-900 tracking-wide block break-words">
                   {item.kode_tiket}
                 </span>
-                <span className="text-xs text-gray-500">
-                  {formatWIBShort(item.created_at)}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-gray-500">
+                    {formatWIBShort(item.created_at)}
+                  </span>
+                  {isAduanExpired(item.status, item.created_at) && (
+                    <span className="inline-flex min-h-6 items-center rounded-full border border-amber-300 bg-warning-bg px-2 text-xs font-semibold text-warning-text">
+                      Kedaluwarsa
+                    </span>
+                  )}
+                </div>
               </div>
               <Badge status={item.status} size="sm" />
             </div>

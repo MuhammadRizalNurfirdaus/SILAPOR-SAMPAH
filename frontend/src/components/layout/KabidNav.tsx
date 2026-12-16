@@ -44,10 +44,10 @@ export function KabidNav({ namaPetugas, isAdmin, className = '' }: KabidNavProps
   }, []);
 
   const navItems = [
-    { href: '/kabid', label: 'Pemantauan', exact: true },
-    { href: '/kabid/aduan', label: 'Daftar Aduan' },
-    { href: '/kabid/galeri', label: 'Bukti Pengangkutan' },
     { href: '/kabid/jadwal', label: 'Jadwal Armada' },
+    { href: '/kabid', label: 'Pemantauan', exact: true },
+    { href: '/kabid/galeri', label: 'Bukti Pengangkutan' },
+    { href: '/kabid/aduan', label: 'Daftar Aduan' },
     { href: '/kabid/laporan', label: 'Laporan Operasional' },
   ];
   const links = navItems.map((item) => {

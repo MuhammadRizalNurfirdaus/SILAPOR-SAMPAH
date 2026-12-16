@@ -301,13 +301,14 @@ export async function validasiBuktiAction(input: {
         diverifikasi_at: new Date().toISOString(),
       })
       .eq('id', parsed.bukti_id)
+      .eq('status_validasi', 'menunggu')
       .select('id');
 
     if (error) {
       return { success: false, error: `Gagal memvalidasi foto: ${error.message}` };
     }
     if (!updated?.length) {
-      return { success: false, error: 'Foto bukti tidak ditemukan atau tidak dapat diperbarui.' };
+      return { success: false, error: 'Foto bukti tidak ditemukan atau sudah divalidasi. Keputusan final tidak dapat diubah.' };
     }
 
     revalidatePath('/kabid/galeri');

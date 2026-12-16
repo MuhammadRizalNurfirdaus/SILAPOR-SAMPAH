@@ -73,13 +73,13 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
   const links = staffLinks;
 
   return (
-    <nav aria-label="Navigasi utama" className={`w-full bg-surface border-b border-gray-200 sticky top-0 z-40 ${className}`}>
+    <nav aria-label="Navigasi utama" className={`w-full bg-primary-dark border-b border-green-900/30 shadow-xs sticky top-0 z-40 ${className}`}>
       <div className="w-full max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 max-lg:[padding-left:max(1rem,env(safe-area-inset-left))] max-lg:[padding-right:max(1rem,env(safe-area-inset-right))]">
         <div className="flex items-center justify-between h-14 sm:h-16">
           {/* Logo / Brand Name */}
           <Link
             href="/"
-             className="flex min-h-[44px] items-center gap-2 text-primary font-bold text-lg sm:text-xl tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md py-1"
+            className="flex min-h-[44px] items-center gap-2 text-white font-bold text-lg sm:text-xl tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md py-1"
           >
             <span>SILAPOR SAMPAH</span>
           </Link>
@@ -93,10 +93,10 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
                   key={link.href}
                   href={link.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors min-h-[44px] flex items-center focus-visible:outline-2 focus-visible:outline-primary ${
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors min-h-[44px] flex items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                     isActive
-                      ? "bg-primary-light text-primary-dark font-semibold"
-                      : "text-gray-700 hover:text-primary hover:bg-gray-100"
+                      ? "bg-primary-light text-primary-dark font-semibold shadow-xs"
+                      : "text-green-50 hover:text-white hover:bg-white/15"
                   }`}
                 >
                   {link.label}
@@ -117,7 +117,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
             ) : (
               <Link
                 href="/login"
-                className="min-h-[44px] flex items-center rounded-lg px-3 py-2 text-sm font-semibold text-primary-dark hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-primary"
+                className="min-h-[44px] flex items-center rounded-lg border border-white/40 px-3 py-2 text-sm font-semibold text-white hover:bg-white hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Login Sistem
               </Link>
@@ -133,7 +133,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
               aria-label={isOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
               aria-expanded={isOpen}
               aria-controls="menu-navigasi"
-              className="p-2.5 rounded-lg text-gray-700 hover:text-primary hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-[44px] min-h-[44px] flex items-center justify-center"
+              className="p-2.5 rounded-lg text-white hover:text-white hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white min-w-[44px] min-h-[44px] flex items-center justify-center"
             >
               <svg
                 className="w-6 h-6"

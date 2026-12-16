@@ -6,6 +6,7 @@ import type { Element } from '../test-helpers.mjs';
 const { find, loadTs, text }: typeof import('../test-helpers.mjs') = await import(new URL('../test-helpers.mts', import.meta.url).href);
 
 const date = await import(new URL('../../../lib/format/date.ts', import.meta.url).href);
+const expiry = await import(new URL('../../../lib/kabid/aduan-expiry.ts', import.meta.url).href).catch(() => null);
 const { Alert } = loadTs<{ Alert: (props: unknown) => Element }>(new URL('../../../components/ui/Alert.tsx', import.meta.url));
 
 function setup() {
@@ -26,6 +27,7 @@ function setup() {
   const page = loadTs<{ default: (props: unknown) => Promise<Element> }>(new URL('./page.tsx', import.meta.url), {
     '@/lib/supabase/server': { createClient: async () => client },
     '@/lib/format/date': date,
+    '@/lib/kabid/aduan-expiry': expiry,
     'next/link': { default: 'a' },
     '@/components/ui/Alert': { Alert },
     '@/components/ui/Card': { Card: 'section' },
@@ -78,3 +80,38 @@ for (const [params, expected] of [
     assert.ok(find(tree, node => node.type === 'test-table'));
   });
 }
+
+test('expiry aduan: batas 7 hari, status terbuka, dan tanggal invalid', () => {
+  assert.ok(expiry, 'helper kedaluwarsa harus tersedia');
+  if (!expiry) return;
+  const now = 1_800_000_000_000;
+  const sevenDays = 7 * 24 * 60 * 60 * 1000;
+  const atBoundary = new Date(now - sevenDays).toISOString();
+  const justOlder = new Date(now - sevenDays - 1).toISOString();
+
+  assert.equal(expiry.isAduanExpired('baru', atBoundary, now), false);
+  assert.equal(expiry.isAduanExpired('baru', justOlder, now), true);
+  assert.equal(expiry.isAduanExpired('diproses', justOlder, now), true);
+  assert.equal(expiry.isAduanExpired('selesai', justOlder, now), false);
+  assert.equal(expiry.isAduanExpired('ditolak', justOlder, now), false);
+  assert.equal(expiry.isAduanExpired('baru', 'tanggal salah', now), false);
+});
+
+test('daftar aduan menandai aduan baru kedaluwarsa di kartu dan tabel, bukan aduan selesai', async () => {
+  const s = setup();
+  const tree = await s.render({});
+  const table = find(tree, node => node.type === 'test-table');
+  assert.ok(table);
+  const renderCard = table.props?.renderCard as (item: Record<string, unknown>) => Element;
+  const columns = table.props?.columns as Array<{ key: string; render: (item: Record<string, unknown>) => Element }>;
+  const createdAt = columns.find(column => column.key === 'created_at')?.render;
+  assert.ok(createdAt);
+  const item = {
+    id: 'aduan-uji', kode_tiket: 'SLP-2612-12345678', nama_pelapor: 'Warga Uji',
+    no_telepon: '081234567890', deskripsi_lokasi: 'Lokasi uji laporan sampah',
+    status: 'baru', created_at: '2000-01-01T00:00:00.000Z', tps: null,
+  };
+  assert.match(text(renderCard(item)), /Kedaluwarsa/);
+  assert.match(text(createdAt(item)), /Kedaluwarsa/);
+  assert.doesNotMatch(text(renderCard({ ...item, status: 'selesai' })), /Kedaluwarsa/);
+});

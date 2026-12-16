@@ -96,6 +96,7 @@
 - Modify: `frontend/src/app/kabid/actions.test.mts`
 - Modify: `frontend/src/app/kabid/galeri/GaleriClient.tsx`
 - Modify: `frontend/src/app/kabid/galeri/GaleriClient.test.mts`
+- Modify: `supabase/tests/laporan_kabid_atomic.sql` (replace the prior expectation that a Valid proof can later be changed to Tidak Valid)
 
 **Interfaces:**
 - `validasiBuktiAction` hanya meng-update row yang `id`-nya cocok dan `status_validasi = 'menunggu'`; row final/tidak ditemukan mengembalikan kegagalan yang jelas.
@@ -106,6 +107,7 @@
 - [ ] Jalankan tes action dan pastikan kasus status final gagal sesuai dugaan sebelum perubahan.
 - [ ] Buat migrasi melalui `supabase migration new bukti_validasi_satu_arah` (gunakan nama/path yang benar-benar dicetak CLI); tambahkan `BEFORE UPDATE` trigger yang menolak pembalikan status final.
 - [ ] Tambahkan tes SQL rollback-only untuk transisi menunggu→valid, menunggu→tidak_valid, valid→tidak_valid ditolak, tidak_valid→valid ditolak, status final tanpa perubahan dibiarkan, dan update metadata laporan yang tetap tidak membalik status.
+- [ ] Ubah tes lama `laporan_kabid_atomic.sql` yang masih mengharapkan perubahan `valid → tidak_valid`; kini UPDATE harus ditolak dan status tetap `valid` pada retry.
 - [ ] Ubah action agar UPDATE atomik bersyarat pada `status_validasi = 'menunggu'`; kegagalan/no-row tidak menjalankan revalidate.
 - [ ] Tambahkan tes komponen: setelah action sukses, badge item terbarui, dialog tertutup, dan galeri/filter tetap; untuk status final tombol/input tidak dapat mengubah status; saat action gagal dialog tetap terbuka.
 - [ ] Implementasikan UI satu kali: tombol Valid/Tidak Valid hanya saat Menunggu; foto berstatus final tetap dapat dilihat tetapi kontrol perubahan diganti keterangan bahwa validasi final tidak bisa diubah. Pada sukses tutup dialog dan `router.refresh()` tetap di route/filter sekarang.

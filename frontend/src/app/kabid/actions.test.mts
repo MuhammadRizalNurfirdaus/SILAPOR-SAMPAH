@@ -127,6 +127,32 @@ for (const status of ['valid', 'tidak_valid']) test(`validasi bukti sukses ${sta
   assert.equal(saved.diverifikasi_oleh, ids.kabid);
   assert.ok(!Number.isNaN(new Date(saved.diverifikasi_at).getTime()));
   assert.equal(s.hits[0].url.searchParams.get('id'), `eq.${ids.bukti}`);
+  assert.equal(s.hits[0].url.searchParams.get('status_validasi'), 'eq.menunggu');
+  assert.deepEqual(s.invalidated, ['/kabid/galeri', '/kabid/laporan']);
+});
+
+for (const status of ['valid', 'tidak_valid'] as const) {
+  test(`validasi final ${status} tidak dapat diubah atau disimpan ulang`, async () => {
+    const s = setup({ proofStatus: status });
+    const saved = structuredClone(s.proofs.get(ids.bukti));
+    for (const next of ['valid', 'tidak_valid']) {
+      const result = await s.validasiBuktiAction({ ...proofInput, status_validasi: next });
+      assert.equal(result.success, false);
+      assert.match(result.error ?? '', /sudah divalidasi|final/i);
+      assert.deepEqual(s.proofs.get(ids.bukti), saved);
+    }
+    assert.deepEqual(s.invalidated, []);
+  });
+}
+
+test('dua keputusan bersamaan hanya menyimpan keputusan pertama', async () => {
+  const s = setup();
+  const results = await Promise.all([
+    s.validasiBuktiAction(proofInput),
+    s.validasiBuktiAction({ ...proofInput, status_validasi: 'tidak_valid' }),
+  ]);
+  assert.equal(results.filter(result => result.success).length, 1);
+  assert.equal(s.proofs.get(ids.bukti)!.status_validasi, 'valid');
   assert.deepEqual(s.invalidated, ['/kabid/galeri', '/kabid/laporan']);
 });
 

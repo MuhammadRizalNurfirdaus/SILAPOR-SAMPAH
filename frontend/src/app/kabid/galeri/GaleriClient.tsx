@@ -206,7 +206,7 @@ export function GaleriClient({
   }, [lightboxOpen]);
 
   const handleValidasi = async (statusBaru: 'valid' | 'tidak_valid') => {
-    if (!selectedItem || isValidating) return;
+    if (!selectedItem || selectedItem.status_validasi !== 'menunggu' || isValidating) return;
     setIsValidating(true);
     setValidasiMsg(null);
 
@@ -231,6 +231,7 @@ export function GaleriClient({
         },
       }));
       setValidasiMsg({ type: 'ok', text: res.message || 'Status validasi diperbarui.' });
+      setSelectedId(null);
       router.refresh();
     } catch {
       setValidasiMsg({ type: 'err', text: 'Terjadi gangguan jaringan saat memvalidasi.' });
@@ -361,7 +362,7 @@ export function GaleriClient({
         <p>{items.length} foto bukti</p>
         <details className="max-w-xl">
           <summary className="min-h-[44px] cursor-pointer rounded py-3 font-semibold focus-visible:outline-2 focus-visible:outline-primary">Petunjuk verifikasi</summary>
-          <p className="pb-3 leading-relaxed">Pilih foto untuk memeriksa dan menandainya Valid atau Tidak Valid. Tambahkan catatan bila diperlukan. Muat ulang halaman jika foto tidak terbuka.</p>
+          <p className="pb-3 leading-relaxed">Pilih foto untuk memeriksa dan menandainya Valid atau Tidak Valid. Keputusan hanya dapat dibuat sekali. Tambahkan catatan bila diperlukan. Muat ulang halaman jika foto tidak terbuka.</p>
         </details>
       </div>
 
@@ -582,6 +583,7 @@ export function GaleriClient({
                 </div>
               )}
 
+              {selectedItem.status_validasi === 'menunggu' ? (
               <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                 <input
                   type="text"
@@ -612,6 +614,12 @@ export function GaleriClient({
                   </button>
                 </div>
               </div>
+              ) : (
+                <div className="space-y-2 text-sm text-gray-300">
+                  <p>Keputusan validasi final tidak dapat diubah.</p>
+                  {selectedItem.catatan_validasi && <p>Catatan: {selectedItem.catatan_validasi}</p>}
+                </div>
+              )}
             </div>
           </div>
         </dialog>
