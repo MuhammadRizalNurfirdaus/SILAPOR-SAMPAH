@@ -1510,7 +1510,15 @@ export function KelolaDataClient({
               type="text"
               placeholder="Nama lengkap petugas"
               value={addNama}
-              onChange={(e) => setAddNama(e.target.value.replace(/\d+/g, ''))}
+              onChange={(e) => {
+                const val = e.target.value;
+                setAddNama(val);
+                if (/\d/.test(val)) {
+                  setAddUserError('Nama lengkap hanya boleh berisi huruf tanpa angka.');
+                } else if (addUserError === 'Nama lengkap hanya boleh berisi huruf tanpa angka.') {
+                  setAddUserError(null);
+                }
+              }}
               disabled={addUserLoading}
               className="text-base sm:text-base"
               required
@@ -1611,7 +1619,15 @@ export function KelolaDataClient({
               id="edit-pengguna-nama"
               type="text"
               value={editNama}
-              onChange={(e) => setEditNama(e.target.value.replace(/\d+/g, ''))}
+              onChange={(e) => {
+                const val = e.target.value;
+                setEditNama(val);
+                if (/\d/.test(val)) {
+                  setEditUserError('Nama lengkap hanya boleh berisi huruf tanpa angka.');
+                } else if (editUserError === 'Nama lengkap hanya boleh berisi huruf tanpa angka.') {
+                  setEditUserError(null);
+                }
+              }}
               disabled={editUserLoading}
               className="text-base sm:text-base"
               required
