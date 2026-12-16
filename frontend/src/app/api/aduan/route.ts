@@ -9,9 +9,57 @@ import { deleteObject, uploadObject } from '@/lib/storage/idrive';
 export const dynamic = 'force-dynamic';
 
 const MAX = 5 * 1024 * 1024; // 5 MB
+const MAX_BODY_BYTES = 6 * 1024 * 1024; // 6 MB batas aman multipart
+const BURST_WINDOW_MS = 60_000;
+const BURST_MAX_REQUESTS = 30;
+const burstHits = new Map<string, { count: number; resetAt: number }>();
+
+function getClientIp(req: Request): string {
+  return (
+    req.headers.get('cf-connecting-ip')?.trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown'
+  );
+}
+
+function isBurstLimited(ip: string): boolean {
+  const now = Date.now();
+  if (burstHits.size > 2000) {
+    for (const [k, v] of burstHits) {
+      if (v.resetAt <= now) burstHits.delete(k);
+    }
+  }
+  const entry = burstHits.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    burstHits.set(ip, { count: 1, resetAt: now + BURST_WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > BURST_MAX_REQUESTS;
+}
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+
+    // 0a. Perlindungan anti-DDoS / burst rate limit sebelum memproses body atau API eksternal
+    if (isBurstLimited(ip)) {
+      return NextResponse.json(
+        { ok: false, message: 'Terlalu banyak permintaan. Silakan tunggu sebentar lalu coba lagi.' },
+        { status: 429, headers: { 'Retry-After': '60' } }
+      );
+    }
+
+    // 0b. Tolak payload berlebih sebelum parsing formData
+    const contentLength = Number(req.headers.get('content-length') || 0);
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return NextResponse.json(
+        { ok: false, message: 'Ukuran unggahan terlalu besar (maksimal 5 MB).' },
+        { status: 413 }
+      );
+    }
+
     const form = await req.formData();
 
     // 1. Honeypot check (jika terisi oleh bot, kembalikan respons sukses palsu tanpa simpan)
@@ -58,7 +106,6 @@ export async function POST(req: Request) {
     }
 
     // 4. Turnstile verification
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
     const turnstileToken = String(form.get('cf-turnstile-response') ?? '');
     const isTurnstileValid = await verifyTurnstile(turnstileToken, ip);
 
