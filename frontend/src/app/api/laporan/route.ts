@@ -271,39 +271,33 @@ export async function GET(request: NextRequest) {
         buktiQuery = buktiQuery.eq('sopir_id', selectedSopir.id);
       }
 
+      const opsColumns = `
+          id, tanggal_operasional, personil, sopir_id, pengangkut, armada_id, lokasi, biaya_bbm,
+          foto_path, bukti_id, catatan, armada:armada_id (plat_nomor, jenis),
+          bukti:bukti_id (id, sopir_id, foto_path, lokasi_nama, tps_id, keterangan, status_validasi, created_at,
+            perjalanan:perjalanan_id (armada_id, armada:armada_id (plat_nomor, jenis)))`;
       const opsQuery = supabase
         .from('laporan_operasional')
-        .select(`
-          id,
-          tanggal_operasional,
-          personil,
-          sopir_id,
-          pengangkut,
-          armada_id,
-          lokasi,
-          biaya_bbm,
-          foto_path,
-          bukti_id,
-          catatan,
-          armada:armada_id (plat_nomor, jenis),
-          bukti:bukti_id (id, sopir_id, foto_path, lokasi_nama, tps_id, keterangan, status_validasi, created_at,
-            perjalanan:perjalanan_id (armada_id, armada:armada_id (plat_nomor, jenis)))
-        `)
+        .select(opsColumns)
         .gte('tanggal_operasional', startIso)
         .lte('tanggal_operasional', endIso)
         .order('tanggal_operasional', { ascending: false })
         .order('id');
 
-      const [sopirListRes, buktiRes, opsRes, jadwalRes] = await Promise.all([
+      const [sopirListRes, buktiRes, opsRes, jadwalRes, linkedOpsRes, tpsRes] = await Promise.all([
         ambilBarisLaporan(sopirQuery),
         ambilBarisLaporan(buktiQuery),
         ambilBarisLaporan(opsQuery),
         ambilBarisLaporan(supabase.from('jadwal_pengangkutan')
           .select('*, sopir:sopir_id(profile_id)')
           .gte('tahun', Number(from.slice(0, 4))).lte('tahun', Number(to.slice(0, 4))).order('id')),
+        ambilBarisLaporan(supabase.from('laporan_operasional')
+          .select(opsColumns.replace('bukti:bukti_id (', 'bukti:bukti_id!inner ('))
+          .gte('bukti.created_at', startIso).lte('bukti.created_at', endIso).order('id')),
+        ambilBarisLaporan(supabase.from('tps').select('id,nama').order('id')),
       ]);
 
-      if (sopirListRes.error || buktiRes.error || opsRes.error || jadwalRes.error) {
+      if (sopirListRes.error || buktiRes.error || opsRes.error || jadwalRes.error || linkedOpsRes.error || tpsRes.error) {
         console.error('Error fetching per-driver report:', {
           sopirErr: sopirListRes.error,
           buktiErr: buktiRes.error,
@@ -338,6 +332,8 @@ export async function GET(request: NextRequest) {
         pengangkut: string | null;
         armada_id: string;
         lokasi: string;
+        tps_id?: string | null;
+        nama_ambigu?: boolean;
         biaya_bbm: number;
         foto_path: string | null;
         bukti_id: string | null;
@@ -366,8 +362,19 @@ export async function GET(request: NextRequest) {
         || pemilikJadwal({ pengemudi: o.personil }, allDrivers);
       const buktiList = ((buktiRes.data || []) as unknown as BuktiDriverRow[])
         .filter(b => b.status_validasi === 'valid' && lokasiBukti(b));
-      const opsList = (opsRes.data || []) as unknown as OpsDriverRow[];
-      const jadwalList = (jadwalRes.data || []).map(j => ({ ...j, profile_id: j.sopir?.profile_id ?? null }))
+      const relasiValid = (o: OpsDriverRow) => o.bukti?.status_validasi === 'valid'
+        && pemilikOps(o) === o.bukti.sopir_id && o.armada_id === o.bukti.perjalanan?.armada_id
+        && cocokTps({ lokasi: o.lokasi }, { lokasi: lokasiBukti(o.bukti), tps_id: o.bukti.tps_id });
+      const opsList = [...new Map([...(opsRes.data || []), ...(linkedOpsRes.data || [])]
+        .map(o => [o.id, o as unknown as OpsDriverRow])).values()].filter(o => {
+          const waktu = relasiValid(o) ? o.bukti!.created_at : o.tanggal_operasional;
+          return waktu >= startIso && waktu <= endIso;
+        });
+      const identitasTps = (lokasi: string, id?: string | null) => {
+        const matches = tpsRes.data?.filter(t => t.nama.trim().toLowerCase() === lokasi.trim().toLowerCase()) || [];
+        return { tps_id: id || (matches.length === 1 ? matches[0].id : null), nama_ambigu: matches.length > 1 };
+      };
+      const jadwalList = (jadwalRes.data || []).map(j => ({ ...j, ...identitasTps(j.lokasi, j.tps_id), profile_id: j.sopir?.profile_id ?? null }))
         .filter(j => j.tahun >= Number(from.slice(0, 4)) && j.tahun <= Number(to.slice(0, 4)));
       const drivers = selectedSopir ? allDrivers.filter(d => d.id === selectedSopir.id) : [...allDrivers];
       if (!selectedSopir && opsList.some(o => !allDrivers.some(d => d.id === pemilikOps(o)))) {
@@ -388,12 +395,8 @@ export async function GET(request: NextRequest) {
         driverIdx++;
         const driverOps = opsList.filter(o => driver.id ? pemilikOps(o) === driver.id
           : !allDrivers.some(d => d.id === pemilikOps(o)));
-        const usedBuktiIds = new Set(
-          driverOps.map((o) => o.bukti_id).filter((id): id is string => Boolean(id))
-        );
-        const driverBukti = buktiList.filter(
-          (b) => b.sopir_id === driver.id && !usedBuktiIds.has(b.id)
-        );
+        const usedBuktiIds = new Set<string>();
+        const driverBukti = buktiList.filter(b => b.sopir_id === driver.id);
         const driverJadwal = driver.id ? jadwalList.filter(j => pemilikJadwal(j, allDrivers) === driver.id) : [];
         const sesuaiJadwal = (j: typeof jadwalList[number], item: DriverReportItem) =>
           j.tahun === item.tahun && cocokTps(j, item) && (j.armada_id && item.armadaId
@@ -405,6 +408,7 @@ export async function GET(request: NextRequest) {
             armadaId: b.perjalanan?.armada_id || null, plat: b.perjalanan?.armada?.plat_nomor || '',
             armada: b.perjalanan?.armada ? `${b.perjalanan.armada.plat_nomor} (${b.perjalanan.armada.jenis})` : '-',
             lokasi: lokasiBukti(b), pengangkut: null,
+            ...identitasTps(lokasiBukti(b), b.tps_id),
             foto: b.foto_path ? { bucket: 'bukti-pengangkutan', path: b.foto_path } : null,
             fotoLabel: 'Foto tidak tersedia', biayaBbm: null, catatan: b.keterangan || '-',
             status: 'Valid — BBM belum dicatat',
@@ -416,9 +420,7 @@ export async function GET(request: NextRequest) {
         const items: DriverReportItem[] = [];
 
         for (const o of driverOps) {
-          const valid = o.bukti?.status_validasi === 'valid' && o.bukti.sopir_id === driver.id
-            && o.armada_id === o.bukti.perjalanan?.armada_id
-            && cocokTps({ lokasi: o.lokasi }, { lokasi: lokasiBukti(o.bukti), tps_id: o.bukti.tps_id });
+          const valid = relasiValid(o) && !usedBuktiIds.has(o.bukti_id!);
           const item: DriverReportItem = valid ? isiBukti(o.bukti!) : {
             waktuIso: o.tanggal_operasional,
             tahun: tahunWib(o.tanggal_operasional),
@@ -432,16 +434,22 @@ export async function GET(request: NextRequest) {
           item.pengangkut = o.pengangkut;
           item.catatan = o.catatan || '-';
           if (valid) item.status = 'Valid — BBM dicatat';
+          else if (relasiValid(o)) item.status = 'Biaya tambahan — bukti sudah direkap';
+          if (valid) usedBuktiIds.add(o.bukti_id!);
           items.push(item);
         }
 
-        for (const b of driverBukti) items.push(isiBukti(b));
+        for (const b of driverBukti) if (!usedBuktiIds.has(b.id)) {
+          items.push(isiBukti(b));
+          usedBuktiIds.add(b.id);
+        }
         for (const j of driverJadwal) {
           if (items.some(it => it.status.startsWith('Valid') && sesuaiJadwal(j, it))
             || items.some(it => !it.waktuIso && sesuaiJadwal(j, it))) continue;
           items.push({
             waktuIso: null, tahun: j.tahun, armadaId: j.armada_id, plat: j.plat_nomor,
             armada: `${j.plat_nomor} (${j.jenis_armada})`, lokasi: j.lokasi, pengangkut: j.pengangkut,
+            tps_id: j.tps_id, nama_ambigu: j.nama_ambigu,
             foto: null, fotoLabel: 'Belum ada bukti terverifikasi', biayaBbm: null,
             catatan: `Penugasan tahun ${j.tahun}${j.keterangan ? ` — ${j.keterangan}` : ''}`,
             status: 'Belum ada bukti terverifikasi',

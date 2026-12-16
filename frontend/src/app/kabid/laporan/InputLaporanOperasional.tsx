@@ -29,6 +29,7 @@ export interface SopirOption {
   id: string;
   username: string;
   nama_lengkap: string;
+  is_active?: boolean;
 }
 
 export interface BuktiSopirOption {
@@ -45,6 +46,7 @@ export interface BuktiSopirOption {
   lokasi: string | null;
   kecamatan: string | null;
   tps_id?: string | null;
+  nama_ambigu?: boolean;
   sudah_dilaporkan?: boolean;
 }
 
@@ -73,6 +75,7 @@ export interface JadwalSopirOption {
   pengangkut: string | null;
   lokasi: string;
   tps_id?: string | null;
+  nama_ambigu?: boolean;
   tahun?: number;
 }
 
@@ -316,15 +319,20 @@ export function InputLaporanOperasional({
   const jadwalSopir = jadwalUntuk(sopirId).filter(j => j.armada_id ? j.armada_id === armadaId
     : j.plat_nomor === armadaList.find(a => a.id === armadaId)?.plat_nomor);
   const buktiSopir = buktiHari(sopirId).filter(b => b.armada_id === armadaId);
-  const kru = [...new Set(jadwalSopir.filter(j => lokasi === SEMUA_LOKASI || cocokTps(j, { lokasi }))
+  const konteksTps = [...buktiSopir, ...jadwalSopir];
+  const labelTps = (item: { lokasi: string | null; tps_id?: string | null }) => {
+    const ids = new Set(konteksTps.filter(t => t.lokasi === item.lokasi).map(t => t.tps_id).filter(Boolean));
+    return ids.size > 1 && item.tps_id ? `${item.lokasi} [${item.tps_id}]` : item.lokasi || '';
+  };
+  const tpsTerpilih = konteksTps.find(item => labelTps(item) === lokasi) || { lokasi };
+  const kru = [...new Set(jadwalSopir.filter(j => lokasi === SEMUA_LOKASI || cocokTps(j, tpsTerpilih))
     .map(j => j.pengangkut).filter(Boolean))].join(', ');
 
   const lokasiSopir = personil
     ? Array.from(
         new Set(
           [
-            ...buktiSopir.map((b) => b.lokasi),
-            ...jadwalSopir.map((j) => j.lokasi),
+             ...konteksTps.map(labelTps),
           ]
             .map((l) => l?.trim())
             .filter((l): l is string => !!l)
@@ -337,7 +345,7 @@ export function InputLaporanOperasional({
   const buktiTersedia = personil
     ? !lokasi || lokasi === SEMUA_LOKASI
       ? buktiSopir
-      : buktiSopir.filter((b) => cocokTps(b, { lokasi }))
+      : buktiSopir.filter((b) => cocokTps(b, tpsTerpilih))
     : [];
 
   const handleSelectPersonil = (id: string) => {
@@ -377,7 +385,7 @@ export function InputLaporanOperasional({
         ? Array.from(
             new Set(buktiTersedia.map((b) => b.lokasi).filter((l): l is string => Boolean(l)))
           ).join(', ') || lokasiSopir.join(', ')
-        : lokasi.trim();
+        : tpsTerpilih.lokasi?.trim() || '';
     if (!lokasiLaporan) {
       setErrorMsg('Silakan pilih Lokasi Pengangkutan.');
       return;
@@ -563,7 +571,7 @@ export function InputLaporanOperasional({
                 id="operasional-personil"
                 value={sopirId}
                 onChange={handleSelectPersonil}
-                options={sopirList.map((s) => ({ value: s.id, label: `${s.nama_lengkap} (@${s.username})` }))}
+                options={sopirList.filter(s => s.is_active !== false).map((s) => ({ value: s.id, label: `${s.nama_lengkap} (@${s.username})` }))}
                 placeholder="Pilih 1 nama sopir..."
                 searchPlaceholder="Cari nama sopir..."
                 emptyText="Nama sopir tidak ditemukan."
@@ -582,7 +590,7 @@ export function InputLaporanOperasional({
                 onChange={(val) => {
                   setLokasi(val);
                   const picked = buktiTersedia.find((b) => b.id === selectedBuktiId);
-                   if (picked && val !== SEMUA_LOKASI && !cocokTps(picked, { lokasi: val })) {
+                    if (picked && val !== SEMUA_LOKASI && labelTps(picked) !== val) {
                     setSelectedBuktiId('');
                   }
                 }}
@@ -645,7 +653,7 @@ export function InputLaporanOperasional({
                           type="button"
                           onClick={() => {
                              setSelectedBuktiId(b.id);
-                             setLokasi(b.lokasi || '');
+                              setLokasi(labelTps(b));
                             if (b.signed_url) setLightboxUrl(b.signed_url);
                           }}
                           className="relative block min-h-[44px] w-full aspect-video bg-gray-100 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-primary"

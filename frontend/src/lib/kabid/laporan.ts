@@ -8,10 +8,11 @@ export function pemilikJadwal(
 }
 
 export function cocokTps(
-  a: { tps_id?: string | null; lokasi: string | null },
-  b: { tps_id?: string | null; lokasi: string | null },
+  a: { tps_id?: string | null; lokasi: string | null; nama_ambigu?: boolean },
+  b: { tps_id?: string | null; lokasi: string | null; nama_ambigu?: boolean },
 ): boolean {
   if (a.tps_id && b.tps_id) return a.tps_id === b.tps_id;
+  if (a.nama_ambigu || b.nama_ambigu) return false;
   const lokasi = a.lokasi?.trim().toLowerCase();
   return Boolean(lokasi && lokasi === b.lokasi?.trim().toLowerCase());
 }

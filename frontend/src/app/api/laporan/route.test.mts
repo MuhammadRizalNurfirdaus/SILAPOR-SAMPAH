@@ -73,7 +73,7 @@ function setup(options: Options = {}) {
   const hits: Hit[] = [];
   const tables: Record<string, Row[]> = {
     laporan_operasional: [operational], aduan: [complaint], perjalanan: [journey],
-    jadwal_pengangkutan: [schedule], bukti_pengangkutan: [proof], ...options.rows,
+    jadwal_pengangkutan: [schedule], bukti_pengangkutan: [proof], tps: [], ...options.rows,
   };
   function page(rows: Row[], url: URL) {
     if (options.empty) return Response.json([]);

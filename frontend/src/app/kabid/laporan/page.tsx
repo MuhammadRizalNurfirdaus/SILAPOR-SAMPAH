@@ -31,9 +31,8 @@ export default async function KabidLaporanPage() {
       .order('plat_nomor').order('id')),
     ambilBarisLaporan(supabase
       .from('profiles')
-      .select('id, nama_lengkap, username')
+      .select('id, nama_lengkap, username, is_active')
       .eq('role', 'sopir')
-      .eq('is_active', true)
       .order('nama_lengkap').order('id')),
     ambilBarisLaporan(supabase
       .from('laporan_operasional')
@@ -83,11 +82,17 @@ export default async function KabidLaporanPage() {
       .order('lokasi', { ascending: true }).order('id')),
     ambilBarisLaporan(supabase.from('tps').select('id,nama').order('id')),
   ]).then(data => ({ data }), error => ({ error: error instanceof Error ? error.message : 'Coba muat ulang halaman.' }));
-  if ('error' in result) return <Alert type="error" title="Gagal memuat laporan operasional">{result.error}</Alert>;
+  if ('error' in result) return <>
+    <Alert type="error" title="Gagal memuat laporan operasional">{result.error}</Alert>
+    <FormLaporan />
+  </>;
   const results = result.data;
   const [armadaRes, sopirRes, logsRes, buktiRes, jadwalRes, tpsRes] = results;
   if ([armadaRes, sopirRes, logsRes, buktiRes, jadwalRes, tpsRes].some(result => result.error)) {
-    return <Alert type="error" title="Gagal memuat laporan operasional">Data belum dapat dimuat lengkap. Muat ulang halaman untuk mencoba lagi.</Alert>;
+    return <>
+      <Alert type="error" title="Gagal memuat laporan operasional">Data belum dapat dimuat lengkap. Muat ulang halaman untuk mencoba lagi.</Alert>
+      <FormLaporan sopirList={sopirRes.data || []} />
+    </>;
   }
 
   interface RawLaporanRow {
@@ -216,14 +221,16 @@ export default async function KabidLaporanPage() {
         sopirList={sopirRes.data || []}
         buktiSopirList={buktiSopirList}
         jadwalList={jadwalList.map((j) => ({
-          profile_id: j.sopir?.profile_id ?? null,
+           profile_id: j.sopir?.profile_id ?? null,
           armada_id: j.armada_id,
           plat_nomor: j.plat_nomor,
           pengemudi: j.pengemudi,
           pengangkut: j.pengangkut,
           lokasi: j.lokasi,
           tahun: j.tahun,
-          tps_id: tpsRes.data?.find(t => t.nama.trim().toLowerCase() === j.lokasi.trim().toLowerCase())?.id || null,
+           tps_id: j.tps_id || (tpsRes.data?.filter(t => t.nama.trim().toLowerCase() === j.lokasi.trim().toLowerCase()).length === 1
+             ? tpsRes.data.find(t => t.nama.trim().toLowerCase() === j.lokasi.trim().toLowerCase())!.id : null),
+           nama_ambigu: (tpsRes.data?.filter(t => t.nama.trim().toLowerCase() === j.lokasi.trim().toLowerCase()).length || 0) > 1,
         }))}
         initialLogs={initialLogs}
       />
