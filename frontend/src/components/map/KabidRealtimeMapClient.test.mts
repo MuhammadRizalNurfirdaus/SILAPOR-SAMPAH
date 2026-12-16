@@ -43,12 +43,7 @@ function setup(t: TestContext, fetcher: (url: string, init?: RequestInit) => Pro
   };
   const component = loadTs<{ default: () => Element }>(new URL('./KabidRealtimeMapClient.tsx', import.meta.url), {
     react: h.react,
-    'react-leaflet': {
-      MapContainer: 'test-map', TileLayer: 'test-tiles', Marker: 'test-marker', Popup: 'test-popup',
-      Polyline: 'test-line', CircleMarker: 'test-circle', useMap: () => ({}),
-    },
-    leaflet: { default: { divIcon: () => ({}) } },
-    'leaflet/dist/leaflet.css': {},
+    './MapLibreCanvas': { MapLibreCanvas: 'test-maplibre' },
     '@/lib/supabase/client': { createClient: () => ({ channel: () => channel, removeChannel() {} }) },
     '@/components/ui/Alert': { Alert },
     '@/components/ui/Card': { Card: 'section' },
@@ -65,6 +60,22 @@ function setup(t: TestContext, fetcher: (url: string, init?: RequestInit) => Pro
   };
   return { render, requests, selectDate, poll: () => poll(), realtime: (payload: unknown) => realtime(payload) };
 }
+
+const mapProps = (tree: Element) =>
+  (find(tree, node => node.type === 'test-maplibre')?.props ?? {}) as {
+    markers?: Array<{ lat: number; lng: number }>;
+    lines?: Array<{ coordinates: [number, number][] }>;
+    circles?: Array<{ lat: number; lng: number }>;
+  };
+const markerPos = (tree: Element) => {
+  const m = mapProps(tree).markers?.[0];
+  return m ? [m.lat, m.lng] : undefined;
+};
+const linePos = (tree: Element) => mapProps(tree).lines?.[0]?.coordinates;
+const circlePos = (tree: Element) => {
+  const c = mapProps(tree).circles?.[0];
+  return c ? [c.lat, c.lng] : undefined;
+};
 
 function alertText(tree: Element) {
   const banner = find(tree, node => node.type === Alert);
@@ -92,7 +103,7 @@ test('gagal HTTP awal menampilkan alert dan retry memuat posisi, tanpa pesan kos
   assert.equal(s.requests.length, 2);
   assert.equal(find(tree, node => node.type === Alert), undefined);
   assert.match(text(tree), /truck-a/);
-  assert.deepEqual(find(tree, node => node.type === 'test-marker')?.props?.position, [-6.9, 108.4]);
+  assert.deepEqual(markerPos(tree), [-6.9, 108.4]);
 });
 
 test('pembaruan gagal mempertahankan posisi terakhir dengan peringatan', async (t) => {
@@ -105,7 +116,7 @@ test('pembaruan gagal mempertahankan posisi terakhir dengan peringatan', async (
   await settle();
   const tree = s.render();
   assert.match(alertText(tree), /posisi terakhir|data terakhir/i);
-  assert.deepEqual(find(tree, node => node.type === 'test-marker')?.props?.position, [-6.9, 108.4]);
+  assert.deepEqual(markerPos(tree), [-6.9, 108.4]);
   assert.match(text(tree), /truck-a/);
   assert.doesNotMatch(text(tree), /Posisi terhubung/);
 });
@@ -161,7 +172,7 @@ test('kegagalan filter baru tidak menampilkan posisi live sebagai riwayat', asyn
   const tree = s.render();
   assert.match(alertText(tree), /Gagal memuat/);
   assert.doesNotMatch(text(tree), /live-old|Tidak ada riwayat/);
-  assert.equal(find(tree, node => node.type === 'test-marker'), undefined);
+  assert.equal(markerPos(tree), undefined);
 });
 
 for (const emptyPosition of [false, true]) {
@@ -180,12 +191,12 @@ for (const emptyPosition of [false, true]) {
     s.poll();
     await settle();
     s.realtime(realtimeB);
-    assert.deepEqual(find(s.render(), node => node.type === 'test-marker')?.props?.position, [-6.9001, 108.4001]);
+    assert.deepEqual(markerPos(s.render()), [-6.9001, 108.4001]);
     finishSnapshot([emptyPosition ? { ...truck(), lat: null, lng: null, direkam_at: null, trail: [] } : truck()]);
     await settle();
     const tree = s.render();
-    assert.deepEqual(find(tree, node => node.type === 'test-marker')?.props?.position, [-6.9001, 108.4001]);
-    assert.deepEqual(find(tree, node => node.type === 'test-line')?.props?.positions, [[-6.9, 108.4], [-6.9001, 108.4001]]);
+    assert.deepEqual(markerPos(tree), [-6.9001, 108.4001]);
+    assert.deepEqual(linePos(tree), [[-6.9, 108.4], [-6.9001, 108.4001]]);
     assert.match(text(tree), /2 titik GPS/);
     assert.equal(find(tree, node => node.type === Alert), undefined);
   });
@@ -207,8 +218,8 @@ test('snapshot live yang lebih baru menggantikan posisi dan lintasan Realtime la
   s.poll();
   await settle();
   const tree = s.render();
-  assert.deepEqual(find(tree, node => node.type === 'test-marker')?.props?.position, [-6.9002, 108.4002]);
-  assert.deepEqual(find(tree, node => node.type === 'test-line')?.props?.positions,
+  assert.deepEqual(markerPos(tree), [-6.9002, 108.4002]);
+  assert.deepEqual(linePos(tree),
     [[-6.9, 108.4], [-6.9001, 108.4001], [-6.9002, 108.4002]]);
   assert.match(text(tree), /3 titik GPS/);
 });
@@ -226,11 +237,11 @@ for (const replacementTrip of [false, true]) {
     await settle();
     const tree = s.render();
     if (replacementTrip) {
-      assert.deepEqual(find(tree, node => node.type === 'test-marker')?.props?.position, [-6.9, 108.4]);
-      assert.equal(find(tree, node => node.type === 'test-line'), undefined);
+      assert.deepEqual(markerPos(tree), [-6.9, 108.4]);
+      assert.equal(linePos(tree), undefined);
       assert.doesNotMatch(text(tree), /2 titik GPS/);
     } else {
-      assert.equal(find(tree, node => node.type === 'test-marker'), undefined);
+      assert.equal(markerPos(tree), undefined);
       assert.match(text(tree), /Tidak ada armada/);
     }
   });
@@ -245,9 +256,9 @@ test('riwayat memakai snapshot tanggal terpilih tanpa mencampurkan posisi live y
   await settle();
   s.realtime(realtimeB);
   const tree = s.render();
-  assert.equal(find(tree, node => node.type === 'test-marker'), undefined);
-  assert.deepEqual(find(tree, node => node.type === 'test-circle')?.props?.center, [-6.9, 108.4]);
-  assert.equal(find(tree, node => node.type === 'test-line'), undefined);
+  assert.equal(markerPos(tree), undefined);
+  assert.deepEqual(circlePos(tree), [-6.9, 108.4]);
+  assert.equal(linePos(tree), undefined);
   assert.doesNotMatch(text(tree), /2 titik GPS/);
   assert.match(text(tree), /Mode Riwayat/);
 });

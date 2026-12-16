@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { MapLibreCanvas } from './MapLibreCanvas';
 import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
@@ -23,56 +21,6 @@ const KUNINGAN_CENTER: [number, number] = [-6.9765, 108.4831];
 
 const emptySubscribe = () => () => {};
 
-// Handler untuk merespons perubahan ukuran layar (RESPONSIVE_SPEC §4.6)
-function MapResizeHandler() {
-  const map = useMap();
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      map.invalidateSize();
-    }, 250);
-
-    const handleResize = () => {
-      map.invalidateSize();
-    };
-
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('orientationchange', handleResize);
-
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('orientationchange', handleResize);
-    };
-  }, [map]);
-
-  return null;
-}
-
-function FollowArmadaHandler({ target }: { target: ArmadaData | undefined }) {
-  const map = useMap();
-  const prevIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!target) {
-      prevIdRef.current = null;
-      return;
-    }
-    const isNewTarget = prevIdRef.current !== target.id;
-    prevIdRef.current = target.id;
-    if (isNewTarget) {
-      map.flyTo([target.lat, target.lng], Math.max(map.getZoom(), 15), {
-        animate: true,
-        duration: 0.8,
-      });
-    } else {
-      map.panTo([target.lat, target.lng], { animate: true, duration: 0.8 });
-    }
-  }, [map, target, target?.lat, target?.lng]);
-
-  return null;
-}
-
 export default function ArmadaMapClient() {
   const isMounted = useSyncExternalStore(
     emptySubscribe,
@@ -84,8 +32,7 @@ export default function ArmadaMapClient() {
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState(false);
   const [tileError, setTileError] = useState(false);
-  const tileLayer = useRef<L.TileLayer>(null);
-  const tileBatchFailed = useRef(false);
+  const [mapReloadKey, setMapReloadKey] = useState(0);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [followedId, setFollowedId] = useState<string | null>(null);
   const autoFollowInitialized = useRef(false);
@@ -138,28 +85,19 @@ export default function ArmadaMapClient() {
     );
   }
 
-  // Buat icon kustom aman di browser
-  const truckIcon = L.divIcon({
-    className: 'custom-truck-pin',
-    html: `
-      <div style="background-color: #15803D; color: white; border-radius: 9999px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid white;">
-        <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h2" />
-        </svg>
-      </div>
-    `,
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
-    popupAnchor: [0, -24],
-  });
-
-  const followedArmada = armadaList.find((a) => a.id === followedId);
+  const markers = armadaList.map((a) => ({
+    id: a.id,
+    lat: a.lat,
+    lng: a.lng,
+    title: a.plat,
+    subtitle: a.jenis,
+    metaLines: [`Posisi: ${formatWIBShort(a.waktu)}`],
+  }));
 
   return (
     <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 w-full min-w-0">
-      {/* Peta Interaktif Leaflet */}
-      <div className="flex-none lg:flex-1 min-w-0 rounded-xl overflow-hidden border border-gray-200 relative h-[60dvh] md:h-[65vh] min-h-[320px] [&_.leaflet-control-zoom_a]:w-11! [&_.leaflet-control-zoom_a]:h-11! [&_.leaflet-control-zoom_a]:leading-[44px]! [&_.leaflet-popup-close-button]:w-11! [&_.leaflet-popup-close-button]:h-11! [&_.leaflet-popup-close-button]:leading-[44px]!">
+      {/* Peta Interaktif MapLibre GL JS */}
+      <div className="flex-none lg:flex-1 min-w-0 rounded-xl overflow-hidden border border-gray-200 relative h-[60dvh] md:h-[65vh] min-h-[320px]">
         {isLoading && (
           <div className="absolute inset-0 bg-white/70 z-[1000] flex items-center justify-center px-4 text-center text-sm font-semibold text-gray-700">
             Memuat data posisi armada...
@@ -168,51 +106,28 @@ export default function ArmadaMapClient() {
         {tileError && (
           <div className="absolute bottom-10 inset-x-3 z-[1000] mx-auto w-fit max-w-full flex flex-wrap items-center justify-center gap-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-950 shadow">
             <p role="status">Peta dasar gagal dimuat.</p>
-            <Button type="button" variant="outline" size="sm" onClick={() => tileLayer.current?.redraw()}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setTileError(false);
+                setMapReloadKey((k) => k + 1);
+              }}
+            >
               Muat Ulang Peta
             </Button>
           </div>
         )}
-        <MapContainer
+        <MapLibreCanvas
           center={KUNINGAN_CENTER}
           zoom={12}
-          scrollWheelZoom={false}
-          touchZoom={true}
-          className="w-full h-full"
-          style={{ width: '100%', height: '100%', minHeight: '320px' }}
-        >
-          <MapResizeHandler />
-          <FollowArmadaHandler target={followedArmada} />
-          <TileLayer
-            ref={tileLayer}
-            eventHandlers={{
-              loading: () => { tileBatchFailed.current = false; },
-              tileerror: () => {
-                tileBatchFailed.current = true;
-                setTileError(true);
-              },
-              // Leaflet juga mengirim load jika sebagian ubin gagal.
-              load: () => {
-                if (!tileBatchFailed.current) setTileError(false);
-              },
-            }}
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          {armadaList.map((a) => (
-            <Marker key={a.id} position={[a.lat, a.lng]} icon={truckIcon}>
-              <Popup>
-                <div className="space-y-1 p-1 pr-7 [overflow-wrap:anywhere]">
-                  <div className="font-bold text-sm text-gray-900">{a.plat}</div>
-                  <div className="text-sm text-gray-600 capitalize">{a.jenis}</div>
-                  <div className="text-xs text-gray-500">
-                    Posisi: {formatWIBShort(a.waktu)}
-                  </div>
-                </div>
-              </Popup>
-            </Marker>
-          ))}
-        </MapContainer>
+          markers={markers}
+          followedId={followedId}
+          onMarkerClick={(id) => setFollowedId(id)}
+          onTileError={setTileError}
+          reloadKey={mapReloadKey}
+        />
       </div>
 
       {/* Panel Daftar Armada di Bawah (<1024) atau di Samping (>=1024) per RESPONSIVE_SPEC §4.6 */}

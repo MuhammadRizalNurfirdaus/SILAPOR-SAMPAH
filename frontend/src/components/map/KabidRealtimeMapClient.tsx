@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { MapLibreCanvas, type MapCircleItem, type MapLineItem, type MapMarkerItem } from './MapLibreCanvas';
 import { createClient } from '@/lib/supabase/client';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
@@ -32,53 +30,6 @@ const TRAIL_COLORS = ['#15803D', '#2563EB', '#D97706', '#7C3AED', '#DC2626'];
 
 const KUNINGAN_CENTER: [number, number] = [-6.9765, 108.4831];
 const emptySubscribe = () => () => {};
-
-function MapResizeHandler() {
-  const map = useMap();
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      map.invalidateSize();
-    }, 250);
-    const handleResize = () => map.invalidateSize();
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('orientationchange', handleResize);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('orientationchange', handleResize);
-    };
-  }, [map]);
-  return null;
-}
-
-function FollowArmadaHandler({
-  target,
-}: {
-  target: ArmadaRealtime | undefined;
-}) {
-  const map = useMap();
-  const prevIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!target || target.lat === null || target.lng === null) {
-      prevIdRef.current = null;
-      return;
-    }
-    const isNewTarget = prevIdRef.current !== target.id;
-    prevIdRef.current = target.id;
-
-    if (isNewTarget) {
-      map.flyTo([target.lat, target.lng], Math.max(map.getZoom(), 15), {
-        animate: true,
-        duration: 0.8,
-      });
-    } else {
-      map.panTo([target.lat, target.lng], { animate: true, duration: 0.8 });
-    }
-  }, [map, target, target?.lat, target?.lng]);
-
-  return null;
-}
 
 export default function KabidRealtimeMapClient() {
   const isMounted = useSyncExternalStore(
@@ -239,26 +190,75 @@ export default function KabidRealtimeMapClient() {
     );
   }
 
-  const truckIcon = L.divIcon({
-    className: 'kabid-truck-pin',
-    html: `
-      <div style="background-color: #15803D; color: white; border-radius: 9999px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid white;">
-        <svg style="width: 22px; height: 22px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h2" />
-        </svg>
-      </div>
-    `,
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
-    popupAnchor: [0, -22],
-  });
+  const markers: MapMarkerItem[] = [];
+  const lines: MapLineItem[] = [];
+  const circles: MapCircleItem[] = [];
 
-  const followedArmada = armadaList.find((a) => a.id === followedId);
+  armadaList.forEach((a, idx) => {
+    const color = TRAIL_COLORS[idx % TRAIL_COLORS.length];
+    const track = summarizeGpsTrack(a.trail);
+    const trailSegments = track.segments.map((segment) =>
+      segment.map((pt): [number, number] => [pt.lat, pt.lng])
+    );
+    const startPosition = trailSegments[0]?.[0];
+    const endPosition = trailSegments.at(-1)?.at(-1);
+    const showTrail = followedId === null || followedId === a.id;
+
+    if (showTrail) {
+      trailSegments.forEach((coordinates, segmentIndex) => {
+        if (coordinates.length > 1) {
+          lines.push({
+            id: `${a.id}-segment-${segmentIndex}`,
+            color,
+            coordinates,
+          });
+        }
+      });
+
+      if (startPosition) {
+        circles.push({
+          id: `${a.id}-start`,
+          lat: startPosition[0],
+          lng: startPosition[1],
+          color,
+          popupTitle: a.plat_nomor,
+          popupText: 'Titik Mulai Perjalanan',
+        });
+      }
+
+      if (selectedDate && endPosition) {
+        circles.push({
+          id: `${a.id}-end`,
+          lat: endPosition[0],
+          lng: endPosition[1],
+          color,
+          popupTitle: a.plat_nomor,
+          popupText: 'Titik Terakhir',
+        });
+      }
+    }
+
+    if (!selectedDate && a.lat !== null && a.lng !== null) {
+      const jarakLabel =
+        a.distanceM >= 1000 ? `${(a.distanceM / 1000).toFixed(2)} km` : `${Math.round(a.distanceM)} m`;
+      const speedLabel = a.currentSpeedMps !== null ? ` · ${Math.round(a.currentSpeedMps * 3.6)} km/j` : '';
+      markers.push({
+        id: a.id,
+        lat: a.lat,
+        lng: a.lng,
+        title: a.plat_nomor,
+        subtitle: a.jenis,
+        metaLines: [
+          `Posisi terakhir: ${formatWIBShort(a.direkam_at)}`,
+          `Jarak: ${jarakLabel}${speedLabel}`,
+        ],
+      });
+    }
+  });
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-4 lg:flex-row">
-      {/* Peta Interaktif Leaflet Realtime */}
+      {/* Peta Interaktif MapLibre GL JS Realtime */}
       <div className="flex-none lg:flex-1 min-w-0 rounded-xl overflow-hidden border border-gray-200 relative h-[60dvh] md:h-[65vh] min-h-[320px]">
         {/* Indikator Realtime Status */}
         <div role="status" className="absolute top-3 right-3 z-[1000] bg-surface/95 px-3 py-2 rounded-lg border border-gray-200 flex items-center gap-2 text-xs font-semibold text-gray-800">
@@ -272,87 +272,15 @@ export default function KabidRealtimeMapClient() {
           </div>
         )}
 
-        <MapContainer
+        <MapLibreCanvas
           center={KUNINGAN_CENTER}
           zoom={12}
-          scrollWheelZoom={false}
-          touchZoom={true}
-          className="w-full h-full"
-          style={{ width: '100%', height: '100%', minHeight: '320px' }}
-        >
-          <MapResizeHandler />
-          <FollowArmadaHandler target={followedArmada} />
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          {armadaList.map((a, idx) => {
-            const color = TRAIL_COLORS[idx % TRAIL_COLORS.length];
-            const track = summarizeGpsTrack(a.trail);
-            const trailSegments = track.segments.map((segment) =>
-              segment.map((pt): [number, number] => [pt.lat, pt.lng]),
-            );
-            const startPosition = trailSegments[0]?.[0];
-            const endPosition = trailSegments.at(-1)?.at(-1);
-            const showTrail = followedId === null || followedId === a.id;
-            return (
-              <div key={a.id}>
-                {showTrail && trailSegments.map((positions, segmentIndex) => positions.length > 1 && (
-                  <Polyline
-                    key={`${a.id}-segment-${segmentIndex}`}
-                    positions={positions}
-                    pathOptions={{ color, weight: 4, opacity: 0.75 }}
-                  />
-                ))}
-                {showTrail && startPosition && (
-                  <CircleMarker
-                    center={startPosition}
-                    radius={5}
-                    pathOptions={{ color, fillColor: '#ffffff', fillOpacity: 1, weight: 2 }}
-                  >
-                    <Popup>
-                      <div className="text-xs">
-                        <span className="font-bold">{a.plat_nomor}</span> — Titik Mulai Perjalanan
-                      </div>
-                    </Popup>
-                  </CircleMarker>
-                )}
-                {selectedDate && showTrail && endPosition && (
-                  <CircleMarker
-                    center={endPosition}
-                    radius={6}
-                    pathOptions={{ color, fillColor: color, fillOpacity: 1, weight: 2 }}
-                  >
-                    <Popup>
-                      <div className="text-xs"><span className="font-bold">{a.plat_nomor}</span> — Titik Terakhir</div>
-                    </Popup>
-                  </CircleMarker>
-                )}
-                {!selectedDate && a.lat !== null && a.lng !== null && (
-                  <Marker
-                    position={[a.lat, a.lng]}
-                    icon={truckIcon}
-                    eventHandlers={{ click: () => setFollowedId(a.id) }}
-                  >
-                    <Popup>
-                      <div className="space-y-1 p-1">
-                        <div className="font-mono font-bold text-sm text-gray-900">{a.plat_nomor}</div>
-                        <div className="text-xs text-gray-600">{a.jenis}</div>
-                        <div className="text-xs text-gray-500 pt-1 border-t border-gray-100">
-                          Posisi terakhir: {formatWIBShort(a.direkam_at)}
-                        </div>
-                        <div className="text-xs text-emerald-700 font-medium">
-                          Jarak: {a.distanceM >= 1000 ? `${(a.distanceM / 1000).toFixed(2)} km` : `${Math.round(a.distanceM)} m`}
-                          {a.currentSpeedMps !== null && ` · ${Math.round(a.currentSpeedMps * 3.6)} km/j`}
-                        </div>
-                      </div>
-                    </Popup>
-                  </Marker>
-                )}
-              </div>
-            );
-          })}
-        </MapContainer>
+          markers={markers}
+          lines={lines}
+          circles={circles}
+          followedId={followedId}
+          onMarkerClick={(id) => setFollowedId(id)}
+        />
       </div>
 
       {/* Panel Daftar Armada Aktif (Samping pada desktop, Bawah pada mobile) */}

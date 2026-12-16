@@ -32,10 +32,11 @@ const idriveRemotePattern = idriveUrl
 const cspHeader = `
   default-src 'self';
   script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com;
+  worker-src 'self' blob:;
   style-src 'self' 'unsafe-inline' https://unpkg.com;
-  img-src 'self' blob: data: https://*.supabase.co ${idriveUrl?.origin ?? ""} http://127.0.0.1:54321 http://localhost:54321 https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://unpkg.com;
-  font-src 'self' data:;
-  connect-src 'self' https://*.supabase.co wss://*.supabase.co http://127.0.0.1:54321 http://localhost:54321 ws://127.0.0.1:54321 ws://localhost:54321 https://challenges.cloudflare.com https://*.tile.openstreetmap.org;
+  img-src 'self' blob: data: https://*.supabase.co ${idriveUrl?.origin ?? ""} http://127.0.0.1:54321 http://localhost:54321 https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://tiles.openfreemap.org https://unpkg.com;
+  font-src 'self' data: https://tiles.openfreemap.org;
+  connect-src 'self' https://*.supabase.co wss://*.supabase.co http://127.0.0.1:54321 http://localhost:54321 ws://127.0.0.1:54321 ws://localhost:54321 https://challenges.cloudflare.com https://*.tile.openstreetmap.org https://tiles.openfreemap.org;
   frame-src 'self' https://challenges.cloudflare.com;
   object-src 'none';
   base-uri 'self';
@@ -45,7 +46,7 @@ const cspHeader = `
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
-  allowedDevOrigins: ["*.trycloudflare.com"],
+  allowedDevOrigins: ["*.trycloudflare.com", "*.devtunnels.ms"],
   experimental: {
     serverActions: { bodySizeLimit: "5mb" }, // selaras batas unggah foto 5 MB (Bab 4.3.2a)
   },
