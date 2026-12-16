@@ -22,8 +22,10 @@ interface FormErrors {
 }
 
 const isDevelopment = process.env.NODE_ENV === 'development';
-const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
-  (isDevelopment ? '1x00000000000000000000AA' : '');
+const turnstileSiteKey = (
+  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
+  (isDevelopment ? '1x00000000000000000000AA' : '')
+).trim();
 
 export function FormAduan() {
   const router = useRouter();
@@ -99,9 +101,9 @@ export function FormAduan() {
     };
   }, [previewUrl]);
 
-  const resetTurnstile = () => {
+  const resetTurnstile = (message: string | null = null) => {
     setTurnstileToken('');
-    setTurnstileError('Silakan selesaikan verifikasi keamanan kembali sebelum mengirim ulang.');
+    setTurnstileError(message);
     turnstileRef.current?.reset();
   };
 
@@ -293,8 +295,7 @@ export function FormAduan() {
       });
       errorSummaryRef.current?.scrollIntoView({ behavior: 'smooth' });
       setIsLoading(false);
-    } finally {
-      resetTurnstile();
+      resetTurnstile('Silakan selesaikan verifikasi keamanan kembali sebelum mengirim ulang.');
     }
   };
 
@@ -577,18 +578,25 @@ export function FormAduan() {
             <Turnstile
               ref={turnstileRef}
               siteKey={turnstileSiteKey}
-              options={{ size: 'compact' }}
+              options={{
+                size: 'compact',
+                refreshExpired: 'auto',
+                refreshTimeout: 'auto',
+                retry: 'auto',
+                language: 'id',
+              }}
               onSuccess={(token) => {
                 setTurnstileToken(token);
                 setTurnstileError(null);
               }}
               onExpire={() => {
                 setTurnstileToken('');
-                setTurnstileError('Verifikasi keamanan kedaluwarsa. Silakan verifikasi ulang.');
+                setTurnstileError(null);
+                turnstileRef.current?.reset();
               }}
               onError={() => {
                 setTurnstileToken('');
-                setTurnstileError('Verifikasi keamanan gagal. Periksa koneksi internet Anda dan coba lagi.');
+                setTurnstileError('Verifikasi keamanan gagal. Klik "Ulangi Verifikasi" atau periksa koneksi internet Anda.');
               }}
             />
           </div>
@@ -598,7 +606,7 @@ export function FormAduan() {
         {turnstileError ? (
           <Alert type="warning">
             <p>{turnstileError}</p>
-            <Button type="button" variant="outline" className="mt-2" disabled={isLoading} onClick={resetTurnstile}>
+            <Button type="button" variant="outline" className="mt-2" disabled={isLoading} onClick={() => resetTurnstile(null)}>
               Ulangi Verifikasi
             </Button>
           </Alert>

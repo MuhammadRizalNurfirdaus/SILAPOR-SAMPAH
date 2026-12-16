@@ -17,19 +17,28 @@ export async function verifyTurnstile(token: string, ip: string): Promise<boolea
   }
 
   try {
+    const params = new URLSearchParams({
+      secret,
+      response: token,
+    });
+    const cleanIp = ip.trim();
+    if (cleanIp && cleanIp.toLowerCase() !== 'unknown') {
+      params.set('remoteip', cleanIp);
+    }
+
     const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        secret,
-        response: token,
-        remoteip: ip,
-      }),
+      body: params,
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return false;
     const data = await res.json();
-    return data?.success === true;
+    if (data?.success !== true) {
+      console.error('Turnstile verification rejected:', data?.['error-codes'] ?? 'unknown');
+      return false;
+    }
+    return true;
   } catch {
     console.error('Turnstile verification failed');
     return false;
