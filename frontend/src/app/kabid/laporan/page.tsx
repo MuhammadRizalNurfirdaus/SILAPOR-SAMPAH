@@ -2,7 +2,6 @@ import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { lokasiBukti } from '@/lib/sopir/bukti';
-import { hitungPengangkutanMingguan } from '@/lib/jadwal';
 import { ambilBarisLaporan } from '@/lib/kabid/laporan';
 import { resolveTanggalFilter } from '@/lib/format/date';
 import Link from 'next/link';
@@ -250,73 +249,6 @@ export default async function KabidLaporanPage({ searchParams }: { searchParams?
        </nav>
 
       <FormLaporan sopirList={sopirRes.data || []} />
-
-      {jadwalList.length > 0 && (
-        <section className="min-w-0 bg-surface rounded-xl border border-gray-200 shadow-2xs overflow-hidden">
-          <div className="p-4 sm:p-6 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-gray-900">
-                Jadwal Armada Tahun 2026
-              </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
-                No. 1–7 Arm Roll &bull; No. 8–22 Dump Truck ({jadwalList.length} titik lokasi terjadwal)
-              </p>
-            </div>
-          </div>
-          <div className="min-w-0 md:overflow-x-auto md:max-h-[520px] md:overflow-y-auto">
-            <table className="block md:table w-full text-left text-sm md:text-xs text-gray-700 border-collapse max-md:[&_td]:px-0 max-md:[&_td]:py-1 max-md:[&_td]:whitespace-normal max-md:[&_td]:text-left max-md:[&_td]:before:block max-md:[&_td]:before:mb-1 max-md:[&_td]:before:text-xs max-md:[&_td]:before:font-normal max-md:[&_td]:before:text-gray-500 max-md:[&_td]:before:content-[attr(data-label)]">
-              <thead className="sr-only md:not-sr-only bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-600 uppercase md:sticky md:top-0 z-10">
-                <tr>
-                  <th className="px-3 py-2.5 text-center">No</th>
-                  <th className="px-3 py-2.5">Pengemudi</th>
-                  <th className="px-3 py-2.5">Pengangkut / Kru</th>
-                  <th className="px-3 py-2.5">Armada</th>
-                  <th className="px-3 py-2.5">Jenis</th>
-                  <th className="px-3 py-2.5 min-w-[240px]">Lokasi</th>
-                  <th className="px-3 py-2.5 text-center">Jml/Mgg</th>
-                  <th className="px-2 py-2.5 text-center">Sen</th>
-                  <th className="px-2 py-2.5 text-center">Sel</th>
-                  <th className="px-2 py-2.5 text-center">Rab</th>
-                  <th className="px-2 py-2.5 text-center">Kam</th>
-                  <th className="px-2 py-2.5 text-center">Jum</th>
-                  <th className="px-2 py-2.5 text-center">Sab</th>
-                  <th className="px-2 py-2.5 text-center">Min</th>
-                  <th className="px-3 py-2.5">Ket</th>
-                </tr>
-              </thead>
-              <tbody className="grid grid-cols-1 gap-3 p-4 md:table-row-group md:divide-y md:divide-gray-100 md:p-0">
-                {jadwalList.map((j) => (
-                  <tr key={j.id} className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-gray-200 p-3 md:table-row md:rounded-none md:border-0 md:p-0 hover:bg-gray-50/80">
-                    <td data-label="No" className="px-3 py-2 text-center font-semibold text-gray-600">{j.nomor_urut}</td>
-                    <td data-label="Pengemudi" className="min-w-0 px-3 py-2 font-semibold text-gray-900 whitespace-nowrap">{j.pengemudi}</td>
-                    <td data-label="Pengangkut / Kru" className="min-w-0 px-3 py-2 text-gray-600 md:max-w-[200px]">{j.pengangkut || '-'}</td>
-                    <td data-label="Armada" className="min-w-0 px-3 py-2 font-mono font-bold text-gray-900 whitespace-nowrap">{j.plat_nomor}</td>
-                    <td data-label="Jenis" className="px-3 py-2 whitespace-nowrap">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                        j.jenis_armada === 'Arm Roll'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-blue-50 text-blue-700'
-                      }`}>
-                        {j.jenis_armada}
-                      </span>
-                    </td>
-                    <td data-label="Lokasi" className="min-w-0 col-span-2 px-3 py-2 text-gray-800 break-words">{j.lokasi}</td>
-                    <td data-label="Jumlah / Minggu" className="px-3 py-2 text-center font-bold text-gray-900">{hitungPengangkutanMingguan(j)}</td>
-                    <td data-label="Senin" className="px-2 py-2 text-center">{j.senin ? '✓' : '-'}</td>
-                    <td data-label="Selasa" className="px-2 py-2 text-center">{j.selasa ? '✓' : '-'}</td>
-                    <td data-label="Rabu" className="px-2 py-2 text-center">{j.rabu ? '✓' : '-'}</td>
-                    <td data-label="Kamis" className="px-2 py-2 text-center">{j.kamis ? '✓' : '-'}</td>
-                    <td data-label="Jumat" className="px-2 py-2 text-center">{j.jumat ? '✓' : '-'}</td>
-                    <td data-label="Sabtu" className="px-2 py-2 text-center">{j.sabtu ? '✓' : '-'}</td>
-                    <td data-label="Minggu" className="px-2 py-2 text-center">{j.minggu ? '✓' : '-'}</td>
-                    <td data-label="Keterangan" className="min-w-0 col-span-2 px-3 py-2 text-gray-500 whitespace-nowrap">{j.keterangan || '-'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </div>
   );
 }
