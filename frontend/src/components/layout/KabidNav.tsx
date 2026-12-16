@@ -70,7 +70,7 @@ export function KabidNav({ namaPetugas, isAdmin, className = '' }: KabidNavProps
   });
 
   return (
-    <header className={`relative z-30 border-b border-gray-200 bg-surface lg:sticky lg:top-0 ${className}`}>
+    <header className={`sticky top-0 z-30 border-b border-gray-200 bg-surface ${className}`}>
       <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
         <details ref={mobileMenuRef} className="min-w-0 max-w-full lg:hidden">
           <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-lg px-3 text-sm font-semibold text-primary-dark focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">

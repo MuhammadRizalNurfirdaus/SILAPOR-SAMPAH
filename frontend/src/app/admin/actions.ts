@@ -52,7 +52,8 @@ const penggunaSchema = z.object({
     .string()
     .trim()
     .min(2, 'Nama lengkap minimal 2 karakter')
-    .max(100, 'Nama lengkap maksimal 100 karakter'),
+    .max(100, 'Nama lengkap maksimal 100 karakter')
+    .regex(/^[^0-9]+$/, 'Nama lengkap hanya boleh berisi huruf tanpa angka'),
   role: z.enum(['sopir', 'kabid', 'admin'], {
     message: 'Peran harus salah satu dari: sopir, kabid, atau admin',
   }),
@@ -63,7 +64,7 @@ const penggunaSchema = z.object({
 
 const ubahPenggunaSchema = z.object({
   username: penggunaSchema.shape.username.optional(),
-  nama_lengkap: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter').max(100),
+  nama_lengkap: penggunaSchema.shape.nama_lengkap,
   role: z.enum(['sopir', 'kabid', 'admin']),
   is_active: z.boolean(),
   password: z.preprocess(

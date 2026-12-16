@@ -413,6 +413,10 @@ export function KelolaDataClient({
       setAddUserError('Data belum lengkap');
       return;
     }
+    if (/\d/.test(addNama)) {
+      setAddUserError('Nama lengkap hanya boleh berisi huruf tanpa angka.');
+      return;
+    }
 
     setAddUserLoading(true);
     try {
@@ -447,6 +451,10 @@ export function KelolaDataClient({
 
     if (!editNama.trim() || !editUsername.trim()) {
       setEditUserError('Data belum lengkap');
+      return;
+    }
+    if (/\d/.test(editNama)) {
+      setEditUserError('Nama lengkap hanya boleh berisi huruf tanpa angka.');
       return;
     }
 
@@ -690,18 +698,20 @@ export function KelolaDataClient({
       <h1 className="text-2xl font-bold text-primary-dark tracking-tight">Kelola Data</h1>
 
       {flashMessage && (
-        <Alert type="success" className="[&>div]:min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 [overflow-wrap:anywhere]">{flashMessage}</span>
-            <button
-              type="button"
-              onClick={() => setFlashMessage(null)}
-              className="min-h-[44px] min-w-[44px] shrink-0 rounded px-2 text-sm underline font-semibold text-primary-dark focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
-            >
-              Tutup
-            </button>
-          </div>
-        </Alert>
+        <div className="sticky top-[4.5rem] z-20 shadow-md rounded-lg">
+          <Alert type="success" className="[&>div]:min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{flashMessage}</span>
+              <button
+                type="button"
+                onClick={() => setFlashMessage(null)}
+                className="min-h-[44px] min-w-[44px] shrink-0 rounded px-2 text-sm underline font-semibold text-primary-dark focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          </Alert>
+        </div>
       )}
 
       {/* Tab Switcher & Action Button */}
@@ -1500,7 +1510,7 @@ export function KelolaDataClient({
               type="text"
               placeholder="Nama lengkap petugas"
               value={addNama}
-              onChange={(e) => setAddNama(e.target.value)}
+              onChange={(e) => setAddNama(e.target.value.replace(/\d+/g, ''))}
               disabled={addUserLoading}
               className="text-base sm:text-base"
               required
@@ -1601,7 +1611,7 @@ export function KelolaDataClient({
               id="edit-pengguna-nama"
               type="text"
               value={editNama}
-              onChange={(e) => setEditNama(e.target.value)}
+              onChange={(e) => setEditNama(e.target.value.replace(/\d+/g, ''))}
               disabled={editUserLoading}
               className="text-base sm:text-base"
               required
