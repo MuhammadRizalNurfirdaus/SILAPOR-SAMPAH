@@ -2,22 +2,22 @@
 
 Dinas Lingkungan Hidup Kabupaten Kuningan
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.4-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
-[![Supabase](https://img.shields.io/badge/Supabase-Database%20%26%20Auth-3ECF8E?style=for-the-badge&logo=supabase)](https://supabase.com/)
-[![Leaflet](https://img.shields.io/badge/Leaflet-1.9-199900?style=for-the-badge&logo=leaflet)](https://leafletjs.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3.3-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-2.119.0-3ECF8E?style=for-the-badge&logo=supabase)](https://supabase.com/)
+[![MapLibre GL](https://img.shields.io/badge/MapLibre_GL-6.22.0-396CB0?style=for-the-badge)](https://maplibre.org/)
 
 Aplikasi web untuk aduan TPS, jadwal pengangkutan, pelacakan armada, bukti foto, dan laporan operasional DLH Kabupaten Kuningan. Antarmuka berbahasa Indonesia, memakai waktu WIB, dan dirancang untuk layar 320 sampai 1920 px.
 
-> [!WARNING]
-> **Status: dalam pengembangan.** Pemeriksaan 13 Desember 2026 menghasilkan 508 tes lulus, build lulus, dan lint tanpa error. Penerapan migrasi, UAT lapangan, dan peninjauan keamanan produksi masih diperlukan; lihat [status verifikasi](#migrasi-dan-status-verifikasi) dan [batasan](#batasan-dan-keputusan-dlh).
+> [!NOTE]
+> **Status verifikasi (16 Desember 2026):** `tsc --noEmit` lolos tanpa error, `npm test --prefix frontend` lulus **523/523** tes unit (`0` gagal), dan `npm run build --prefix frontend` berhasil membangun seluruh 18 rute produksi. Penerapan UAT lapangan dan tinjauan keamanan produksi tetap diperlukan sebelum rilis resmi; lihat [status verifikasi](#migrasi-dan-status-verifikasi) dan [batasan](#batasan-dan-keputusan-dlh).
 
 ---
 
 ## Daftar isi
 
-- [Pembaruan terbaru, 13 Desember 2026](#pembaruan-terbaru-13-desember-2026)
+- [Pembaruan terbaru, 16 Desember 2026](#pembaruan-terbaru-16-desember-2026)
 - [Dokumen perancangan](#dokumen-perancangan)
 - [Peran dan fitur utama](#peran-dan-fitur-utama)
 - [Tumpukan teknologi](#tumpukan-teknologi)
@@ -32,9 +32,15 @@ Aplikasi web untuk aduan TPS, jadwal pengangkutan, pelacakan armada, bukti foto,
 
 ---
 
-## Pembaruan terbaru, 13 Desember 2026
+## Pembaruan terbaru, 16 Desember 2026
 
-### Dokumen dan alur operasional
+- **Peta Open-Source MapLibre GL JS:** Peta publik (`/peta`) dan pemantauan Kabid (`/kabid`) menggunakan **MapLibre GL JS 6.22.0** dengan *basemap* OpenFreeMap / OpenStreetMap, pelacakan posisi *realtime*, serta riwayat lintasan rute GPS (`LineString`) per perjalanan berdasarkan tanggal WIB.
+- **Telemetri GPS Lengkap:** Tabel `lokasi_armada` menyimpan `accuracy_m`, `altitude_m`, dan `speed_mps` untuk memfilter *jitter* dan menampilkan metrik jarak, kecepatan, serta elevasi pada portal Sopir.
+- **Notifikasi Pop-up Konsisten (17 Use Case):** Penambahan komponen `QueryAlert` dan penyelarasan `<Alert>` di seluruh alur (Login, Logout, Mulai Perjalanan, Akhiri Perjalanan, Unggah Bukti, CRUD Admin, Respon Aduan, Galeri, dan Ekspor Excel).
+- **Kesesuaian Tunnel & Produksi (`next.config.ts`):** `experimental.serverActions.allowedOrigins` telah dikonfigurasi untuk domain lokal dan *tunnel* (`localhost:3002`, `127.0.0.1:3002`, `*.trycloudflare.com`, `*.devtunnels.ms`, `*.asse.devtunnels.ms`) agar tidak memicu `Invalid Server Actions request.`.
+- **Dokumen Perancangan Terbaru:** Seluruh 17 *use case* pada [skenariousecase.docx](skenariousecase.docx), [activityusecase.docx](activityusecase.docx) (1 diagram = 1 halaman penuh dengan `Tersimpan di database`), [classdiagram.docx](classdiagram.docx), [sequencediagram.docx](sequencediagram.docx), serta paket siap tempel [Pembaruan_Bab_IV_4.4.3_sd_4.4.6_SILAPOR_SAMPAH.docx](Pembaruan_Bab_IV_4.4.3_sd_4.4.6_SILAPOR_SAMPAH.docx) telah diselaraskan.
+
+### Dokumen dan alur operasional (13–16 Desember 2026)
 
 - Skenario, activity, dan sequence memakai ID UC-01 sampai UC-17. Sequence mencakup 431 pesan dan pemetaan 446 aktivitas, dengan partisipan aktor, Sistem, serta Database. Tautan seluruh format tersedia pada [dokumen perancangan](#dokumen-perancangan).
 - Sopir memakai navigasi **Beranda**, **Jadwal Saya**, dan **Perjalanan**. Aplikasi memeriksa ulang GPS saat tombol mulai ditekan, memeriksa penugasan dan sesi WIB, serta menolak perjalanan baru bila seluruh TPS hari itu sudah selesai.
@@ -75,12 +81,12 @@ Migrasi mencakup metadata GPS, penyimpanan laporan dalam satu transaksi, serta v
 
 Retensi manual dan otomatis pada aplikasi ditunda menunggu keputusan DLH. Pengelola perlu menyelaraskan penerapan kebijakan tersebut pada lingkungan tujuan. Seluruh perubahan skema proyek tetap melalui berkas di `supabase/migrations/`.
 
-| Pemeriksaan | Hasil untuk aplikasi pada 13 Desember dan dokumen pada 14 Desember 2026 |
+| Pemeriksaan | Hasil verifikasi terakhir (16 Desember 2026) |
 |---|---|
-| `npm test` dari `frontend/` | 508 tes lulus; 0 gagal dan 0 dilewati. Mencakup alur laporan/ekspor, validasi aduan, penugasan sopir, GPS, dan galeri dengan mock/stub sesuai tes. |
-| `npm run lint` dari `frontend/` | 0 error; 6 warning variabel tidak terpakai pada modul Admin. |
-| `npm run build` dari `frontend/` | Lulus kompilasi, TypeScript, dan pembuatan halaman. |
-| Sequence diagram | 17 diagram, 51 lifeline, 431 pesan, 17 keterangan gambar, dan 28 halaman A3. Pesan 13–19 pada UC-07 menunjukkan akses Masyarakat tanpa login. |
+| `tsc --noEmit -p frontend/tsconfig.json` | Lulus tanpa error. |
+| `npm test --prefix frontend` | **523/523** tes lulus (`0` gagal, `0` dilewati). |
+| `npm run build --prefix frontend` | Lulus kompilasi Next.js 16.4.6 (Turbopack) dan membangun seluruh 18 rute aplikasi. |
+| Dokumen UML & Skenario | 17 *use case* lengkap pada `skenariousecase.docx`, `activityusecase.docx` (17 halaman A4), `classdiagram.docx`, `sequencediagram.docx`, dan `Pembaruan_Bab_IV_4.4.3_sd_4.4.6_SILAPOR_SAMPAH.docx`. |
 
 Uji browser dan lapangan tidak diulang dalam pembaruan dokumentasi ini. Catatan browser 11 Desember mencakup jadwal, metadata peta, kembali ke Live, galeri, dan ukuran layar 320 sampai 1920 px; hasil tersebut bukan UAT produksi terbaru. Rincian GPS tersedia pada [desain](docs/superpowers/specs/2026-12-11-gps-riwayat-rute-design.md) dan [rencana implementasi](docs/superpowers/plans/2026-12-11-gps-schedule-gallery.md).
 
@@ -179,19 +185,19 @@ Ada tiga peran akun internal, `sopir`, `kabid`, dan `admin`, serta akses publik 
 
 ## Tumpukan teknologi
 
-Versi berikut mengikuti manifest dan lockfile frontend pada pemeriksaan 13 Desember 2026.
+Versi berikut mengikuti `frontend/package.json` pada pemeriksaan **16 Desember 2026**.
 
-| Lapisan | Teknologi | Keterangan |
+| Lapisan | Teknologi & Versi | Keterangan |
 |---|---|---|
-| **Framework** | Next.js 16.4.6, React 19.3.0 | App Router, Server Components, Server Actions, Route Handlers, Turbopack |
-| **Bahasa** | TypeScript 5.9.3 | Definisi tipe database di `frontend/src/types/`; regenerasi melalui skrip proyek |
-| **Styling** | Tailwind CSS 4.3.3, SVG | Token warna DLH, mobile-first |
-| **Database & Auth** | Supabase / PostgreSQL | Konfigurasi lokal memakai PostgreSQL 17; RLS, trigger, RPC, Realtime |
-| **Klien Supabase** | `@supabase/supabase-js` 2.119.0, `@supabase/ssr` 0.12.7 | Klien browser, sesi server, dan akses admin khusus server |
-| **Peta Digital** | Leaflet 1.9.4, react-leaflet 5, OpenStreetMap | Peta publik, pemantauan aktif, riwayat GPS |
-| **Penyimpanan Foto** | IDrive e2, AWS SDK S3 | Penyimpanan privat; signed URL maksimal 300 detik |
-| **Ekspor Berkas** | ExcelJS | Multi-sheet spreadsheet generator dengan limit 10k baris |
-| **Validasi & Proteksi** | Zod v4, Cloudflare Turnstile, magic bytes, Upstash | Validasi server, anti-bot, batas IP; limiter umum/login memerlukan konfigurasi Upstash |
+| **Framework** | Next.js `16.4.6`, React `19.3.0` | App Router, Server Components, Server Actions, Route Handlers, Turbopack |
+| **Bahasa** | TypeScript `^5` (`@types/node` `^20`) | Definisi tipe database di `frontend/src/types/database.types.ts` |
+| **Styling** | Tailwind CSS `4.3.3`, SVG | Token warna DLH, mobile-first (320–1920 px) |
+| **Database & Auth** | Supabase / PostgreSQL | RLS, trigger, RPC, Realtime |
+| **Klien Supabase** | `@supabase/supabase-js` `^2.119.0`, `@supabase/ssr` `^0.12.7` | Klien browser, sesi server, dan akses admin khusus server |
+| **Peta Digital** | MapLibre GL `^6.22.0`, OpenFreeMap / OpenStreetMap | Peta publik, pemantauan aktif, riwayat GPS (`LineString`) |
+| **Penyimpanan Foto** | Supabase Storage / IDrive e2 (`@aws-sdk/client-s3` `3.1183.0`) | Penyimpanan privat; signed URL maksimal 300 detik |
+| **Ekspor Berkas** | ExcelJS `^4.4.0` | Multi-sheet spreadsheet generator dengan limit 10.000 baris |
+| **Validasi & Proteksi** | Zod `^4.6.7`, `@marsidev/react-turnstile` `^1.6.3`, `@upstash/ratelimit` `^2.2.1` | Validasi server, anti-bot Turnstile, batas IP Redis Upstash |
 
 ---
 
@@ -455,13 +461,45 @@ Pengelola menyimpan informasi koneksi, kredensial layanan, identitas akun, dan h
 
 ## Deployment ke Vercel
 
-1. Cocokkan kebutuhan database dengan [status migrasi](#migrasi-dan-status-verifikasi). Uji migrasi pada lingkungan terpisah sebelum rilis fitur terkait.
-2. Impor repositori pada Vercel dengan **Root Directory** `frontend`, preset Next.js, dan Node.js 22 atau lebih baru yang didukung hosting.
-3. Pengelola menyiapkan konfigurasi produksi melalui pengaturan hosting secara privat.
-4. Sesuaikan autentikasi dan pembatasan akses, lalu tinjau cadangan data serta keamanan sebelum rilis.
-5. Jalankan lint, tes, build, lalu UAT sesuai peran pada deployment tujuan. Uji kamera, GPS, perpindahan halaman Sopir, validasi bukti, penyimpanan laporan, dan ekspor dengan perangkat lapangan. Retensi tetap ditunda sampai ada keputusan DLH.
+### 1. Persiapan Repositori & Pengaturan Project
+1. Pastikan seluruh perubahan terbaru sudah di-*commit* dan di-*push* ke GitHub/GitLab/Bitbucket.
+2. Buka [Vercel Dashboard](https://vercel.com/) → **Add New Project** → pilih repositori `SILAPOR-SAMPAH`.
+3. Atur **Project Settings** berikut:
+   - **Framework Preset:** `Next.js`
+   - **Root Directory:** `frontend` *(wajib, karena aplikasi Next.js berada di subfolder `frontend/`)*
+   - **Build Command:** `npm run build` *(bawaan)*
+   - **Install Command:** `npm install` *(bawaan)*
+   - **Node.js Version:** `20.x` atau `22.x`
 
-Pembaruan README ini tidak menerapkan migrasi atau melakukan deployment.
+### 2. Environment Variables di Vercel
+Tambahkan variabel berikut pada menu **Settings → Environment Variables** di Vercel (centang *Production*, *Preview*, dan *Development* sesuai kebutuhan):
+
+| Variabel | Wajib | Keterangan |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Ya | URL proyek Supabase (`https://<project-ref>.supabase.co`) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Ya | Anon/Publishable key Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | Ya | Service Role key Supabase *(hanya untuk server, jangan beri awalan `NEXT_PUBLIC_`)* |
+| `NEXT_PUBLIC_SITE_URL` | Ya | URL produksi Vercel Anda (mis. `https://silapor-sampah.vercel.app`) |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Ya | Site Key Cloudflare Turnstile untuk form aduan publik |
+| `TURNSTILE_SECRET_KEY` | Ya | Secret Key Cloudflare Turnstile *(server-only)* |
+| `IP_HASH_SALT` | Ya | String acak rahasia untuk *hashing* IP pelapor aduan |
+| `CRON_SECRET` | Opsional | Token otorisasi endpoint `/api/cron/retensi` |
+| `UPSTASH_REDIS_REST_URL` | Opsional | URL REST Upstash Redis untuk *rate limiting* aduan/login |
+| `UPSTASH_REDIS_REST_TOKEN` | Opsional | Token REST Upstash Redis |
+
+> [!IMPORTANT]
+> Jika Anda menggunakan **custom domain** (selain `*.vercel.app` atau `localhost`), pastikan domain tersebut juga kompatibel dengan konfigurasi `experimental.serverActions.allowedOrigins` di `frontend/next.config.ts` (atau tambahkan domain kustom Anda sebelum deploy) agar *Server Actions* berjalan lancar.
+
+### 3. Konfigurasi Supabase Setelah Deploy
+1. Pastikan seluruh migrasi di `supabase/migrations/` sudah diterapkan pada proyek Supabase target (`wymulanaxgbbccbcbjnn`).
+2. Di **Supabase Dashboard → Authentication → URL Configuration**, tambahkan URL Vercel Anda (mis. `https://silapor-sampah.vercel.app/**`) ke **Redirect URLs** dan perbarui **Site URL**.
+3. Jika menggunakan **Cloudflare Turnstile**, daftarkan domain Vercel (`*.vercel.app` / domain kustom) pada daftar *Hostname* di dashboard Cloudflare Turnstile.
+
+### 4. Deploy & Verifikasi Pasca-Deploy
+1. Klik **Deploy** di Vercel dan tunggu hingga status menjadi **Ready**.
+2. Uji rute utama secara langsung di URL produksi:
+   - Publik: `/`, `/peta`, `/jadwal`, `/aduan/baru`, `/cek-status`
+   - Internal: `/login` (uji login & pop-up `Login Berhasil`), `/admin/armada`, `/sopir` (uji GPS & unggah foto), `/kabid` (uji peta & ekspor `.xlsx`).
 
 ---
 
