@@ -43,12 +43,12 @@
 - Consumes: props `Navbar` dan `KabidNav`, `usePathname`, daftar link yang sudah ada.
 - Produces: styling publik baru; urutan link Kabid tepat seperti di Global Constraints. Semua href, active state, auth control, drawer, dan aksesibilitas yang ada tetap.
 
-- [ ] Tulis tes KabidNav yang memeriksa urutan label serta href pada navigasi desktop dan drawer mobile.
-- [ ] Jalankan tes baru dan pastikan gagal karena urutan saat ini berbeda.
-- [ ] Ubah styling navbar publik: bilah hijau tua, brand/link kontras tinggi, state aktif jelas, login terlihat sebagai aksi sekunder; pertahankan drawer mobile putih, semua label, href, target sentuh ≥44 px, dan indikator fokus.
-- [ ] Urutkan ulang `navItems` Kabid tanpa mengganti label atau href.
-- [ ] Jalankan tes komponen dan `npm run lint -- src/components/layout/Navbar.tsx src/components/layout/KabidNav.tsx` dari `frontend/`; hasil harus lulus.
-- [ ] Verifikasi navbar publik di browser pada lebar 320, 1024, dan 1280 px, termasuk keyboard focus, route aktif, semua link publik; urutan Kabid diverifikasi oleh tes komponen.
+- [x] Tulis tes KabidNav yang memeriksa urutan label serta href pada navigasi desktop dan drawer mobile.
+- [x] Jalankan tes baru dan pastikan gagal karena urutan saat ini berbeda (sesi awal).
+- [x] Ubah styling navbar publik: bilah hijau tua, brand/link kontras tinggi, state aktif jelas, login terlihat sebagai aksi sekunder; pertahankan drawer mobile putih, semua label, href, target sentuh ≥44 px, dan indikator fokus.
+- [x] Urutkan ulang `navItems` Kabid tanpa mengganti label atau href.
+- [x] Jalankan tes komponen dan `npm run lint -- src/components/layout/Navbar.tsx src/components/layout/KabidNav.tsx` dari `frontend/`; hasil harus lulus.
+- [x] Verifikasi navbar publik di browser pada lebar 320, 1024, dan 1280 px, termasuk keyboard focus, route aktif, semua link publik; urutan Kabid diverifikasi oleh tes komponen.
 
 ### Task 2: Penanda Kedaluwarsa pada Daftar Aduan Kabid
 
@@ -62,12 +62,12 @@
 - Produces: `isAduanExpired(status: string, createdAt: string, now?: number): boolean`; `now` bernilai epoch milliseconds dan default ke waktu saat ini.
 - Consumes: `created_at` dan `status` dari item daftar aduan; tidak mengubah query status atau row database.
 
-- [ ] Tambahkan tes batas waktu: umur tepat 7 hari bernilai false; umur lebih dari 7 hari bernilai true hanya untuk status `baru`/`diproses`; status `selesai`/`ditolak` dan tanggal tidak valid bernilai false.
-- [ ] Jalankan tes expiry dan verifikasi gagal karena helper belum tersedia.
-- [ ] Implementasikan helper dengan ambang `7 * 24 * 60 * 60 * 1000` dan waktu `now` yang dapat diinjeksi.
-- [ ] Tampilkan badge `Kedaluwarsa` pada baris desktop dan kartu mobile hanya ketika helper bernilai true; pertahankan badge status bisnis terpisah.
-- [ ] Tambahkan uji render daftar untuk memastikan label ada pada aduan terbuka yang lewat tujuh hari dan tidak ada pada aduan selesai.
-- [ ] Jalankan `npm test` dari `frontend/`; hasil harus lulus dan mencakup tes baru.
+- [x] Tambahkan tes batas waktu: umur tepat 7 hari bernilai false; umur lebih dari 7 hari bernilai true hanya untuk status `baru`/`diproses`; status `selesai`/`ditolak` dan tanggal tidak valid bernilai false.
+- [x] Jalankan tes expiry dan verifikasi gagal karena helper belum tersedia (sesi awal).
+- [x] Implementasikan helper dengan ambang `7 * 24 * 60 * 60 * 1000` dan waktu `now` yang dapat diinjeksi.
+- [x] Tampilkan badge `Kedaluwarsa` pada baris desktop dan kartu mobile hanya ketika helper bernilai true; pertahankan badge status bisnis terpisah.
+- [x] Tambahkan uji render daftar untuk memastikan label ada pada aduan terbuka yang lewat tujuh hari dan tidak ada pada aduan selesai.
+- [x] Jalankan `npm test` dari `frontend/`; hasil harus lulus dan mencakup tes baru.
 
 ### Task 3: Skeleton saat konten segmen Kabid dimuat
 
@@ -80,11 +80,11 @@
 - Produces: fallback segment Kabid berbentuk komponen tanpa props, menampilkan skeleton judul, filter, dan daftar/kartu.
 - Konsumsi route: semua halaman di bawah `/kabid`; layout bersama, autentikasi, dan navbar tetap dimiliki layout saat ini.
 
-- [ ] Tulis tes render untuk status pemuatan yang dapat diakses (`role="status"`/teks pembaca layar), `aria-busy="true"`, serta placeholder judul, filter, dan item.
-- [ ] Jalankan tes baru dan pastikan gagal karena `loading.tsx` belum tersedia.
-- [ ] Implementasikan skeleton Tailwind netral yang meniru susunan konten Kabid di mobile dan desktop, tidak menambah teks atau data bisnis, dan menghormati `prefers-reduced-motion`.
-- [ ] Jalankan tes skeleton dan `npm run lint -- src/app/kabid/loading.tsx` dari `frontend/`; hasil harus lulus.
-- [ ] Verifikasi melalui navigasi browser antar-route Kabid bahwa fallback tampil selama konten menunggu dan navbar bersama tidak hilang.
+- [x] Tulis tes render untuk status pemuatan yang dapat diakses (`role="status"`/teks pembaca layar), `aria-busy="true"`, serta placeholder judul, filter, dan item.
+- [x] Jalankan tes baru dan pastikan gagal karena `loading.tsx` belum tersedia.
+- [x] Implementasikan skeleton Tailwind netral yang meniru susunan konten Kabid di mobile dan desktop, tidak menambah teks atau data bisnis, dan menghormati `prefers-reduced-motion`.
+- [x] Jalankan tes skeleton dan `npm run lint -- src/app/kabid/loading.tsx` dari `frontend/`; hasil harus lulus.
+- [x] Verifikasi melalui navigasi browser antar-route Kabid bahwa fallback tampil selama konten menunggu dan navbar bersama tidak hilang.
 
 ### Task 4: Kunci keputusan validasi bukti satu arah
 
@@ -92,7 +92,7 @@
 - Create: satu migrasi `supabase/migrations/<nama-yang-dihasilkan-cli>.sql`
 - Create: `supabase/tests/bukti_validasi_satu_arah.sql`
 - Modify: `frontend/src/app/kabid/actions.ts`
-- Modify: `frontend/src/app/kabid/actions-test-support.mts`
+- Reuse: `frontend/src/app/kabid/actions-test-support.mts` (fixture sudah mendukung filter status; tidak perlu diubah)
 - Modify: `frontend/src/app/kabid/actions.test.mts`
 - Modify: `frontend/src/app/kabid/galeri/GaleriClient.tsx`
 - Modify: `frontend/src/app/kabid/galeri/GaleriClient.test.mts`
@@ -103,17 +103,27 @@
 - Trigger PostgreSQL mengizinkan `menunggu → valid|tidak_valid`, tetapi menolak perubahan dari status final ke status final lainnya. Perubahan kolom lain pada row final tidak diblokir.
 - `GaleriClient` tetap menerima dan menampilkan `BuktiItem`; kontrol perubahan status hanya tersedia ketika `status_validasi === 'menunggu'`.
 
-- [ ] Perbarui tes action untuk membuktikan `menunggu → valid/tidak_valid` sukses, row final lama gagal tanpa PATCH, serta filter UPDATE bersyarat memakai `status_validasi=menunggu`.
-- [ ] Jalankan tes action dan pastikan kasus status final gagal sesuai dugaan sebelum perubahan.
-- [ ] Buat migrasi melalui `supabase migration new bukti_validasi_satu_arah` (gunakan nama/path yang benar-benar dicetak CLI); tambahkan `BEFORE UPDATE` trigger yang menolak pembalikan status final.
-- [ ] Tambahkan tes SQL rollback-only untuk transisi menunggu→valid, menunggu→tidak_valid, valid→tidak_valid ditolak, tidak_valid→valid ditolak, status final tanpa perubahan dibiarkan, dan update metadata laporan yang tetap tidak membalik status.
-- [ ] Ubah tes lama `laporan_kabid_atomic.sql` yang masih mengharapkan perubahan `valid → tidak_valid`; kini UPDATE harus ditolak dan status tetap `valid` pada retry.
-- [ ] Ubah action agar UPDATE atomik bersyarat pada `status_validasi = 'menunggu'`; kegagalan/no-row tidak menjalankan revalidate.
-- [ ] Tambahkan tes komponen: setelah action sukses, badge item terbarui, dialog tertutup, dan galeri/filter tetap; untuk status final tombol/input tidak dapat mengubah status; saat action gagal dialog tetap terbuka.
-- [ ] Implementasikan UI satu kali: tombol Valid/Tidak Valid hanya saat Menunggu; foto berstatus final tetap dapat dilihat tetapi kontrol perubahan diganti keterangan bahwa validasi final tidak bisa diubah. Pada sukses tutup dialog dan `router.refresh()` tetap di route/filter sekarang.
-- [ ] Jalankan tes `actions.test.mts` dan `GaleriClient.test.mts`; keduanya harus lulus.
-- [ ] Terapkan migrasi hanya pada Supabase lokal, jalankan tes SQL melalui `psql` sesuai pola `supabase/tests/laporan_kabid_atomic.sql`, lalu jalankan `npm test`, lint, dan build frontend.
+- [x] Perbarui tes action untuk membuktikan `menunggu → valid/tidak_valid` sukses, row final lama gagal tanpa perubahan data, serta filter UPDATE bersyarat memakai `status_validasi=menunggu`.
+- [x] Jalankan tes action dan pastikan kasus status final gagal sesuai dugaan sebelum perubahan.
+- [x] Buat migrasi melalui `supabase migration new bukti_validasi_satu_arah` (gunakan nama/path yang benar-benar dicetak CLI); tambahkan `BEFORE UPDATE` trigger yang menolak pembalikan status final.
+- [x] Tambahkan tes SQL rollback-only untuk transisi menunggu→valid, menunggu→tidak_valid, valid→tidak_valid ditolak, tidak_valid→valid ditolak, status final tanpa perubahan dibiarkan, dan update metadata laporan yang tetap tidak membalik status.
+- [x] Ubah tes lama `laporan_kabid_atomic.sql` yang masih mengharapkan perubahan `valid → tidak_valid`; kini UPDATE harus ditolak dan status tetap `valid` pada retry.
+- [x] Ubah action agar UPDATE atomik bersyarat pada `status_validasi = 'menunggu'`; kegagalan/no-row tidak menjalankan revalidate.
+- [x] Tambahkan tes komponen: setelah action sukses, badge item terbarui, dialog tertutup, dan galeri/filter tetap; untuk status final tombol/input tidak dapat mengubah status; saat action gagal dialog tetap terbuka.
+- [x] Implementasikan UI satu kali: tombol Valid/Tidak Valid hanya saat Menunggu; foto berstatus final tetap dapat dilihat tetapi kontrol perubahan diganti keterangan bahwa validasi final tidak bisa diubah. Pada sukses tutup dialog dan `router.refresh()` tetap di route/filter sekarang.
+- [x] Jalankan tes `actions.test.mts` dan `GaleriClient.test.mts`; keduanya harus lulus.
+- [x] Terapkan migrasi hanya pada Supabase lokal, jalankan tes SQL melalui `psql` sesuai pola `supabase/tests/laporan_kabid_atomic.sql`, lalu jalankan `npm test`, lint, dan build frontend (batas hasil lint penuh dicatat di bawah).
 
 ## Catatan lingkungan
 
-Pemeriksaan pada 16 Desember 2026 mendapati `supabase` CLI tidak terpasang dan tidak ada container database Supabase lokal yang berjalan. Jangan mengarang nama timestamp/path migrasi atau menerapkan migrasi ke project remote; buat migrasi hanya dengan nama yang dihasilkan CLI dan jalankan tes SQL setelah lingkungan lokal tersedia. Perubahan kode frontend dapat diverifikasi terpisah, tetapi Task 4 belum lengkap tanpa verifikasi PostgreSQL lokal.
+Implementasi dan verifikasi lokal selesai pada 16 Desember 2026. CLI sementara `npx --yes supabase@v2.stable` (2.122.1) menghasilkan `supabase/migrations/20261216112844_bukti_validasi_satu_arah.sql`. Migrasi hanya diterapkan ke database uji Supabase PostgreSQL 17.11 lokal terpisah (`silapor-final-checks`, port 54332).
+
+- `npm test`: **536 lulus, 0 gagal**; `npm run build`: berhasil, termasuk TypeScript. Lint semua file yang diubah lulus. Lint seluruh frontend masih gagal pada **3 error lama** penulisan ref saat render di `src/components/map/MapLibreCanvas.tsx`; warning lama juga ada pada worker MapLibre hasil generasi dan beberapa file lain.
+- Dua tes SQL rollback-only lulus: `bukti_validasi_satu_arah.sql` dan `laporan_kabid_atomic.sql`. Dua koneksi PostgreSQL bersamaan juga diuji: keputusan kedua benar-benar menunggu row lock, kemudian UPDATE bersyarat memengaruhi nol baris atau UPDATE langsung ditolak dengan `23514`.
+- Browser memakai akun/fixture lokal: Valid/Tidak Valid menutup dialog dan mempertahankan URL/filter; kegagalan jaringan mempertahankan dialog/catatan; foto final tetap dapat dibuka tanpa kontrol perubahan. Skeleton terlihat saat query ditunda, navbar tetap terlihat, dan animasi menjadi `none` pada reduced motion.
+- Aduan dan galeri lolos tanpa overflow pada 320/360/390/412/768/1024/1280/1440/1920 px serta landscape 844×390. Badge hanya terlihat pada fixture aduan terbuka berumur delapan hari. Navbar publik, tautan aktif, target sentuh 44 px, fokus keyboard, dan drawer mobile diperiksa.
+- Review independen: tidak ada temuan Critical/Important/Minor. Advisors lokal: satu warning lama multiple permissive policies pada `tps`; tidak ada finding untuk trigger baru.
+
+Keputusan pelaksanaan: tetap di checkout `main` sesuai persetujuan sesi awal; gunakan satu UPDATE bersyarat tanpa SELECT pendahuluan (permintaan PATCH tetap terkirim untuk row final, tetapi tidak mengubah data). Replay historis mentah terhalang `jadwal_sesi_1_wajib` pada migrasi `20261210063140`; hanya fixture jadwal di database uji dinormalisasi sebelum backfill, tanpa mengubah migrasi historis. Jika asumsi fixture itu tidak berlaku, keberhasilan replay data historis perlu diperiksa terpisah. Pembaruan metadata bukti final tetap diizinkan; penguatan status awal pada INSERT berada di luar perubahan ini.
+
+Saat pemeriksaan penutup, checkout menerima commit implementasi `7e07ccb` dan merge `0c62d5b` dari aktivitas di luar sesi agen. Merge mengubah susunan petunjuk/jumlah foto galeri; hasil gabungan diperiksa dan tes/build dijalankan ulang. Perubahan penutup pada dokumen ini belum di-commit. Sesi agen tidak menjalankan commit, push, deployment, atau migrasi ke project remote; status produksi dan perangkat fisik belum diperiksa.
