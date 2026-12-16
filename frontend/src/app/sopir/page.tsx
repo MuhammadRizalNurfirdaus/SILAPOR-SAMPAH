@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { QueryAlert } from '@/components/ui/QueryAlert';
 import { FormMulaiPerjalanan } from './FormMulaiPerjalanan';
 import { formatWIB, getTodayJadwalColumnWib, resolveTanggalFilter } from '@/lib/format/date';
 import { getJadwalBerikutnya, isJadwalSesuaiWaktuWib } from '@/lib/jadwal';
@@ -99,6 +101,11 @@ export default async function SopirDashboardPage({
           {activeTab === 'mulai' && ' Pastikan GPS aktif sebelum memulai perjalanan armada (Rute Garasi).'}
         </p>
       </div>
+
+      <Suspense fallback={null}>
+        <QueryAlert param="login" />
+        <QueryAlert param="selesai" />
+      </Suspense>
 
       {/* TAB: DASHBOARD RINGKAS */}
       {activeTab === 'dashboard' && (

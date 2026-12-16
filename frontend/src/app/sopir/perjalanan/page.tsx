@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/guard';
 import { createClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/Card';
+import { QueryAlert } from '@/components/ui/QueryAlert';
 import { DurasiPerjalanan } from './DurasiPerjalanan';
 import { formatWIB, getTodayJadwalColumnWib } from '@/lib/format/date';
 import { formatSesiLabel } from '@/lib/jadwal';
@@ -64,6 +66,10 @@ export default async function PerjalananAktifPage() {
         <h1 className="text-2xl font-bold text-primary-dark tracking-tight">Perjalanan Aktif</h1>
         <p className="text-base text-gray-600">Armada sedang beroperasi di lapangan.</p>
       </div>
+
+      <Suspense fallback={null}>
+        <QueryAlert param="mulai" />
+      </Suspense>
 
       <Card padding="none" className="p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-200 pb-4">

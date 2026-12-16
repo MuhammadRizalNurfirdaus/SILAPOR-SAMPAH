@@ -47,5 +47,5 @@ export async function login(_prevState: LoginState | null, form: FormData): Prom
   }
 
   const destination = HOME[p.role as keyof typeof HOME] ?? '/';
-  redirect(destination);
+  redirect(`${destination}?login=1`);
 }

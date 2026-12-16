@@ -1,11 +1,12 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, Suspense } from 'react';
 import Link from 'next/link';
 import { login, LoginState } from './actions';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { QueryAlert } from '@/components/ui/QueryAlert';
 
 export function LoginForm() {
   const [state, formAction, isPending] = useActionState<LoginState, FormData>(
@@ -15,6 +16,9 @@ export function LoginForm() {
 
   return (
     <form action={formAction} noValidate className="space-y-5">
+      <Suspense fallback={null}>
+        <QueryAlert param="logout" />
+      </Suspense>
       {state.error && <Alert type="error">{state.error}</Alert>}
 
       <div>

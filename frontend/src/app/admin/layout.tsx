@@ -1,9 +1,11 @@
+import { Suspense } from 'react';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/guard';
 import HeaderDLH from '@/components/layout/HeaderDLH';
 import { AdminNav } from '@/components/layout/AdminNav';
 import { AdminUserMenu } from '@/components/layout/AdminUserMenu';
+import { QueryAlert } from '@/components/ui/QueryAlert';
 
 export const metadata: Metadata = {
   title: 'Kelola Data Admin | SILAPOR SAMPAH DLH Kuningan',
@@ -45,6 +47,11 @@ export default async function AdminLayout({
 
       {/* Konten Halaman Admin */}
       <main className="min-w-0 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+        <div className="mb-4">
+          <Suspense fallback={null}>
+            <QueryAlert param="login" />
+          </Suspense>
+        </div>
         {children}
       </main>
     </div>

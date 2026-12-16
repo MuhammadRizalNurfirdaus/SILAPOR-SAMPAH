@@ -90,7 +90,7 @@ export async function mulaiPerjalananAction(formData: FormData) {
   }
 
   revalidatePath('/sopir', 'layout');
-  redirect('/sopir/perjalanan');
+  redirect('/sopir/perjalanan?mulai=1');
 }
 
 export async function akhiriPerjalananAction(formData: FormData) {
@@ -113,7 +113,7 @@ export async function akhiriPerjalananAction(formData: FormData) {
   }
 
   revalidatePath('/sopir', 'layout');
-  redirect('/sopir');
+  redirect('/sopir?selesai=1');
 }
 
 export async function unggahBuktiAction(formData: FormData) {

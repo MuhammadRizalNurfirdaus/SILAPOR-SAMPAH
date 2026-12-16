@@ -233,6 +233,12 @@ export function MapLibreCanvas({
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
     mapRef.current = map;
 
+    map.on('styleimagemissing', (e: maplibregl.MapStyleImageMissingEvent) => {
+      if (!map.hasImage(e.id)) {
+        map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) });
+      }
+    });
+
     map.on('load', () => {
       onTileErrorRef.current?.(false);
       syncGeoJsonLayers(map);

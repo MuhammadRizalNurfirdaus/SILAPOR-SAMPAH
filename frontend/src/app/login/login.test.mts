@@ -35,9 +35,10 @@ for (const kasus of ['username kosong', 'password kosong', 'salah', 'nonaktif'])
 
 test('Login mempertahankan kolom wajib dan menampilkan satu pesan dari server', () => {
   const { LoginForm } = loadTs<typeof import('./LoginForm')>(new URL('./LoginForm.tsx', import.meta.url), {
-    react: { useActionState: () => [{ error }, () => {}, false] },
+    react: { useActionState: () => [{ error }, () => {}, false], Suspense: 'suspense' },
     'next/link': {}, './actions': {}, '@/components/ui/Input': { Input: 'input' },
     '@/components/ui/Button': { Button: 'button' }, '@/components/ui/Alert': { Alert: 'alert' },
+    '@/components/ui/QueryAlert': { QueryAlert: 'query-alert' },
   });
   const root = LoginForm();
   assert.equal(find(root, n => n.type === 'form')?.props?.noValidate, true);
