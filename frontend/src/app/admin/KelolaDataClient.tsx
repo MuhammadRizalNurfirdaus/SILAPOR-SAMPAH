@@ -698,7 +698,7 @@ export function KelolaDataClient({
       <h1 className="text-2xl font-bold text-primary-dark tracking-tight">Kelola Data</h1>
 
       {flashMessage && (
-        <div className="sticky top-[4.5rem] z-20 shadow-md rounded-lg">
+        <div className="sticky top-24 sm:top-[4.5rem] z-20 shadow-md rounded-lg">
           <Alert type="success" className="[&>div]:min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="min-w-0 [overflow-wrap:anywhere]">{flashMessage}</span>
