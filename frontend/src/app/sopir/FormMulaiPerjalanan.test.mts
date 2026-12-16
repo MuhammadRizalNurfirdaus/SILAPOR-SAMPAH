@@ -50,6 +50,7 @@ async function setup(t: TestContext, action: (form: FormData) => Promise<Result>
     '@/components/ui/Alert': { Alert },
     '@/lib/format/date': { getTodayJadwalColumnWib: () => ({ key: 'sabtu', label: 'Sabtu' }) },
     '@/lib/jadwal': { getCurrentSesiWib: () => 'Pagi', isJadwalSesuaiWaktuWib: () => waktuAktif, formatSesiLabel: (s: string) => `Sesi ${s}` },
+    '@/lib/sopir/garasi': loadTs(new URL('../../lib/sopir/garasi.ts', import.meta.url)),
   });
   t.after(() => h.dispose());
   const render = () => h.render(() => FormMulaiPerjalanan({ ...fixtures, ...overrides }));

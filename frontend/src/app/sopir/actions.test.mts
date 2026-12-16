@@ -37,6 +37,7 @@ function setup(rpcError = false) {
     '@/lib/format/date': { resolveTanggalFilter: () => '2026-12-12', getTodayJadwalColumnWib: () => ({ key: 'sabtu', label: 'Sabtu' }) },
     '@/lib/jadwal': { getCurrentSesiWib: () => 'Pagi', isJadwalSesuaiWaktuWib: () => true },
     '@/lib/image-check': {}, '@/lib/storage/idrive': {}, '@/lib/validation/gps': {}, '@/lib/sopir/tracking': {},
+    '@/lib/sopir/garasi': loadTs(new URL('../../lib/sopir/garasi.ts', import.meta.url)),
   });
   const form = new FormData();
   form.set('armada_id', 'armada');
