@@ -6,7 +6,7 @@ import Image from 'next/image';
 import imageCompression from 'browser-image-compression';
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
@@ -53,7 +53,6 @@ export function FormAduan() {
   const [tpsError, setTpsError] = useState(false);
   const [tpsLoadAttempt, setTpsLoadAttempt] = useState(0);
   const [selectedTpsId, setSelectedTpsId] = useState('');
-  const [tpsSearch, setTpsSearch] = useState('');
 
   // UI status states
   const [isLoading, setIsLoading] = useState(false);
@@ -342,9 +341,9 @@ export function FormAduan() {
           className="min-w-0 sm:text-base"
           value={namaPelapor}
           onChange={(e) => {
-            const val = e.target.value;
-            setNamaPelapor(val);
-            if (/\d/.test(val)) {
+            const raw = e.target.value;
+            setNamaPelapor(raw.replace(/\d+/g, ''));
+            if (/\d/.test(raw)) {
               setErrors((prev) => ({
                 ...prev,
                 nama_pelapor: ['Nama pelapor hanya boleh berisi huruf tanpa angka.'],
@@ -390,68 +389,39 @@ export function FormAduan() {
       </div>
 
       {/* Field: Lokasi TPS */}
-      <div className="min-w-0 space-y-2">
-        <Input
-          id="tps_search"
-          type="search"
-          label="Lokasi TPS"
-          requiredIndicator
-          placeholder="Cari nama atau alamat TPS..."
-          value={tpsSearch}
-          onChange={(e) => setTpsSearch(e.target.value)}
+      <div className="min-w-0 space-y-1.5 [&_input]:min-h-[44px] [&_input]:text-base [&_button]:min-h-[44px]">
+        <label htmlFor="tps_id" className="block text-sm font-semibold text-gray-800">
+          Lokasi TPS <span className="text-danger">*</span>
+        </label>
+        <SearchableSelect
+          id="tps_id"
+          ariaLabel="Lokasi TPS"
+          value={selectedTpsId}
+          onChange={setSelectedTpsId}
+          options={tpsList.map((t) => ({
+            value: t.id,
+            label: t.alamat ? `${t.nama} — ${t.alamat}` : t.nama,
+          }))}
+          placeholder="Pilih TPS"
+          searchPlaceholder="Cari nama atau alamat TPS..."
+          emptyText="TPS tidak ditemukan"
           disabled={isLoading || isLoadingTps || tpsError || tpsList.length === 0}
-          className="text-base sm:text-base"
         />
-        {(() => {
-          const q = tpsSearch.trim().toLowerCase();
-          const filteredTps = q
-            ? tpsList.filter(
-                (t) =>
-                  t.nama.toLowerCase().includes(q) ||
-                  (t.alamat || '').toLowerCase().includes(q) ||
-                  t.id === selectedTpsId
-              )
-            : tpsList;
-          return (
-            <Select
-              aria-label="Pilih Lokasi TPS"
-              id="tps_id"
-              name="tps_id"
-              className="min-w-0 sm:text-base"
-              value={selectedTpsId}
-              onChange={(e) => setSelectedTpsId(e.target.value)}
-              required
-              disabled={isLoading || isLoadingTps || tpsError || tpsList.length === 0}
-              error={triedSubmit && !selectedTpsId ? 'Pilih TPS' : undefined}
-              helperText={
-                isLoadingTps
-                  ? 'Memuat data TPS...'
-                  : tpsError
-                  ? 'Data TPS gagal dimuat. Silakan coba muat ulang.'
-                  : tpsList.length === 0
-                  ? 'Belum ada TPS yang dapat dipilih'
-                  : selectedTpsId
-                  ? tpsList.find((t) => t.id === selectedTpsId)?.alamat || 'Alamat TPS belum tersedia'
-                  : q && filteredTps.length === 0
-                  ? 'TPS tidak ditemukan untuk kata kunci tersebut'
-                  : 'Pilih TPS yang ingin dilaporkan'
-              }
-            >
-              <option value="">
-                {q
-                  ? filteredTps.length > 0
-                    ? `Pilih TPS (${filteredTps.length} hasil)`
-                    : 'TPS tidak ditemukan'
-                  : 'Pilih TPS'}
-              </option>
-              {filteredTps.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.nama}
-                </option>
-              ))}
-            </Select>
-          );
-        })()}
+        {triedSubmit && !selectedTpsId ? (
+          <p role="alert" className="text-xs text-danger font-medium">Pilih TPS</p>
+        ) : (
+          <p className="text-xs text-gray-600">
+            {isLoadingTps
+              ? 'Memuat data TPS...'
+              : tpsError
+              ? 'Data TPS gagal dimuat. Silakan coba muat ulang.'
+              : tpsList.length === 0
+              ? 'Belum ada TPS yang dapat dipilih'
+              : selectedTpsId
+              ? tpsList.find((t) => t.id === selectedTpsId)?.alamat || 'Alamat TPS belum tersedia'
+              : 'Pilih TPS yang ingin dilaporkan'}
+          </p>
+        )}
       </div>
 
       {!isLoadingTps && (tpsError || tpsList.length === 0) && (

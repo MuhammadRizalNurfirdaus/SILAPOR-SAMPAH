@@ -1511,9 +1511,9 @@ export function KelolaDataClient({
               placeholder="Nama lengkap petugas"
               value={addNama}
               onChange={(e) => {
-                const val = e.target.value;
-                setAddNama(val);
-                if (/\d/.test(val)) {
+                const raw = e.target.value;
+                setAddNama(raw.replace(/\d+/g, ''));
+                if (/\d/.test(raw)) {
                   setAddUserError('Nama lengkap hanya boleh berisi huruf tanpa angka.');
                 } else if (addUserError === 'Nama lengkap hanya boleh berisi huruf tanpa angka.') {
                   setAddUserError(null);
@@ -1620,9 +1620,9 @@ export function KelolaDataClient({
               type="text"
               value={editNama}
               onChange={(e) => {
-                const val = e.target.value;
-                setEditNama(val);
-                if (/\d/.test(val)) {
+                const raw = e.target.value;
+                setEditNama(raw.replace(/\d+/g, ''));
+                if (/\d/.test(raw)) {
                   setEditUserError('Nama lengkap hanya boleh berisi huruf tanpa angka.');
                 } else if (editUserError === 'Nama lengkap hanya boleh berisi huruf tanpa angka.') {
                   setEditUserError(null);
@@ -3033,7 +3033,15 @@ export function KelolaDataClient({
             className="text-base sm:text-base"
             requiredIndicator
             value={sopirNama}
-            onChange={(e) => setSopirNama(e.target.value)}
+            onChange={(e) => {
+              const raw = e.target.value;
+              setSopirNama(raw.replace(/\d+/g, ''));
+              if (/\d/.test(raw)) {
+                setSopirError('Nama sopir hanya boleh berisi huruf tanpa angka.');
+              } else if (sopirError === 'Nama sopir hanya boleh berisi huruf tanpa angka.') {
+                setSopirError(null);
+              }
+            }}
             placeholder="Contoh: AHMAD NURYANTO"
             required
           />
