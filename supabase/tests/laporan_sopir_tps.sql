@@ -77,7 +77,7 @@ do $$ begin
 end; $$;
 reset role;
 update public.profiles set nama_lengkap='Sopir Unik' where id='7e57fafa-1000-4000-8000-000000000002';
-update public.jadwal_pengangkutan set sopir_id=null,pengemudi='Sopir Unik',lokasi='TPS AB',pengangkut='Kru Jadwal Lama'
+update public.jadwal_pengangkutan set sopir_id=null,pengemudi=' SOPIR UNIK ',lokasi='TPS AB',pengangkut='Kru Jadwal Lama'
 where nomor_urut=901;
 set local role authenticated;
 select public.simpan_laporan_operasional_batch(jsonb_build_array(pg_temp.payload(9,4)||'{"lokasi":"TPS AB"}'::jsonb));

@@ -39,6 +39,7 @@ function setup(fail = false, overflow = false, reject = false) {
     '@/lib/jadwal': jadwal,
     '@/lib/kabid/laporan': laporan,
     '@/components/ui/Alert': { Alert: 'alert' },
+    'next/link': { default: 'a' },
     './FormLaporan': { FormLaporan: 'export-form' },
     './InputLaporanOperasional': { InputLaporanOperasional: 'input-form' },
   });

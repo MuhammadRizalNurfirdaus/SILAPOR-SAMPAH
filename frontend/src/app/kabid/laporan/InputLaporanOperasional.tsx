@@ -82,6 +82,7 @@ export interface JadwalSopirOption {
 const SEMUA_LOKASI = 'Semua Lokasi';
 
 interface InputLaporanOperasionalProps {
+  initialTanggal?: string;
   armadaList: ArmadaOption[];
   sopirList: SopirOption[];
   buktiSopirList: BuktiSopirOption[];
@@ -254,6 +255,7 @@ function formatRupiah(nominal: number): string {
 }
 
 export function InputLaporanOperasional({
+  initialTanggal,
   armadaList,
   sopirList,
   buktiSopirList,
@@ -262,7 +264,7 @@ export function InputLaporanOperasional({
 }: InputLaporanOperasionalProps) {
   const router = useRouter();
 
-  const [tanggalOperasional, setTanggalOperasional] = useState(getDefaultWibDateTime);
+  const [tanggalOperasional, setTanggalOperasional] = useState(() => initialTanggal ? `${initialTanggal}T08:00` : getDefaultWibDateTime());
   const [armadaId, setArmadaId] = useState('');
   const [sopirId, setSopirId] = useState('');
   const personil = sopirList.find((s) => s.id === sopirId)?.nama_lengkap || '';
@@ -511,7 +513,13 @@ export function InputLaporanOperasional({
                 id="operasional-waktu"
                 type="datetime-local"
                 value={tanggalOperasional}
-                onChange={(e) => { setTanggalOperasional(e.target.value); setSelectedBuktiId(''); setLokasi(SEMUA_LOKASI); }}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setTanggalOperasional(value); setSelectedBuktiId(''); setLokasi(SEMUA_LOKASI);
+                  if (initialTanggal && value.slice(0, 10) !== initialTanggal && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+                    router.replace(`/kabid/laporan?tanggal=${value.slice(0, 10)}`, { scroll: false });
+                  }
+                }}
                 disabled={isSubmitting}
                 required
                 className="min-w-0 text-base"

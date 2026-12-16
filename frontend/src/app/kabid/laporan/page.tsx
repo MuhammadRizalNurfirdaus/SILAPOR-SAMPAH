@@ -4,6 +4,8 @@ import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { lokasiBukti } from '@/lib/sopir/bukti';
 import { hitungPengangkutanMingguan } from '@/lib/jadwal';
 import { ambilBarisLaporan } from '@/lib/kabid/laporan';
+import { resolveTanggalFilter } from '@/lib/format/date';
+import Link from 'next/link';
 import { Alert } from '@/components/ui/Alert';
 import { FormLaporan } from './FormLaporan';
 import {
@@ -20,8 +22,14 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function KabidLaporanPage() {
+export default async function KabidLaporanPage({ searchParams }: { searchParams?: Promise<{ tanggal?: string; halaman?: string }> } = {}) {
   const supabase = await createClient();
+  const params = await searchParams;
+  const tanggal = resolveTanggalFilter(params?.tanggal) || resolveTanggalFilter(undefined);
+  const halaman = Math.max(1, Math.min(200000, Number(params?.halaman) || 1));
+  const pageSize = 50;
+  const sopirRes = await ambilBarisLaporan(supabase.from('profiles')
+    .select('id, nama_lengkap, username, is_active').eq('role', 'sopir').order('nama_lengkap').order('id'));
 
   const result = await Promise.all([
     ambilBarisLaporan(supabase
@@ -29,12 +37,7 @@ export default async function KabidLaporanPage() {
       .select('id, plat_nomor, jenis, wilayah')
       .eq('is_active', true)
       .order('plat_nomor').order('id')),
-    ambilBarisLaporan(supabase
-      .from('profiles')
-      .select('id, nama_lengkap, username, is_active')
-      .eq('role', 'sopir')
-      .order('nama_lengkap').order('id')),
-    ambilBarisLaporan(supabase
+    supabase
       .from('laporan_operasional')
       .select(`
         id,
@@ -53,7 +56,7 @@ export default async function KabidLaporanPage() {
         bukti:bukti_id (foto_path, keterangan, status_validasi, created_at)
       `)
       .order('tanggal_operasional', { ascending: false })
-      .order('id')),
+      .order('id').range((halaman - 1) * pageSize, halaman * pageSize - 1),
     ambilBarisLaporan(supabase
       .from('bukti_pengangkutan')
       .select(`
@@ -73,6 +76,8 @@ export default async function KabidLaporanPage() {
         )
       `)
       .eq('status_validasi', 'valid')
+      .gte('created_at', `${tanggal}T00:00:00+07:00`)
+      .lte('created_at', `${tanggal}T23:59:59.999+07:00`)
       .order('created_at', { ascending: false })
       .order('id')),
     ambilBarisLaporan(supabase
@@ -84,10 +89,10 @@ export default async function KabidLaporanPage() {
   ]).then(data => ({ data }), error => ({ error: error instanceof Error ? error.message : 'Coba muat ulang halaman.' }));
   if ('error' in result) return <>
     <Alert type="error" title="Gagal memuat laporan operasional">{result.error}</Alert>
-    <FormLaporan />
+    <FormLaporan sopirList={sopirRes.data || []} />
   </>;
   const results = result.data;
-  const [armadaRes, sopirRes, logsRes, buktiRes, jadwalRes, tpsRes] = results;
+  const [armadaRes, logsRes, buktiRes, jadwalRes, tpsRes] = results;
   if ([armadaRes, sopirRes, logsRes, buktiRes, jadwalRes, tpsRes].some(result => result.error)) {
     return <>
       <Alert type="error" title="Gagal memuat laporan operasional">Data belum dapat dimuat lengkap. Muat ulang halaman untuk mencoba lagi.</Alert>
@@ -216,7 +221,9 @@ export default async function KabidLaporanPage() {
         </p>
       </div>
 
-      <InputLaporanOperasional
+       <InputLaporanOperasional
+         key={tanggal}
+         initialTanggal={tanggal}
         armadaList={armadaRes.data || []}
         sopirList={sopirRes.data || []}
         buktiSopirList={buktiSopirList}
@@ -233,7 +240,12 @@ export default async function KabidLaporanPage() {
            nama_ambigu: (tpsRes.data?.filter(t => t.nama.trim().toLowerCase() === j.lokasi.trim().toLowerCase()).length || 0) > 1,
         }))}
         initialLogs={initialLogs}
-      />
+       />
+
+       <nav aria-label="Halaman riwayat laporan" className="flex flex-wrap gap-4 text-sm">
+         {halaman > 1 && <Link className="inline-flex min-h-11 items-center underline" href={`?tanggal=${tanggal}&halaman=${halaman - 1}`}>Riwayat sebelumnya</Link>}
+         {rawLogs.length === pageSize && <Link className="inline-flex min-h-11 items-center underline" href={`?tanggal=${tanggal}&halaman=${halaman + 1}`}>Riwayat berikutnya</Link>}
+       </nav>
 
       <FormLaporan sopirList={sopirRes.data || []} />
 

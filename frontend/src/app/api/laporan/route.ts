@@ -349,6 +349,8 @@ export async function GET(request: NextRequest) {
         plat: string;
         armada: string;
         lokasi: string;
+        tps_id?: string | null;
+        nama_ambigu?: boolean;
         pengangkut: string | null;
         foto: FotoRef | null;
         fotoLabel: string;
