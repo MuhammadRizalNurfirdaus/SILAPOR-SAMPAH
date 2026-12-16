@@ -23,8 +23,7 @@ export const dynamic = 'force-dynamic';
 export default async function KabidLaporanPage() {
   const supabase = await createClient();
 
-  let loadError = '';
-  const results = await Promise.all([
+  const result = await Promise.all([
     ambilBarisLaporan(supabase
       .from('armada')
       .select('id, plat_nomor, jenis, wilayah')
@@ -83,8 +82,9 @@ export default async function KabidLaporanPage() {
       .order('nomor_urut', { ascending: true })
       .order('lokasi', { ascending: true }).order('id')),
     ambilBarisLaporan(supabase.from('tps').select('id,nama').order('id')),
-  ]).catch(error => { loadError = error instanceof Error ? error.message : 'Coba muat ulang halaman.'; return null; });
-  if (!results) return <Alert type="error" title="Gagal memuat laporan operasional">{loadError}</Alert>;
+  ]).then(data => ({ data }), error => ({ error: error instanceof Error ? error.message : 'Coba muat ulang halaman.' }));
+  if ('error' in result) return <Alert type="error" title="Gagal memuat laporan operasional">{result.error}</Alert>;
+  const results = result.data;
   const [armadaRes, sopirRes, logsRes, buktiRes, jadwalRes, tpsRes] = results;
   if ([armadaRes, sopirRes, logsRes, buktiRes, jadwalRes, tpsRes].some(result => result.error)) {
     return <Alert type="error" title="Gagal memuat laporan operasional">Data belum dapat dimuat lengkap. Muat ulang halaman untuk mencoba lagi.</Alert>;
