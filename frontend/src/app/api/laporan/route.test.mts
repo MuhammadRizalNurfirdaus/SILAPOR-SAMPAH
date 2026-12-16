@@ -83,7 +83,9 @@ function setup(options: Options = {}) {
         const limit = parts.join('.');
         rows = rows.filter(row => {
           const actual = column === 'bukti.created_at' ? (row.bukti as Row | null)?.created_at : row[column];
-          return actual != null && (operator === 'gte' ? String(actual) >= limit : String(actual) <= limit);
+          return actual != null && (operator === 'gte'
+            ? new Date(String(actual)).getTime() >= new Date(limit).getTime()
+            : new Date(String(actual)).getTime() <= new Date(limit).getTime());
         });
       }
     }
@@ -333,7 +335,7 @@ for (const tanggal of ['2026-02-29', '2026-02-30', '2026-04-31']) {
   });
 }
 test('ekspor menerima tanggal kabisat valid dan mempertahankan batas WIB', async () => {
-  const s = setup();
+  const s = setup({ rows: { laporan_operasional: [{ ...operational, tanggal_operasional: '2024-02-29T03:00:00.000Z' }] } });
   const response = await s.GET('jenis=operasional&from=2024-02-29&to=2024-02-29');
   assert.equal(response.status, 200);
   const query = s.hits.find((h) => h.table === 'laporan_operasional')!.url.searchParams;
@@ -422,7 +424,7 @@ for (const jenis of ['operasional', 'supir']) test(`ekspor ${jenis} membaca 1.50
   assert.equal(ws.rowCount, jenis === 'supir' ? 1506 : 1502);
   assert.equal(ws.lastRow!.getCell(6).result ?? ws.lastRow!.getCell(6).value, 200000);
   if (jenis === 'supir') assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(3).value, 0, 'Catatan tanpa bukti bukan pengangkutan terverifikasi');
-  const pages = s.hits.filter((hit) => hit.table === 'laporan_operasional');
+  const pages = s.hits.filter((hit) => hit.table === 'laporan_operasional' && !hit.url.searchParams.has('bukti.created_at'));
   assert.deepEqual(pages.map(({ url }) => url.searchParams.get('offset')), ['0', '1000']);
   for (const { url } of pages) {
     assert.equal(url.searchParams.get('limit'), '1000');
@@ -617,6 +619,24 @@ test('rekap bulanan menggabungkan bukti Valid, snapshot kru dan penugasan tanpa 
   assert.deepEqual(summary.lastRow!.getCell(4).value, { formula: 'SUM(D2:D3)', result: 150000 });
   assert.equal(s.hits.find(hit => hit.table === 'bukti_pengangkutan')!.url.searchParams.get('status_validasi'), 'eq.valid');
 });
+
+for (const waktu of ['2026-11-30T17:00:00+00:00', '2026-12-31T16:59:59.999+00:00']) {
+  test(`BBM pada batas bulan WIB tetap direkap untuk timestamp PostgreSQL ${waktu}`, async () => {
+    const evidence = { ...proof, created_at: waktu };
+    const s = setup({ rows: {
+      laporan_operasional: [{ ...operational, tanggal_operasional: waktu, sopir_id: ids.sopir,
+        bukti_id: ids.bukti, bukti: evidence }],
+      bukti_pengangkutan: [evidence], jadwal_pengangkutan: [],
+    } });
+    const response = await s.GET('jenis=supir&from=2026-12-01&to=2026-12-31');
+    assert.equal(response.status, 200);
+    const wb = await readWorkbook(response);
+    assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(4).result, 150000);
+    const detail = wb.getWorksheet('Sopir Fixture')!;
+    assert.equal(detail.getRow(5).getCell(6).value, 150000);
+    assert.equal(detail.getRow(5).getCell(9).value, 'Valid — BBM dicatat');
+  });
+}
 
 test('rekap satu sopir memakai identitas eksplisit setelah nama berubah dan menolak foto TPS mirip', async () => {
   const s = setup({ rows: {

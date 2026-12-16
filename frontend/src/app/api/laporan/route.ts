@@ -292,7 +292,10 @@ export async function GET(request: NextRequest) {
           .select('*, sopir:sopir_id(profile_id)')
           .gte('tahun', Number(from.slice(0, 4))).lte('tahun', Number(to.slice(0, 4))).order('id')),
         ambilBarisLaporan(supabase.from('laporan_operasional')
-          .select(opsColumns.replace('bukti:bukti_id (', 'bukti:bukti_id!inner ('))
+          .select(`id, tanggal_operasional, personil, sopir_id, pengangkut, armada_id, lokasi, biaya_bbm,
+            foto_path, bukti_id, catatan, armada:armada_id (plat_nomor, jenis),
+            bukti:bukti_id!inner (id, sopir_id, foto_path, lokasi_nama, tps_id, keterangan, status_validasi, created_at,
+              perjalanan:perjalanan_id (armada_id, armada:armada_id (plat_nomor, jenis)))`)
           .gte('bukti.created_at', startIso).lte('bukti.created_at', endIso).order('id')),
         ambilBarisLaporan(supabase.from('tps').select('id,nama').order('id')),
       ]);
@@ -369,8 +372,8 @@ export async function GET(request: NextRequest) {
         && cocokTps({ lokasi: o.lokasi }, { lokasi: lokasiBukti(o.bukti), tps_id: o.bukti.tps_id });
       const opsList = [...new Map([...(opsRes.data || []), ...(linkedOpsRes.data || [])]
         .map(o => [o.id, o as unknown as OpsDriverRow])).values()].filter(o => {
-          const waktu = relasiValid(o) ? o.bukti!.created_at : o.tanggal_operasional;
-          return waktu >= startIso && waktu <= endIso;
+           const waktu = new Date(relasiValid(o) ? o.bukti!.created_at : o.tanggal_operasional).getTime();
+           return waktu >= startDate.getTime() && waktu <= endDate.getTime();
         });
       const identitasTps = (lokasi: string, id?: string | null) => {
         const matches = tpsRes.data?.filter(t => t.nama.trim().toLowerCase() === lokasi.trim().toLowerCase()) || [];

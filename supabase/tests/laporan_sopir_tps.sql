@@ -86,5 +86,31 @@ do $$ begin
    is distinct from 'Kru Jadwal Lama' then
    raise exception 'Nama unik pada jadwal lama harus menyimpan kru sesuai TPS dan armada'; end if;
 end; $$;
+reset role;
+insert into public.tps(id,nama) values
+ ('7e57fafa-1500-4000-8000-000000000001','TPS Identitas A'),
+ ('7e57fafa-1500-4000-8000-000000000002','TPS Identitas B');
+update public.jadwal_pengangkutan
+set lokasi='TPS Identitas A',tps_id='7e57fafa-1500-4000-8000-000000000001'
+where nomor_urut=901;
+-- Mengubah nama lokasi dari form Admin juga harus memindahkan relasi TPS.
+update public.jadwal_pengangkutan set lokasi='TPS Identitas B' where nomor_urut=901;
+do $$ begin
+ if (select tps_id from public.jadwal_pengangkutan where nomor_urut=901)
+   is distinct from '7e57fafa-1500-4000-8000-000000000002'::uuid then
+   raise exception 'Perubahan lokasi jadwal harus memperbarui identitas TPS'; end if;
+end; $$;
+update public.jadwal_pengangkutan set lokasi='Lokasi tanpa master' where nomor_urut=901;
+do $$ begin
+ if (select tps_id from public.jadwal_pengangkutan where nomor_urut=901) is not null then
+   raise exception 'Lokasi tanpa master tidak boleh mempertahankan ID TPS sebelumnya'; end if;
+end; $$;
+insert into public.jadwal_pengangkutan(nomor_urut,pengemudi,plat_nomor,jenis_armada,lokasi,keterangan,tahun,senin)
+ values (902,'Sopir Unik','T 9085 LP','Arm Roll','TPS Identitas A','Pagi',2026,true);
+do $$ begin
+ if (select tps_id from public.jadwal_pengangkutan where nomor_urut=902)
+   is distinct from '7e57fafa-1500-4000-8000-000000000001'::uuid then
+   raise exception 'Penambahan jadwal harus menyimpan ID master TPS'; end if;
+end; $$;
 rollback;
 \echo 'PASS: laporan hanya memakai bukti Valid, sopir/armada/TPS tepat, snapshot kru dan retry aman'

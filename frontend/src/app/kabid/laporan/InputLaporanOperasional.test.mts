@@ -32,7 +32,8 @@ const fixtures = {
   sopirList: [{ id: 'sopir-a', username: 'satu', nama_lengkap: 'Pengemudi' }, { id: 'sopir-b', username: 'dua', nama_lengkap: 'Pengemudi Lain' }],
   buktiSopirList: [photo(buktiA, 'TPS A'), photo(buktiB, 'TPS B')],
   jadwalList: ['Pengemudi', 'Pengemudi Lain'].flatMap(pengemudi => ['TPS A', 'TPS B'].map(lokasi => ({
-    pengemudi, lokasi, profile_id: null as string | null, armada_id: armadaId, plat_nomor: 'E 1234 AB', pengangkut: null,
+    pengemudi, lokasi, profile_id: null as string | null, tps_id: null as string | null,
+    armada_id: armadaId, plat_nomor: 'E 1234 AB', pengangkut: null,
   }))),
   initialLogs: [],
 };
@@ -191,6 +192,19 @@ test('TPS A tidak mengambil foto TPS AB dari keterangan dan pemilihan foto mengi
   find(form.render(), node => { if (node.props?.title === 'Klik untuk perbesar foto') buttons.push(node); return false; });
   (buttons[1].props!.onClick as () => void)();
   assert.equal(form.control('lokasi').value, 'TPS AB');
+});
+
+test('TPS yang berganti nama tetap mengirim snapshot lokasi dari bukti yang sama', async () => {
+  const form = setup(undefined, {
+    buktiSopirList: [{ ...photo(buktiA, 'TPS Lama'), tps_id: 'tps-a' }],
+    jadwalList: [{ ...fixtures.jadwalList[0], lokasi: 'TPS Baru', tps_id: 'tps-a' }],
+  });
+  form.set('lokasi', 'TPS Baru');
+  assert.match(text(form.render()), /Foto Bukti Pengangkutan \(\s*1\s*\)/);
+  await form.submit();
+  assert.equal(form.submissions.length, 1);
+  assert.deepEqual(items(form.submissions[0]).map(({ lokasi, bukti_id }) => ({ lokasi, bukti_id })),
+    [{ lokasi: 'TPS Lama', bukti_id: buktiA }]);
 });
 
 test('tanpa bukti Valid tidak dapat membuat realisasi dan foto yang sudah dilaporkan tidak dihitung dua kali', async () => {

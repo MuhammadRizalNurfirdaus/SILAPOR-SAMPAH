@@ -54,7 +54,9 @@ export default async function KabidLaporanPage({ searchParams }: { searchParams?
         pembuat:dibuat_oleh (nama_lengkap),
         sopir:sopir_id (nama_lengkap),
         bukti:bukti_id (foto_path, keterangan, status_validasi, created_at)
-      `)
+       `, { count: 'exact' })
+      .gte('tanggal_operasional', `${tanggal}T00:00:00+07:00`)
+      .lte('tanggal_operasional', `${tanggal}T23:59:59.999+07:00`)
       .order('tanggal_operasional', { ascending: false })
       .order('id').range((halaman - 1) * pageSize, halaman * pageSize - 1),
     ambilBarisLaporan(supabase
@@ -244,7 +246,7 @@ export default async function KabidLaporanPage({ searchParams }: { searchParams?
 
        <nav aria-label="Halaman riwayat laporan" className="flex flex-wrap gap-4 text-sm">
          {halaman > 1 && <Link className="inline-flex min-h-11 items-center underline" href={`?tanggal=${tanggal}&halaman=${halaman - 1}`}>Riwayat sebelumnya</Link>}
-         {rawLogs.length === pageSize && <Link className="inline-flex min-h-11 items-center underline" href={`?tanggal=${tanggal}&halaman=${halaman + 1}`}>Riwayat berikutnya</Link>}
+         {(logsRes.count || 0) > halaman * pageSize && <Link className="inline-flex min-h-11 items-center underline" href={`?tanggal=${tanggal}&halaman=${halaman + 1}`}>Riwayat berikutnya</Link>}
        </nav>
 
       <FormLaporan sopirList={sopirRes.data || []} />

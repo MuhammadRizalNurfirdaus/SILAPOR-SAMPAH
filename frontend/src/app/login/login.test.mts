@@ -53,3 +53,23 @@ test('Login mempertahankan kolom wajib dan menampilkan satu pesan dari server', 
   assert.equal(text(alert), error);
   assert.equal(text(find(root, n => n.type === 'button')), 'Login');
 });
+
+test('login Kabid membuka Jadwal Armada terlebih dahulu', async () => {
+  let destination = '';
+  const profile = {
+    select: () => profile, eq: () => profile,
+    single: async () => ({ data: { is_active: true, role: 'kabid' } }),
+  };
+  const { login } = loadTs<typeof import('./actions')>(new URL('./actions.ts', import.meta.url), {
+    'next/navigation': { redirect: (url: string) => { destination = url; throw new Error('redirect'); } },
+    '@/lib/auth/username': { toEmail: () => 'kabid@example.invalid' },
+    '@/lib/supabase/server': { createClient: async () => ({
+      auth: { signInWithPassword: async () => ({ data: { user: { id: 'kabid' } }, error: null }) },
+      from: () => profile,
+    }) },
+  });
+  const form = new FormData();
+  form.set('username', 'kabid'); form.set('password', 'secret');
+  await assert.rejects(login(null, form), /redirect/);
+  assert.equal(destination, '/kabid/jadwal?login=1');
+});

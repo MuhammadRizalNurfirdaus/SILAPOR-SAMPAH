@@ -8,7 +8,7 @@ const LOGIN_ERROR = 'Username atau password salah';
 
 const HOME = {
   sopir: '/sopir',
-  kabid: '/kabid',
+  kabid: '/kabid/jadwal',
   admin: '/admin/armada',
 } as const;
 

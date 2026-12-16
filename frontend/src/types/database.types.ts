@@ -261,6 +261,7 @@ export type Database = {
           sesi_2: string | null
           sopir_id: string | null
           tahun: number
+          tps_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -286,6 +287,7 @@ export type Database = {
           sesi_2?: string | null
           sopir_id?: string | null
           tahun?: number
+          tps_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -310,6 +312,7 @@ export type Database = {
           sesi_2?: string | null
           sopir_id?: string | null
           tahun?: number
+          tps_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -325,6 +328,13 @@ export type Database = {
             columns: ["sopir_id"]
             isOneToOne: false
             referencedRelation: "sopir"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jadwal_pengangkutan_tps_id_fkey"
+            columns: ["tps_id"]
+            isOneToOne: false
+            referencedRelation: "tps"
             referencedColumns: ["id"]
           },
         ]

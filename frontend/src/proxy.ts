@@ -38,7 +38,7 @@ const RULES: [string, string[]][] = [
 
 const HOME_ROLES: Record<string, string> = {
   sopir: "/sopir",
-  kabid: "/kabid",
+  kabid: "/kabid/jadwal",
   admin: "/admin/armada",
 };
 

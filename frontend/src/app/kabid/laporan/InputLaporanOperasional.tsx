@@ -393,6 +393,7 @@ export function InputLaporanOperasional({
       return;
     }
 
+    const buktiPilihan = buktiTersedia.find((b) => b.id === selectedBuktiId) || buktiTersedia[0];
     const itemsToSave =
       lokasi === SEMUA_LOKASI && buktiTersedia.length > 0
         ? buktiTersedia.map((b, idx) => ({
@@ -402,8 +403,8 @@ export function InputLaporanOperasional({
           }))
         : [
             {
-              lokasi: lokasiLaporan,
-              bukti_id: selectedBuktiId || buktiTersedia[0]?.id || undefined,
+              lokasi: buktiPilihan?.lokasi || lokasiLaporan,
+              bukti_id: buktiPilihan?.id,
               biaya_bbm: biayaBbm,
             },
           ];
