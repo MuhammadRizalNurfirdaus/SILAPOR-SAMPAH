@@ -30,29 +30,29 @@ export default async function SopirLayout({
   return (
     <div className="min-h-dvh bg-bg flex flex-col antialiased">
       {/* Top Header Khusus Petugas Lapangan */}
-      <header className="bg-surface border-b border-gray-200 sticky top-0 z-30 shadow-2xs">
+      <header className="bg-primary-dark border-b border-green-900/30 sticky top-0 z-30 shadow-xs">
         <div className="max-w-screen-md mx-auto [padding-left:max(1rem,env(safe-area-inset-left))] [padding-right:max(1rem,env(safe-area-inset-right))] py-3 flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1 flex items-center gap-2.5">
-            <div className="w-8 h-8 shrink-0 rounded-full bg-primary flex items-center justify-center text-white font-bold text-xs">
+            <div className="w-8 h-8 shrink-0 rounded-full bg-primary-light flex items-center justify-center text-primary-dark font-bold text-xs">
               DLH
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="min-w-0 break-words [overflow-wrap:anywhere] font-bold text-sm sm:text-base text-gray-900 leading-tight">
+                <span className="min-w-0 break-words [overflow-wrap:anywhere] font-bold text-sm sm:text-base text-white leading-tight">
                   {profile.nama_lengkap}
                 </span>
                 <Badge status="primary" size="sm">
                   Sopir
                 </Badge>
               </div>
-              <span className="text-xs text-gray-500 block break-all leading-relaxed">
+              <span className="text-xs text-green-100 block break-all leading-relaxed">
                 @{profile.username}
               </span>
             </div>
           </div>
 
           <div className="shrink-0 flex items-center gap-2">
-            <LogoutButton className="text-sm font-semibold text-danger hover:bg-danger-bg px-3 py-2 rounded-lg border border-red-200 min-h-[44px] flex items-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2" />
+            <LogoutButton className="text-sm font-semibold text-white hover:bg-white hover:text-danger-text px-3 py-2 rounded-lg border border-white/40 min-h-[44px] flex items-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-dark" />
           </div>
         </div>
         <Suspense fallback={null}>

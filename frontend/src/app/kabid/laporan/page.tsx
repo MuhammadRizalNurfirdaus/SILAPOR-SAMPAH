@@ -218,10 +218,10 @@ export default async function KabidLaporanPage({ searchParams }: { searchParams?
   return (
     <div className="min-w-0 space-y-6 sm:space-y-8 break-words">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+        <h1 className="text-2xl font-bold text-primary-dark tracking-tight">
           Laporan Operasional, Biaya BBM &amp; Ekspor Excel
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-gray-700 mt-1">
           Catat BBM dari bukti Valid sesuai sopir, penugasan, dan TPS, lalu unduh rekap bulanan.
         </p>
       </div>

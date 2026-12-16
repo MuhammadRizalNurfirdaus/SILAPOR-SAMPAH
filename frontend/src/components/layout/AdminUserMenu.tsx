@@ -43,7 +43,7 @@ export function AdminUserMenu({ name, username }: AdminUserMenuProps) {
         type="button"
         data-testid="admin-user-menu"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-gray-900 transition-colors hover:bg-gray-100 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
+        className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
         aria-label="Menu akun Admin"
         aria-expanded={isOpen}
         aria-controls="admin-account-menu"
@@ -52,10 +52,10 @@ export function AdminUserMenu({ name, username }: AdminUserMenuProps) {
         <span aria-hidden="true" className="w-8 h-8 rounded-full bg-primary-light flex items-center justify-center text-primary-dark font-bold text-sm shrink-0">
           {initial}
         </span>
-        <span className="font-semibold text-gray-800 text-sm hidden sm:inline">
+        <span className="font-semibold text-white text-sm hidden sm:inline">
           Admin DLH
         </span>
-        <span aria-hidden="true" className="text-gray-500 text-xs">▾</span>
+        <span aria-hidden="true" className="text-green-100 text-xs">▾</span>
       </button>
 
       {isOpen && (

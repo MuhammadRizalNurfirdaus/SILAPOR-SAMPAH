@@ -87,7 +87,7 @@ export default async function SopirDashboardPage({
     <div className="space-y-6">
       {/* Header Sambutan */}
       <div className="space-y-1">
-        <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+        <h1 className="text-xl sm:text-2xl font-bold text-primary-dark tracking-tight">
           {activeTab === 'jadwal'
             ? 'Jadwal Saya'
             : activeTab === 'mulai'

@@ -252,10 +252,10 @@ export function KelolaPenggunaClient({
       {/* Header & Tombol Tambah */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-primary-dark tracking-tight">
             Kelola Akun Pengguna
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-gray-700 mt-1">
             Daftar petugas operasional (Sopir armada, Kepala Bidang, dan Administrator sistem).
           </p>
         </div>

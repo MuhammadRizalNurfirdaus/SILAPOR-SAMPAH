@@ -256,7 +256,7 @@ export function KelolaTpsClient({ initialTps }: Props) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama TPS atau alamat..."
-            className="w-full sm:w-64 min-h-[40px] px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full sm:w-64 min-h-[40px] px-3 py-1.5 text-sm bg-surface border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
           />
           <Button onClick={() => { setIsAddOpen(true); setAddContainer(false); setAddAktif(true); setError(null); }} className="shrink-0">
             + Tambah TPS

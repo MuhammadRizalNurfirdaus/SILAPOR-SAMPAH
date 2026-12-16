@@ -50,30 +50,38 @@ export function KabidNav({ namaPetugas, isAdmin, className = '' }: KabidNavProps
     { href: '/kabid/aduan', label: 'Daftar Aduan' },
     { href: '/kabid/laporan', label: 'Laporan Operasional' },
   ];
-  const links = navItems.map((item) => {
-    const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
-    return (
-      <Link key={item.href} href={item.href} aria-current={isActive ? 'page' : undefined}
-        onClick={(event) => {
-          const menu = event.currentTarget.closest('details');
-          if (menu) {
-            menu.open = false;
-            menu.querySelector('summary')?.focus();
-          }
-        }}
-        className={`flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${isActive
-          ? 'bg-primary-light text-primary-dark'
-          : 'text-gray-700 hover:bg-gray-100 hover:text-primary-dark'}`}>
-        {item.label}
-      </Link>
-    );
-  });
+  const renderLinks = (variant: 'desktop' | 'drawer') =>
+    navItems.map((item) => {
+      const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+      const colorClass =
+        variant === 'desktop'
+          ? isActive
+            ? 'bg-primary-light text-primary-dark font-semibold shadow-xs focus-visible:outline-white'
+            : 'text-green-50 hover:text-white hover:bg-white/15 focus-visible:outline-white'
+          : isActive
+            ? 'bg-primary-light text-primary-dark font-semibold focus-visible:outline-primary'
+            : 'text-gray-800 hover:bg-gray-100 hover:text-primary-dark focus-visible:outline-primary';
+
+      return (
+        <Link key={item.href} href={item.href} aria-current={isActive ? 'page' : undefined}
+          onClick={(event) => {
+            const menu = event.currentTarget.closest('details');
+            if (menu) {
+              menu.open = false;
+              menu.querySelector('summary')?.focus();
+            }
+          }}
+          className={`flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${colorClass}`}>
+          {item.label}
+        </Link>
+      );
+    });
 
   return (
-    <header className={`sticky top-0 z-30 border-b border-gray-200 bg-surface ${className}`}>
+    <header className={`sticky top-0 z-30 border-b border-green-900/30 bg-primary-dark shadow-xs ${className}`}>
       <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
         <details ref={mobileMenuRef} className="min-w-0 max-w-full lg:hidden">
-          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-lg px-3 text-sm font-semibold text-primary-dark focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [&::-webkit-details-marker]:hidden">
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
@@ -81,14 +89,14 @@ export function KabidNav({ namaPetugas, isAdmin, className = '' }: KabidNavProps
           </summary>
           <div className="absolute inset-x-0 top-full border-b border-gray-200 bg-surface p-4 shadow-sm">
             <p className="mb-3 break-words text-sm text-gray-600">{namaPetugas} · {isAdmin ? 'Admin' : 'Kabid'}</p>
-            <nav aria-label="Navigasi Bidang Pengelolaan Sampah" className="grid gap-2 sm:grid-cols-2">{links}</nav>
+            <nav aria-label="Navigasi Bidang Pengelolaan Sampah" className="grid gap-2 sm:grid-cols-2">{renderLinks('drawer')}</nav>
           </div>
         </details>
-        <nav ref={desktopNavRef} aria-label="Navigasi Bidang Pengelolaan Sampah" className="hidden min-w-0 flex-wrap gap-2 lg:flex">{links}</nav>
+        <nav ref={desktopNavRef} aria-label="Navigasi Bidang Pengelolaan Sampah" className="hidden min-w-0 flex-wrap gap-2 lg:flex">{renderLinks('desktop')}</nav>
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          <span className="hidden max-w-40 truncate text-sm text-gray-600 xl:block" title={namaPetugas}>{namaPetugas}</span>
-          {isAdmin && <Link href="/admin/armada" className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-primary">Admin</Link>}
-          <LogoutButton className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-danger-text hover:bg-danger-bg focus-visible:outline-2 focus-visible:outline-danger" />
+          <span className="hidden max-w-40 truncate text-sm text-green-50 xl:block" title={namaPetugas}>{namaPetugas}</span>
+          {isAdmin && <Link href="/admin/armada" className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-green-50 hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Admin</Link>}
+          <LogoutButton className="flex min-h-[44px] items-center rounded-lg border border-white/40 px-3 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-danger-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" />
         </div>
       </div>
     </header>
