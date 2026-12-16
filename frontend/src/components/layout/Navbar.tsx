@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 import { usePathname } from "next/navigation";
 
 interface NavbarProps {
@@ -111,12 +112,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
                 <span className="text-xs text-gray-600 font-medium bg-gray-100 px-2.5 py-1 rounded-full">
                   {user.nama_lengkap} ({role})
                 </span>
-                <Link
-                  href="/api/auth/logout"
-                  className="text-xs font-semibold text-danger hover:underline py-1.5 px-2"
-                >
-                  Keluar
-                </Link>
+                <LogoutButton className="text-xs font-semibold text-danger hover:underline py-1.5 px-2" />
               </div>
             ) : (
               <Link
@@ -248,12 +244,7 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
                   <div className="text-sm text-gray-700">
                     Masuk sebagai <strong>{user.nama_lengkap}</strong>
                   </div>
-                  <Link
-                    href="/api/auth/logout"
-                    className="w-full text-center bg-danger-bg text-danger-text font-semibold py-2.5 rounded-lg min-h-[44px] flex items-center justify-center"
-                  >
-                    Keluar
-                  </Link>
+                  <LogoutButton className="w-full text-center bg-danger-bg text-danger-text font-semibold py-2.5 rounded-lg min-h-[44px] flex items-center justify-center" />
                 </div>
               ) : (
                 <Link

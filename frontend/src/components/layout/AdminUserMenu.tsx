@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import Link from 'next/link';
+import { LogoutButton } from '@/components/auth/LogoutButton';
 
 interface AdminUserMenuProps {
   name: string;
@@ -66,13 +66,7 @@ export function AdminUserMenu({ name, username }: AdminUserMenuProps) {
           </div>
 
           <div className="pt-1">
-            <Link
-              href="/api/auth/logout"
-              onClick={() => setIsOpen(false)}
-              className="flex min-h-[44px] items-center px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger-bg focus-visible:outline-2 focus-visible:outline-danger"
-            >
-              Keluar
-            </Link>
+            <LogoutButton className="flex w-full min-h-[44px] items-center px-4 py-2 text-left text-sm font-semibold text-danger transition-colors hover:bg-danger-bg focus-visible:outline-2 focus-visible:outline-danger" />
           </div>
         </div>
       )}

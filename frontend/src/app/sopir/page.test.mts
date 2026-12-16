@@ -56,6 +56,7 @@ function setup(options: { active?: boolean; assigned?: boolean; completed?: bool
     'next/navigation': { redirect: (href: string) => { throw new Error(`REDIRECT ${href}`); } },
     '@/components/ui/Alert': { Alert },
     '@/components/ui/QueryAlert': { QueryAlert: 'query-alert' },
+    '@/components/auth/LogoutButton': { LogoutButton: 'logout-button' },
     '@/components/ui/Card': { Card: 'section' },
     '@/components/ui/Badge': { Badge: 'span' },
     '@/components/layout/SopirNav': { SopirNav: 'nav' },

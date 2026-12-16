@@ -3,6 +3,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/guard';
 import { Badge } from '@/components/ui/Badge';
+import { LogoutButton } from '@/components/auth/LogoutButton';
 import { SopirNav } from '@/components/layout/SopirNav';
 import { createClient } from '@/lib/supabase/server';
 import { SopirQueryError } from '@/lib/sopir/query-error';
@@ -51,12 +52,7 @@ export default async function SopirLayout({
           </div>
 
           <div className="shrink-0 flex items-center gap-2">
-            <Link
-              href="/api/auth/logout"
-              className="text-sm font-semibold text-danger hover:bg-danger-bg px-3 py-2 rounded-lg border border-red-200 min-h-[44px] flex items-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2"
-            >
-              Keluar
-            </Link>
+            <LogoutButton className="text-sm font-semibold text-danger hover:bg-danger-bg px-3 py-2 rounded-lg border border-red-200 min-h-[44px] flex items-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2" />
           </div>
         </div>
         <Suspense fallback={null}>

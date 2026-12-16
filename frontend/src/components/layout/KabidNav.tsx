@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { LogoutButton } from '@/components/auth/LogoutButton';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
@@ -87,7 +88,7 @@ export function KabidNav({ namaPetugas, isAdmin, className = '' }: KabidNavProps
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <span className="hidden max-w-40 truncate text-sm text-gray-600 xl:block" title={namaPetugas}>{namaPetugas}</span>
           {isAdmin && <Link href="/admin/armada" className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-primary">Admin</Link>}
-          <Link href="/api/auth/logout" className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-danger-text hover:bg-danger-bg focus-visible:outline-2 focus-visible:outline-danger">Keluar</Link>
+          <LogoutButton className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-danger-text hover:bg-danger-bg focus-visible:outline-2 focus-visible:outline-danger" />
         </div>
       </div>
     </header>
