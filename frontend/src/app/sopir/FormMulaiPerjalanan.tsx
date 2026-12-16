@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { getTodayJadwalColumnWib } from '@/lib/format/date';
 import { formatSesiLabel, getCurrentSesiWib, isJadwalSesuaiWaktuWib } from '@/lib/jadwal';
+import { ambilPosisiGps, cekAreaGarasi, formatJarakMeter, GARASI_KOORDINAT } from '@/lib/sopir/garasi';
 
 interface ArmadaOption {
   id: string;
@@ -46,6 +47,7 @@ export function FormMulaiPerjalanan({
   const [isPending, setIsPending] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<'checking' | 'active' | 'off'>('checking');
   const [gpsError, setGpsError] = useState<string | null>(null);
+  const [jarakGarasiM, setJarakGarasiM] = useState<number | null>(null);
   const gpsChecking = useRef(false);
   const submitting = useRef(false);
   const today = getTodayJadwalColumnWib();
@@ -56,35 +58,36 @@ export function FormMulaiPerjalanan({
   const adaJadwalHariIni = Boolean(assignedArmada && jadwalHariIni.length > 0);
   const adaJadwalSesuaiWaktu = Boolean(assignedArmada && jadwalSesuaiWaktu.length > 0);
 
-  const cekGps = useCallback(async () => {
-    if (gpsChecking.current) return false;
+  const cekGps = useCallback(async (): Promise<{ lat: number; lng: number } | null> => {
+    if (gpsChecking.current) return null;
     if (typeof window === 'undefined' || !('geolocation' in navigator)) {
       setGpsStatus('off');
       setGpsError('Perangkat atau browser ini tidak mendukung GPS.');
-      return false;
+      return null;
     }
     gpsChecking.current = true;
     setGpsStatus('checking');
     setGpsError(null);
     try {
-      await new Promise<void>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(
-          () => resolve(),
-          reject,
-          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
-        );
-      });
+      const pos = await ambilPosisiGps();
+      const { diGarasi, jarakM } = cekAreaGarasi(pos.lat, pos.lng);
+      setJarakGarasiM(jarakM);
       setGpsStatus('active');
-      setGpsError(null);
-      return true;
+      if (!diGarasi) {
+        setGpsError(`Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat dimulai di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`);
+      } else {
+        setGpsError(null);
+      }
+      return pos;
     } catch (err: unknown) {
       setGpsStatus('off');
+      setJarakGarasiM(null);
       setGpsError(
         err && typeof err === 'object' && 'code' in err && err.code === 1
           ? 'Izin lokasi GPS ditolak. Aktifkan GPS dan izinkan akses lokasi pada browser Anda.'
           : 'GPS belum menyala atau sinyal lokasi tidak terdeteksi. Nyalakan GPS terlebih dahulu.'
       );
-      return false;
+      return null;
     } finally {
       gpsChecking.current = false;
     }
@@ -129,7 +132,15 @@ export function FormMulaiPerjalanan({
     formData.append('armada_id', assignedArmada.id);
 
     try {
-      if (!(await cekGps())) return;
+      const pos = await cekGps();
+      if (!pos) return;
+      const { diGarasi, jarakM } = cekAreaGarasi(pos.lat, pos.lng);
+      if (!diGarasi) {
+        setErrorMsg(`Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat dimulai di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`);
+        return;
+      }
+      formData.append('lat', String(pos.lat));
+      formData.append('lng', String(pos.lng));
       const res = await mulaiPerjalananAction(formData);
       if (res?.error) {
         setErrorMsg(res.error);
@@ -171,6 +182,23 @@ export function FormMulaiPerjalanan({
         </Alert>
       )}
 
+      {gpsStatus === 'active' && gpsError && (
+        <Alert type="warning" title="Di Luar Area Garasi">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span className="min-w-0">{gpsError}</span>
+            <Button
+              type="button"
+              size="md"
+              variant="outline"
+              onClick={cekGps}
+              className="w-full sm:w-auto shrink-0 bg-white"
+            >
+              Cek Ulang Lokasi
+            </Button>
+          </div>
+        </Alert>
+      )}
+
       {assignedArmada ? (
         <>
           <div className="space-y-1 border-b border-gray-200 pb-4">
@@ -196,8 +224,10 @@ export function FormMulaiPerjalanan({
             </p>
           )}
 
-          {gpsStatus === 'active' && (
-            <p className="text-sm text-primary-dark" role="status">GPS siap. Lokasi diperiksa kembali saat mulai.</p>
+          {gpsStatus === 'active' && !gpsError && (
+            <p className="text-sm text-primary-dark" role="status">
+              GPS aktif di area garasi ({jarakGarasiM ?? 0} m dari garasi). Lokasi diperiksa kembali saat mulai.
+            </p>
           )}
 
           {semuaTpsSelesaiHariIni && (
@@ -226,6 +256,7 @@ export function FormMulaiPerjalanan({
                 !adaJadwalHariIni ||
                 !adaJadwalSesuaiWaktu ||
                 gpsStatus !== 'active' ||
+                Boolean(gpsError) ||
                 isPending
               }
               className="min-h-[56px] text-base font-bold"
@@ -236,6 +267,8 @@ export function FormMulaiPerjalanan({
                 ? 'Memeriksa Sinyal GPS...'
                 : gpsStatus === 'off'
                 ? 'Aktifkan GPS Terlebih Dahulu'
+                : gpsError
+                ? 'Harus Berada di Area Garasi'
                 : !adaJadwalHariIni
                 ? `Tidak Ada Jadwal Hari ${today.label}`
                 : !adaJadwalSesuaiWaktu
