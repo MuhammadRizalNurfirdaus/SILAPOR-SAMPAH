@@ -59,7 +59,7 @@
 - [x] `npm test`, lint file berubah, `npm run build`, dua/lebih tes SQL lokal; Expected: semua tes dan build lulus. Laporkan error lama lint global bila masih ada.
 - [x] Browser dengan fixture lokal: dua sopir, dua armada/TPS bernama mirip, bukti Valid/tidak Valid, input/simpan/riwayat, ekspor satu/semua sopir, layar 320/768/1280/1920; Expected: data tepat dan tidak overflow.
 - [x] Periksa workbook contoh: gambar, tanggal, kru, rumus/total, label tanpa bukti. Review independen sekali pada seluruh diff; perbaiki temuan penting dan ulangi pemeriksaan terkait.
-- [ ] Perbarui checklist/hasil serta hentikan layanan uji yang dibuat; perubahan remote/deployment di luar cakupan.
+- [x] Perbarui checklist/hasil dan hentikan server uji awal. Pratinjau lokal dihidupkan kembali untuk meninjau permintaan screenshot terakhir; perubahan remote/deployment di luar cakupan.
 
 ## Hasil akhir — 16 Desember 2026
 
@@ -71,4 +71,5 @@
 - Tidak ada overflow halaman pada 320×640, 360×800, 390×844, 412×915, 768×1024, 1024×768, 1280×800, 1440×900, 1920×1080, dan 844×390. Login baru Kabid maupun kunjungan `/login` dengan sesi aktif membuka `/kabid/jadwal`.
 - Unduhan browser `satu-sopir.xlsx` dan `semua-sopir.xlsx` diperiksa kembali: cakupan sopir sesuai, gambar tertanam, tanggal WIB/kru tepat, TPS belum terbukti tanpa tanggal/BBM rekaan, total Rp250.000. Kelima rumus pada contoh semua sopir dihitung ulang dengan LibreOffice, **0 error**.
 - Dokumen `Pembaruan_Bab_IV_4.4.3_sd_4.4.6_SILAPOR_SAMPAH.docx` diperbarui pada skenario terkait, activity, class, dan sequence; 17 tabel dan 46 gambar dipertahankan. Font, styles, numbering, tema, dan margin tetap. Validasi OOXML lulus dan render A4 63 halaman diperiksa; **17 activity masing-masing utuh pada halaman 18–34**, bersama judul, caption, dan penjelasan.
-- Batas verifikasi: lint penuh tetap memiliki tiga error lama `react-hooks/refs` di `MapLibreCanvas.tsx` dan 1118 warning. Tidak diuji pada HP fisik/Microsoft Word asli; tata letak diverifikasi melalui LibreOffice/PDF. Tidak ada push, deployment, atau perubahan database produksi.
+- Permintaan terakhir: hapus tabel "Jadwal Armada Tahun 2026" di bawah ekspor pada `/kabid/laporan`. Blok tampilan dan impor yang tidak dipakai dihapus; data penugasan tetap dipakai form dan ekspor. Browser memastikan halaman berakhir pada Petunjuk ekspor tanpa tabel tersebut dan tanpa overflow pada 320/768/1280/1920 px. Suite **572/572**, lint halaman, dan build produksi lulus setelah penghapusan.
+- Batas verifikasi: lint penuh tetap memiliki tiga error lama `react-hooks/refs` di `MapLibreCanvas.tsx` dan 1118 warning. Tidak diuji pada HP fisik/Microsoft Word asli; tata letak diverifikasi melalui LibreOffice/PDF. Sesi agen tidak menjalankan push, deployment, atau perubahan database produksi. Commit `3b9c3d8` dan `72f972b` muncul dari aktivitas di luar sesi; isi hasil akhir telah diperiksa.
