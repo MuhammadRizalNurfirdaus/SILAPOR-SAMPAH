@@ -418,6 +418,20 @@ test('laporan dengan foto sudah valid tidak mengganti verifikator atau waktu seb
   assert.equal(s.proofs.get(ids.bukti)!.diverifikasi_at, '2026-12-11T01:00:00.000Z');
 });
 
+test('laporan meneruskan identitas sopir terpilih, bukan klaim pemilik/verifikator', async () => {
+  const s = setup({ proofStatus: 'valid' });
+  const result = await s.tambahLaporanOperasionalAction(batch([{ ...item, bukti_id: ids.bukti }], { sopir_id: ids.sopir }));
+  assert.equal(result.success, true);
+  assert.equal(assertReportRpc(s)[0].sopir_id, ids.sopir);
+});
+
+test('laporan ID sopir tidak valid ditolak sebelum database', async () => {
+  const s = setup();
+  const result = await s.tambahLaporanOperasionalAction(batch([item], { sopir_id: 'invalid' }));
+  assert.equal(result.success, false);
+  assertNoEffects(s);
+});
+
 test('laporan retry dengan ID dan payload sama tidak menggandakan catatan', async () => {
   const s = setup();
   for (let attempt = 0; attempt < 2; attempt++) {

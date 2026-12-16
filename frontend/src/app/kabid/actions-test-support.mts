@@ -21,6 +21,7 @@ type Row = Record<string, unknown>;
 export type ReportPayload = {
   id: string; tanggal_operasional: string; armada_id: string; personil: string;
   lokasi: string; biaya_bbm: number; bukti_id: string | null; catatan: string | null;
+  sopir_id?: string;
 };
 type Proof = {
   id: string; foto_path: string; status_validasi: string; catatan_validasi: string | null;

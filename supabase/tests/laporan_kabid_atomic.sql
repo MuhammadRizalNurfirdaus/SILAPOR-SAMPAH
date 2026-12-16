@@ -30,15 +30,17 @@ insert into public.perjalanan (id, armada_id, sopir_id, status) values
 alter table public.bukti_pengangkutan disable trigger bukti_validasi_lokasi;
 insert into public.bukti_pengangkutan
   (id, perjalanan_id, sopir_id, foto_path, lokasi_nama, status_validasi,
-   diverifikasi_oleh, diverifikasi_at, catatan_validasi)
+   diverifikasi_oleh, diverifikasi_at, catatan_validasi, created_at)
 select ('7e57cafe-1300-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
   '7e57cafe-1200-4000-8000-000000000001'::uuid,
   '7e57cafe-1000-4000-8000-000000000003'::uuid,
   'uji-atomik/bukti-' || n || '.jpg', 'TPS Uji ' || n,
-  case n when 2 then 'valid' when 3 then 'tidak_valid' else 'menunggu' end,
-  case when n in (2, 3) then '7e57cafe-1000-4000-8000-000000000002'::uuid end,
-  case when n in (2, 3) then '2026-12-01 00:00:00+00'::timestamptz end,
-  case n when 2 then 'Valid sebelum batch' when 3 then 'Bukti ditolak' end
+  case n when 3 then 'tidak_valid' else 'valid' end,
+  case when n in (2, 3) then '7e57cafe-1000-4000-8000-000000000002'::uuid
+    when n = 1 then '7e57cafe-1000-4000-8000-000000000001'::uuid end,
+  case when n in (2, 3) then '2026-12-01 00:00:00+00'::timestamptz when n = 1 then now() end,
+  case n when 2 then 'Valid sebelum batch' when 3 then 'Bukti ditolak' end,
+  '2026-12-12 08:00:00+07'::timestamptz
 from generate_series(1, 5) n;
 alter table public.bukti_pengangkutan enable trigger bukti_validasi_lokasi;
 
@@ -92,7 +94,7 @@ begin
     where id = '7e57cafe-1400-4000-8000-000000000001'
       and tanggal_operasional = '2026-12-12 08:00:00+07'
       and armada_id = '7e57cafe-1100-4000-8000-000000000001'
-      and personil = 'Personil Uji' and lokasi = 'TPS Uji 1' and biaya_bbm = 0
+      and personil = 'Uji Sopir Atomik' and lokasi = 'TPS Uji 1' and biaya_bbm = 0
       and bukti_id = '7e57cafe-1300-4000-8000-000000000001' and catatan = 'Catatan uji') then
     raise exception 'Kabid: isi laporan harus sesuai seluruh payload';
   end if;
@@ -100,7 +102,7 @@ begin
     where id = '7e57cafe-1300-4000-8000-000000000001'
       and status_validasi = 'valid' and diverifikasi_at is not null
       and diverifikasi_oleh = '7e57cafe-1000-4000-8000-000000000001') then
-    raise exception 'Bukti menunggu harus menjadi valid oleh Kabid pemanggil';
+    raise exception 'Bukti Valid harus mempertahankan verifikasi awal';
   end if;
   if not exists (select 1 from public.bukti_pengangkutan
     where id = '7e57cafe-1300-4000-8000-000000000002'
@@ -122,9 +124,7 @@ begin
   end if;
   -- Setiap kolom payload harus ikut dibandingkan, dengan nilai alternatif sah.
   for perubahan in select * from (values
-    ('{"tanggal_operasional":"2026-12-12T09:00:00+07:00"}'::jsonb),
     ('{"armada_id":"7e57cafe-1100-4000-8000-000000000002"}'::jsonb),
-    ('{"personil":"Personil lain"}'::jsonb),
     ('{"lokasi":"TPS lain"}'::jsonb),
     ('{"biaya_bbm":1}'::jsonb),
     ('{"bukti_id":"7e57cafe-1300-4000-8000-000000000002"}'::jsonb),
@@ -202,11 +202,13 @@ begin
     and new.id = '7e57cafe-1400-4000-8000-000000000012' then
     raise exception using errcode = 'P7701', message = 'Uji kegagalan insert kedua';
   end if;
-  if tg_table_name = 'bukti_pengangkutan'
-    and new.id = '7e57cafe-1300-4000-8000-000000000005' then
+  if tg_table_name = 'laporan_operasional' then
     if current_setting('test.laporan.gagal_update', true) = 'on' then
-      raise exception using errcode = 'P7702', message = 'Uji kegagalan update bukti kedua';
-    elsif current_setting('test.laporan.gagal_update', true) = 'skip' then
+      if new.id = '7e57cafe-1400-4000-8000-000000000014' then
+        raise exception using errcode = 'P7702', message = 'Uji kegagalan insert laporan kedua';
+      end if;
+    elsif current_setting('test.laporan.gagal_update', true) = 'skip'
+      and new.id = '7e57cafe-1400-4000-8000-000000000016' then
       return null;
     end if;
   end if;
@@ -214,8 +216,6 @@ begin
 end;
 $$;
 create trigger uji_gagal_insert_laporan before insert on public.laporan_operasional
-  for each row execute function pg_temp.gagal_baris_kedua();
-create trigger uji_gagal_update_bukti before update on public.bukti_pengangkutan
   for each row execute function pg_temp.gagal_baris_kedua();
 
 set local role authenticated;
@@ -225,10 +225,10 @@ select pg_temp.harus_ditolak(jsonb_build_array(pg_temp.laporan(11, 4), pg_temp.l
 set local test.laporan.gagal_insert = 'off';
 set local test.laporan.gagal_update = 'on';
 select pg_temp.harus_ditolak(jsonb_build_array(pg_temp.laporan(13, 4), pg_temp.laporan(14, 5)),
-  'Update bukti kedua gagal', 'P7702');
+  'Insert laporan kedua gagal', 'P7702');
 set local test.laporan.gagal_update = 'skip';
 select pg_temp.harus_ditolak(jsonb_build_array(pg_temp.laporan(15, 4), pg_temp.laporan(16, 5)),
-  'UPDATE RETURNING kosong harus menggagalkan batch', '42501');
+  'INSERT RETURNING kosong harus menggagalkan batch', '22023');
 set local test.laporan.gagal_update = 'off';
 
 do $$
@@ -240,7 +240,7 @@ begin
   if (select count(*) from public.bukti_pengangkutan
       where id in ('7e57cafe-1300-4000-8000-000000000004',
                    '7e57cafe-1300-4000-8000-000000000005')
-        and status_validasi = 'menunggu' and diverifikasi_oleh is null
+        and status_validasi = 'valid' and diverifikasi_oleh is null
         and diverifikasi_at is null and catatan_validasi is null) <> 2 then
     raise exception 'Batch gagal tidak boleh meninggalkan update bukti parsial';
   end if;

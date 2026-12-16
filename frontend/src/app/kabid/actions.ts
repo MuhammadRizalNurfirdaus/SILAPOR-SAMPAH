@@ -100,6 +100,7 @@ export async function kirimResponAduanAction(input: unknown) {
 }
 
 const laporanOperasionalSchema = z.object({
+  sopir_id: z.string().uuid('ID sopir tidak valid').optional(),
   tanggal_operasional: z.string().min(10, 'Waktu operasional wajib diisi'),
   armada_id: z.string().uuid('Unit armada tidak valid'),
   personil: z
@@ -140,6 +141,7 @@ export async function tambahLaporanOperasionalAction(formData: FormData) {
 
     const rawBuktiId = formData.get('bukti_id');
     const common = {
+      sopir_id: formData.get('sopir_id') || undefined,
       tanggal_operasional: formData.get('tanggal_operasional'),
       armada_id: formData.get('armada_id'),
       personil: formData.get('personil'),
@@ -187,6 +189,7 @@ export async function tambahLaporanOperasionalAction(formData: FormData) {
         id: item.id,
         tanggal_operasional: parsedDate.toISOString(),
         armada_id: parsed.armada_id,
+        ...(parsed.sopir_id ? { sopir_id: parsed.sopir_id } : {}),
         personil: parsed.personil,
         lokasi: item.lokasi,
         biaya_bbm: item.biaya_bbm,

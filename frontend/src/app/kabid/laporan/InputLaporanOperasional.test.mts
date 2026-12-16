@@ -18,13 +18,14 @@ const armadaLainId = '10000000-0000-4000-8000-000000000002';
 const buktiA = '20000000-0000-4000-8000-000000000001';
 const buktiB = '20000000-0000-4000-8000-000000000002';
 const serverMessage = 'Seluruh laporan berhasil disimpan.';
+const laporan = await import(new URL('../../../lib/kabid/laporan.ts', import.meta.url).href).catch(() => ({}));
 const failed: Result = { success: false, error: 'Laporan belum dapat disimpan.' };
 const success: Result = { success: true, message: serverMessage };
 
 const photo = (id: string, lokasi: string) => ({
-  id, lokasi, signed_url: '/test.png', created_at: '2026-12-12T01:00:00Z', keterangan: null,
+  id, lokasi, signed_url: '/test.png', created_at: '2026-12-12T01:00:00Z', keterangan: null as string | null,
   sopir_id: 'sopir-a', sopir_nama: 'Pengemudi', armada_id: armadaId, plat_nomor: 'E 1234 AB', jenis_armada: 'Arm Roll',
-  status_validasi: 'menunggu', kecamatan: null,
+  status_validasi: 'valid', kecamatan: null, tps_id: null as string | null, sudah_dilaporkan: false,
 });
 const fixtures = {
   armadaList: [armadaId, armadaLainId].map(id => ({ id, plat_nomor: 'E 1234 AB', jenis: 'Arm Roll', wilayah: null })),
@@ -94,6 +95,7 @@ function setup(action: (form: FormData) => Promise<Result> = async () => success
       hapusLaporanOperasionalAction: async () => success,
     },
     '@/lib/format/date': { formatWIBShort: (value: string) => value },
+    '@/lib/kabid/laporan': laporan,
   };
   const loaded = { exports: {} as { InputLaporanOperasional: (props: Record<string, unknown>) => Element } };
   new Function('require', 'module', 'exports', compiled)(
@@ -154,6 +156,42 @@ test('sopir senama dapat dibedakan dan hanya bukti milik sopir terpilih yang dik
   assert.deepEqual(items(form.submissions[0]).map(item => item.bukti_id), [buktiB]);
 });
 
+test('armada dibatasi penugasan dan bukti hanya Valid pada hari WIB terpilih', () => {
+  const form = setup(undefined, { buktiSopirList: [
+    photo(buktiA, 'TPS A'),
+    { ...photo(buktiB, 'TPS B'), status_validasi: 'menunggu' },
+    { ...photo('rejected', 'TPS B'), status_validasi: 'tidak_valid' },
+    { ...photo('yesterday', 'TPS A'), created_at: '2026-12-11T16:59:59Z' },
+    { ...photo('last-minute', 'TPS A'), created_at: '2026-12-12T16:59:59Z' },
+    { ...photo('tomorrow', 'TPS A'), created_at: '2026-12-12T17:00:00Z' },
+  ] });
+  const options = form.control('armada').children;
+  assert.ok(!JSON.stringify(options).includes(armadaLainId));
+  const photos: string[] = [];
+  find(form.render(), node => { if (node.props?.title === 'Klik untuk perbesar foto') photos.push(String(node.props['aria-label'])); return false; });
+  assert.equal(photos.length, 2);
+  form.set('waktu', '2026-12-13T08:15');
+  assert.match(text(form.render()), /Foto Bukti Pengangkutan \(\s*1\s*\)/);
+});
+
+test('TPS A tidak mengambil foto TPS AB dari keterangan dan pemilihan foto mengikuti TPS-nya', () => {
+  const form = setup(undefined, { buktiSopirList: [photo(buktiA, 'TPS A'), { ...photo(buktiB, 'TPS AB'), keterangan: 'Dekat TPS A' }] });
+  form.set('lokasi', 'TPS A');
+  assert.match(text(form.render()), /Foto Bukti Pengangkutan \(\s*1\s*\)/);
+  form.set('lokasi', 'Semua Lokasi');
+  const buttons: Element[] = [];
+  find(form.render(), node => { if (node.props?.title === 'Klik untuk perbesar foto') buttons.push(node); return false; });
+  (buttons[1].props!.onClick as () => void)();
+  assert.equal(form.control('lokasi').value, 'TPS AB');
+});
+
+test('tanpa bukti Valid tidak dapat membuat realisasi dan foto yang sudah dilaporkan tidak dihitung dua kali', async () => {
+  const form = setup(undefined, { buktiSopirList: [{ ...photo(buktiA, 'TPS A'), sudah_dilaporkan: true }] });
+  await form.submit();
+  assert.equal(form.submissions.length, 0);
+  assert.match(text(form.render()), /bukti.*[Vv]alid|bukti terverifikasi/);
+});
+
 test('jadwal sopir senama menentukan armada dan lokasi berdasarkan profil', () => {
   const [a, b] = fixtures.jadwalList;
   const form = setup(undefined, {
@@ -190,7 +228,7 @@ test('dua foto disimpan melalui satu batch dan BBM hanya dibebankan pada item pe
   assert.equal(form.submissions.length, 1, 'Dua foto harus disimpan dengan satu panggilan Server Action');
   const sent = form.submissions[0];
   assert.deepEqual(Object.fromEntries([...sent].filter(([key]) => key !== 'items')), {
-    tanggal_operasional: '2026-12-12T08:15', armada_id: armadaId, personil: 'Pengemudi', catatan: 'Ritasi pagi',
+    tanggal_operasional: '2026-12-12T08:15', armada_id: armadaId, sopir_id: 'sopir-a', personil: 'Pengemudi', catatan: 'Ritasi pagi',
   });
   assert.deepEqual(items(sent).map(item => ({ lokasi: item.lokasi, biaya_bbm: item.biaya_bbm, bukti_id: item.bukti_id })), [
     { lokasi: 'TPS A', biaya_bbm: '250000', bukti_id: buktiA },
@@ -240,9 +278,11 @@ for (const [field, changed] of [
   ['lokasi', 'TPS A'],
 ] as const) {
   test(`perubahan ${field} setelah gagal membuat ID baru untuk seluruh payload`, async () => {
-    const form = setup(async () => failed, { buktiSopirList: [] });
+    const form = setup(async () => failed);
     await form.submit();
     const previousId = items(form.submissions[0])[0].id;
+    if (field === 'armada') form.updateProps({ buktiSopirList: [...fixtures.buktiSopirList, { ...photo('other-armada', 'TPS A'), armada_id: armadaLainId }] });
+    if (field === 'personil') form.updateProps({ buktiSopirList: [...fixtures.buktiSopirList, { ...photo('other-driver', 'TPS A'), sopir_id: 'sopir-b' }] });
     form.set(field, changed);
     await form.submit();
     const nextId = items(form.submissions[1])[0].id;
@@ -261,12 +301,13 @@ test('perubahan foto bukti dengan lokasi sama membuat ID baru', async () => {
   assert.equal(next.bukti_id, buktiB);
 });
 
-test('lokasi tunggal dan laporan tanpa foto tetap dikirim sebagai batch', async () => {
+test('lokasi tunggal memakai foto tepat; tanpa foto tidak mengirim realisasi', async () => {
   for (const withProof of [true, false]) {
     const form = setup(async () => failed, { buktiSopirList: withProof ? fixtures.buktiSopirList : [] });
     form.set('lokasi', 'TPS B');
     await form.submit();
-    assert.equal(form.submissions.length, 1);
+    assert.equal(form.submissions.length, withProof ? 1 : 0);
+    if (!withProof) continue;
     const [item] = items(form.submissions[0]);
     assert.equal(items(form.submissions[0]).length, 1);
     assert.equal(item.lokasi, 'TPS B');
@@ -291,7 +332,7 @@ test('submit cepat berulang hanya mengirim satu request selama penyimpanan berla
 });
 
 test('sukses memakai pesan server, mereset isian, dan memberi ID baru saat data sama diisi lagi', async () => {
-  const form = setup(undefined, { buktiSopirList: [] });
+  const form = setup();
   await form.submit();
   const previousId = items(form.submissions[0])[0].id;
   assert.match(text(form.render()), /Seluruh laporan berhasil disimpan/);

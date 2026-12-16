@@ -16,6 +16,7 @@ import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
 import { Dialog } from '@/components/ui/Dialog';
 import { formatWIBShort } from '@/lib/format/date';
+import { cocokTps, pemilikJadwal } from '@/lib/kabid/laporan';
 
 export interface ArmadaOption {
   id: string;
@@ -43,6 +44,8 @@ export interface BuktiSopirOption {
   status_validasi: string;
   lokasi: string | null;
   kecamatan: string | null;
+  tps_id?: string | null;
+  sudah_dilaporkan?: boolean;
 }
 
 export interface LaporanOperasionalItem {
@@ -57,6 +60,9 @@ export interface LaporanOperasionalItem {
   is_verified_sopir: boolean;
   catatan: string | null;
   pembuat_nama: string;
+  sopir_id?: string | null;
+  sopir_nama?: string;
+  pengangkut?: string | null;
 }
 
 export interface JadwalSopirOption {
@@ -66,6 +72,8 @@ export interface JadwalSopirOption {
   pengemudi: string;
   pengangkut: string | null;
   lokasi: string;
+  tps_id?: string | null;
+  tahun?: number;
 }
 
 const SEMUA_LOKASI = 'Semua Lokasi';
@@ -252,7 +260,7 @@ export function InputLaporanOperasional({
   const router = useRouter();
 
   const [tanggalOperasional, setTanggalOperasional] = useState(getDefaultWibDateTime);
-  const [armadaId, setArmadaId] = useState(armadaList[0]?.id || '');
+  const [armadaId, setArmadaId] = useState('');
   const [sopirId, setSopirId] = useState('');
   const personil = sopirList.find((s) => s.id === sopirId)?.nama_lengkap || '';
   const [lokasi, setLokasi] = useState('');
@@ -291,27 +299,25 @@ export function InputLaporanOperasional({
     };
   }, [lightboxUrl]);
 
-  const cocokLokasi = (b: BuktiSopirOption, lok: string) => {
-    if (!lok) return true;
-    const normLok = lok.trim().toLowerCase();
-    if (b.lokasi && b.lokasi.trim().toLowerCase() === normLok) return true;
-    if (b.keterangan && b.keterangan.toLowerCase().includes(normLok)) return true;
-    if (b.kecamatan !== null && lok === `Kecamatan ${b.kecamatan}`) return true;
-    return false;
-  };
-
-  const profilPerNama = new Map<string, string | null>();
-  for (const s of sopirList) {
-    const nama = s.nama_lengkap.trim().toLowerCase();
-    profilPerNama.set(nama, profilPerNama.has(nama) ? null : s.id);
-  }
+  const hariWib = tanggalOperasional.slice(0, 10);
+  const buktiHari = (id: string) => buktiSopirList.filter(b => {
+    const time = new Date(b.created_at).getTime();
+    return b.sopir_id === id && b.status_validasi === 'valid' && !b.sudah_dilaporkan
+      && time >= new Date(`${hariWib}T00:00:00+07:00`).getTime()
+      && time <= new Date(`${hariWib}T23:59:59.999+07:00`).getTime();
+  });
   const jadwalUntuk = (id: string) => jadwalList.filter((j) =>
-    (j.profile_id ?? profilPerNama.get(j.pengemudi.trim().toLowerCase())) === id
+    pemilikJadwal(j, sopirList) === id && (!j.tahun || j.tahun === Number(hariWib.slice(0, 4)))
   );
-  const jadwalSopir = jadwalUntuk(sopirId);
-  const buktiSopir = personil
-    ? buktiSopirList.filter((b) => b.sopir_id === sopirId)
-    : [];
+  const armadaUntuk = (id: string) => armadaList.filter(a => jadwalUntuk(id).some(j =>
+    j.armada_id ? j.armada_id === a.id : j.plat_nomor.trim().toUpperCase() === a.plat_nomor.trim().toUpperCase()
+  ) || buktiHari(id).some(b => b.armada_id === a.id));
+  const armadaTersedia = armadaUntuk(sopirId);
+  const jadwalSopir = jadwalUntuk(sopirId).filter(j => j.armada_id ? j.armada_id === armadaId
+    : j.plat_nomor === armadaList.find(a => a.id === armadaId)?.plat_nomor);
+  const buktiSopir = buktiHari(sopirId).filter(b => b.armada_id === armadaId);
+  const kru = [...new Set(jadwalSopir.filter(j => lokasi === SEMUA_LOKASI || cocokTps(j, { lokasi }))
+    .map(j => j.pengangkut).filter(Boolean))].join(', ');
 
   const lokasiSopir = personil
     ? Array.from(
@@ -319,9 +325,6 @@ export function InputLaporanOperasional({
           [
             ...buktiSopir.map((b) => b.lokasi),
             ...jadwalSopir.map((j) => j.lokasi),
-            ...initialLogs
-              .filter((l) => profilPerNama.get(l.personil.trim().toLowerCase()) === sopirId)
-              .map((l) => l.lokasi),
           ]
             .map((l) => l?.trim())
             .filter((l): l is string => !!l)
@@ -334,7 +337,7 @@ export function InputLaporanOperasional({
   const buktiTersedia = personil
     ? !lokasi || lokasi === SEMUA_LOKASI
       ? buktiSopir
-      : buktiSopir.filter((b) => cocokLokasi(b, lokasi))
+      : buktiSopir.filter((b) => cocokTps(b, { lokasi }))
     : [];
 
   const handleSelectPersonil = (id: string) => {
@@ -342,15 +345,9 @@ export function InputLaporanOperasional({
     setSelectedBuktiId('');
 
     const jSopir = jadwalUntuk(id);
-    const bSopir = buktiSopirList.filter((b) => b.sopir_id === id);
-
-    const matchedArmadaId =
-      jSopir.find((j) => j.armada_id)?.armada_id ||
-      armadaList.find((a) => jSopir.some((j) => j.plat_nomor === a.plat_nomor))?.id ||
-      bSopir.find((b) => b.armada_id)?.armada_id;
-    setArmadaId(matchedArmadaId || '');
-
-    setLokasi(bSopir.length > 0 || jSopir.length > 0 ? SEMUA_LOKASI : '');
+    const armada = armadaUntuk(id);
+    setArmadaId(armada[0]?.id || '');
+    setLokasi(armada.length > 0 && (buktiHari(id).length || jSopir.length) ? SEMUA_LOKASI : '');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -365,6 +362,10 @@ export function InputLaporanOperasional({
     }
     if (!personil.trim()) {
       setErrorMsg('Silakan pilih Sopir Bertugas.');
+      return;
+    }
+    if (!buktiTersedia.length) {
+      setErrorMsg('Pilih bukti terverifikasi Valid yang belum dilaporkan untuk sopir, armada, tanggal, dan TPS ini.');
       return;
     }
     if (!biayaBbm || Number(biayaBbm) <= 0) {
@@ -399,6 +400,7 @@ export function InputLaporanOperasional({
     const sharedFields = {
       tanggal_operasional: tanggalOperasional,
       armada_id: armadaId,
+      sopir_id: sopirId,
       personil,
       catatan: catatan.trim(),
     };
@@ -463,9 +465,7 @@ export function InputLaporanOperasional({
   const filteredLogs =
     riwayatSopirFilter === 'semua'
       ? initialLogs
-      : initialLogs.filter(
-          (item) => item.personil.toLowerCase() === riwayatSopirFilter.toLowerCase()
-        );
+      : initialLogs.filter(item => item.sopir_id === riwayatSopirFilter);
 
   const totalBbm = filteredLogs.reduce((sum, item) => sum + (item.biaya_bbm || 0), 0);
 
@@ -503,7 +503,7 @@ export function InputLaporanOperasional({
                 id="operasional-waktu"
                 type="datetime-local"
                 value={tanggalOperasional}
-                onChange={(e) => setTanggalOperasional(e.target.value)}
+                onChange={(e) => { setTanggalOperasional(e.target.value); setSelectedBuktiId(''); setLokasi(SEMUA_LOKASI); }}
                 disabled={isSubmitting}
                 required
                 className="min-w-0 text-base"
@@ -517,13 +517,13 @@ export function InputLaporanOperasional({
               <Select
                 id="operasional-armada"
                 value={armadaId}
-                onChange={(e) => setArmadaId(e.target.value)}
-                disabled={isSubmitting || armadaList.length === 0}
+                onChange={(e) => { setArmadaId(e.target.value); setSelectedBuktiId(''); setLokasi(SEMUA_LOKASI); }}
+                disabled={isSubmitting || armadaTersedia.length === 0}
                 required
                 className="min-w-0 text-base"
               >
-                <option value="">{armadaList.length ? 'Pilih armada' : 'Belum ada armada aktif'}</option>
-                {armadaList.map((a) => (
+                <option value="">{armadaTersedia.length ? 'Pilih armada penugasan' : 'Pilih sopir dengan penugasan'}</option>
+                {armadaTersedia.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.plat_nomor} — {a.jenis}
                   </option>
@@ -547,6 +547,7 @@ export function InputLaporanOperasional({
                 required
                 className="min-w-0 text-base"
               />
+              <p className="mt-1 text-sm text-gray-600">Personel / kru: {kru || 'Belum tercatat pada penugasan'}</p>
               {biayaBbm && !isNaN(Number(biayaBbm)) && (
                 <span className="text-xs text-emerald-700 font-medium block mt-1">
                   {formatRupiah(Number(biayaBbm))}
@@ -581,7 +582,7 @@ export function InputLaporanOperasional({
                 onChange={(val) => {
                   setLokasi(val);
                   const picked = buktiTersedia.find((b) => b.id === selectedBuktiId);
-                  if (picked && val !== SEMUA_LOKASI && !cocokLokasi(picked, val)) {
+                   if (picked && val !== SEMUA_LOKASI && !cocokTps(picked, { lokasi: val })) {
                     setSelectedBuktiId('');
                   }
                 }}
@@ -600,7 +601,7 @@ export function InputLaporanOperasional({
               />
               {lokasi === SEMUA_LOKASI && (
                 <span className="text-xs text-gray-600 block mt-1">
-                  Semua bukti tersedia disertakan. Biaya BBM dicatat sekali.
+                  Semua bukti Valid pada hari dan armada terpilih disertakan. Biaya BBM dicatat sekali.
                 </span>
               )}
             </div>
@@ -625,7 +626,7 @@ export function InputLaporanOperasional({
                 </p>
               ) : buktiTersedia.length === 0 ? (
                 <p className="py-3 text-sm text-gray-600">
-                  Belum ada foto bukti dari {personil} untuk lokasi ini.
+                  Belum ada bukti terverifikasi Valid yang belum dilaporkan dari {personil} untuk tanggal, armada, dan TPS ini.
                 </p>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[28rem] overflow-y-auto p-1">
@@ -643,11 +644,13 @@ export function InputLaporanOperasional({
                         <button
                           type="button"
                           onClick={() => {
-                            setSelectedBuktiId(b.id);
+                             setSelectedBuktiId(b.id);
+                             setLokasi(b.lokasi || '');
                             if (b.signed_url) setLightboxUrl(b.signed_url);
                           }}
                           className="relative block min-h-[44px] w-full aspect-video bg-gray-100 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-primary"
-                          title="Klik untuk perbesar foto"
+                           title="Klik untuk perbesar foto"
+                           aria-label={`Pilih foto ${b.lokasi || 'TPS'} — ${formatWIBShort(b.created_at)}`}
                         >
                           {b.signed_url ? (
                             <Image
@@ -721,7 +724,7 @@ export function InputLaporanOperasional({
             >
               <option value="semua">Semua Sopir</option>
               {sopirList.map((s) => (
-                <option key={s.id} value={s.nama_lengkap}>
+                   <option key={s.id} value={s.id}>
                   {s.nama_lengkap}
                 </option>
               ))}
@@ -781,8 +784,9 @@ export function InputLaporanOperasional({
                       <span className="font-semibold">Lokasi:</span> {item.lokasi}
                     </p>
                     <p className="text-gray-700 break-words">
-                      <span className="font-semibold">Personel:</span> {item.personil}
+                      <span className="font-semibold">Sopir:</span> {item.sopir_nama || item.personil}
                     </p>
+                    <p className="text-gray-700 break-words"><span className="font-semibold">Personel / kru:</span> {item.pengangkut || 'Belum tercatat'}</p>
                     <p className="text-gray-500 break-words">
                       {formatWIBShort(item.tanggal_operasional)} • Diinput oleh {item.pembuat_nama}
                     </p>

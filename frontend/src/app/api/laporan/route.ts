@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { downloadObject, type StorageBucket } from '@/lib/storage/idrive';
 import { formatWIB, resolveTanggalFilter } from '@/lib/format/date';
 import { hitungPengangkutanMingguan } from '@/lib/jadwal';
+import { ambilBarisLaporan, BatasBarisLaporanError, MAX_REPORT_ROWS, cocokTps, pemilikJadwal } from '@/lib/kabid/laporan';
+import { lokasiBukti } from '@/lib/sopir/bukti';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,28 +21,9 @@ function milikSopir(
     : row.personil.trim().toLowerCase() === sopir.nama_lengkap.trim().toLowerCase();
 }
 
-const LAPORAN_PAGE_SIZE = 1000;
-const MAX_REPORT_ROWS = 10000;
-
-class BatasBarisLaporanError extends Error {
-  constructor(total: number) {
-    super(`Data laporan melebihi batas maksimal 10.000 baris (total ${total} baris). Harap perpendek rentang tanggal pencarian Anda.`);
-  }
-}
-
-async function ambilBarisLaporan<T, E>(query: {
-  range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: E | null }>;
-}) {
-  const rows: T[] = [];
-  for (let from = 0; from <= MAX_REPORT_ROWS; from += LAPORAN_PAGE_SIZE) {
-    const { data, error } = await query.range(from, Math.min(from + LAPORAN_PAGE_SIZE - 1, MAX_REPORT_ROWS));
-    if (error) return { data: null, error };
-    rows.push(...(data ?? []));
-    if (rows.length > MAX_REPORT_ROWS) throw new BatasBarisLaporanError(rows.length);
-    if ((data?.length ?? 0) < LAPORAN_PAGE_SIZE) break;
-  }
-  return { data: rows, error: null };
-}
+const tahunWib = (tanggal: string) => Number(
+  new Intl.DateTimeFormat('en', { timeZone: 'Asia/Jakarta', year: 'numeric' }).format(new Date(tanggal))
+);
 
 // Ukuran dibaca dari header file agar proporsi foto tidak berubah di Excel.
 function ukuranGambar(data: Uint8Array, isPng: boolean): { width: number; height: number } | null {
@@ -257,13 +240,8 @@ export async function GET(request: NextRequest) {
         .from('profiles')
         .select('id, nama_lengkap')
         .eq('role', 'sopir')
-        .eq('is_active', true)
         .order('nama_lengkap')
         .order('id');
-
-      if (selectedSopir) {
-        sopirQuery.eq('id', selectedSopir.id);
-      }
 
       let buktiQuery = supabase
         .from('bukti_pengangkutan')
@@ -272,15 +250,18 @@ export async function GET(request: NextRequest) {
           sopir_id,
           foto_path,
           keterangan,
+          lokasi_nama,
+          tps_id,
           lat,
           lng,
           status_validasi,
           created_at,
           perjalanan:perjalanan_id (
+            armada_id,
             armada:armada_id (plat_nomor, jenis)
           )
         `)
-        .neq('status_validasi', 'tidak_valid')
+        .eq('status_validasi', 'valid')
         .gte('created_at', startIso)
         .lte('created_at', endIso)
         .order('created_at', { ascending: false })
@@ -290,42 +271,37 @@ export async function GET(request: NextRequest) {
         buktiQuery = buktiQuery.eq('sopir_id', selectedSopir.id);
       }
 
-      let opsQuery = supabase
+      const opsQuery = supabase
         .from('laporan_operasional')
         .select(`
           id,
           tanggal_operasional,
           personil,
+          sopir_id,
+          pengangkut,
+          armada_id,
           lokasi,
           biaya_bbm,
           foto_path,
           bukti_id,
           catatan,
           armada:armada_id (plat_nomor, jenis),
-          bukti:bukti_id (sopir_id, foto_path)
+          bukti:bukti_id (id, sopir_id, foto_path, lokasi_nama, tps_id, keterangan, status_validasi, created_at,
+            perjalanan:perjalanan_id (armada_id, armada:armada_id (plat_nomor, jenis)))
         `)
         .gte('tanggal_operasional', startIso)
         .lte('tanggal_operasional', endIso)
         .order('tanggal_operasional', { ascending: false })
         .order('id');
 
-      if (selectedSopir) {
-        opsQuery = opsQuery.ilike('personil', selectedSopir.nama_lengkap.trim());
-      }
-
       const [sopirListRes, buktiRes, opsRes, jadwalRes] = await Promise.all([
         ambilBarisLaporan(sopirQuery),
         ambilBarisLaporan(buktiQuery),
         ambilBarisLaporan(opsQuery),
-        ambilBarisLaporan(supabase.from('jadwal_pengangkutan').select('pengemudi, pengangkut').order('id')),
+        ambilBarisLaporan(supabase.from('jadwal_pengangkutan')
+          .select('*, sopir:sopir_id(profile_id)')
+          .gte('tahun', Number(from.slice(0, 4))).lte('tahun', Number(to.slice(0, 4))).order('id')),
       ]);
-
-      const kruByPengemudi = new Map<string, string>();
-      for (const j of (jadwalRes.data || []) as { pengemudi: string | null; pengangkut: string | null }[]) {
-        if (j.pengemudi && j.pengangkut && !kruByPengemudi.has(j.pengemudi.trim().toLowerCase())) {
-          kruByPengemudi.set(j.pengemudi.trim().toLowerCase(), j.pengangkut.trim());
-        }
-      }
 
       if (sopirListRes.error || buktiRes.error || opsRes.error || jadwalRes.error) {
         console.error('Error fetching per-driver report:', {
@@ -345,39 +321,58 @@ export async function GET(request: NextRequest) {
         sopir_id: string;
         foto_path: string;
         keterangan: string | null;
+        lokasi_nama: string | null;
+        tps_id: string | null;
         lat: number | null;
         lng: number | null;
         status_validasi: string | null;
         created_at: string;
-        perjalanan: { armada: { plat_nomor: string; jenis: string } | null } | null;
+        perjalanan: { armada_id: string; armada: { plat_nomor: string; jenis: string } | null } | null;
       }
 
       interface OpsDriverRow {
         id: string;
         tanggal_operasional: string;
         personil: string;
+        sopir_id: string | null;
+        pengangkut: string | null;
+        armada_id: string;
         lokasi: string;
         biaya_bbm: number;
         foto_path: string | null;
         bukti_id: string | null;
         catatan: string | null;
         armada: { plat_nomor: string; jenis: string } | null;
-        bukti: BuktiOperasional | null;
+        bukti: BuktiDriverRow | null;
       }
 
       interface DriverReportItem {
-        waktuIso: string;
+        waktuIso: string | null;
+        tahun: number;
+        armadaId: string | null;
+        plat: string;
         armada: string;
         lokasi: string;
+        pengangkut: string | null;
         foto: FotoRef | null;
         fotoLabel: string;
-        biayaBbm: number;
+        biayaBbm: number | null;
         catatan: string;
+        status: string;
       }
 
-      const drivers = sopirListRes.data || [];
-      const buktiList = (buktiRes.data || []) as unknown as BuktiDriverRow[];
+      const allDrivers = sopirListRes.data || [];
+      const pemilikOps = (o: OpsDriverRow) => o.sopir_id || o.bukti?.sopir_id
+        || pemilikJadwal({ pengemudi: o.personil }, allDrivers);
+      const buktiList = ((buktiRes.data || []) as unknown as BuktiDriverRow[])
+        .filter(b => b.status_validasi === 'valid' && lokasiBukti(b));
       const opsList = (opsRes.data || []) as unknown as OpsDriverRow[];
+      const jadwalList = (jadwalRes.data || []).map(j => ({ ...j, profile_id: j.sopir?.profile_id ?? null }))
+        .filter(j => j.tahun >= Number(from.slice(0, 4)) && j.tahun <= Number(to.slice(0, 4)));
+      const drivers = selectedSopir ? allDrivers.filter(d => d.id === selectedSopir.id) : [...allDrivers];
+      if (!selectedSopir && opsList.some(o => !allDrivers.some(d => d.id === pemilikOps(o)))) {
+        drivers.push({ id: '', nama_lengkap: 'Data lama tanpa identitas sopir' });
+      }
 
       const wsSummary = wb.addWorksheet('Ringkasan Per Sopir');
       wsSummary.columns = [
@@ -385,68 +380,85 @@ export async function GET(request: NextRequest) {
         { header: 'Nama Sopir', key: 'nama', width: 28 },
         { header: 'Jumlah Pengangkutan', key: 'jumlah', width: 22 },
         { header: 'Total Biaya BBM (Rp)', key: 'bbm', width: 22 },
+        { header: 'TPS Belum Terverifikasi', key: 'belum', width: 26 },
       ];
 
       let driverIdx = 0;
       for (const driver of drivers) {
         driverIdx++;
-        const driverNameNorm = driver.nama_lengkap.trim().toLowerCase();
-        const driverOps = opsList.filter((o) => milikSopir(o, driver));
+        const driverOps = opsList.filter(o => driver.id ? pemilikOps(o) === driver.id
+          : !allDrivers.some(d => d.id === pemilikOps(o)));
         const usedBuktiIds = new Set(
           driverOps.map((o) => o.bukti_id).filter((id): id is string => Boolean(id))
         );
         const driverBukti = buktiList.filter(
           (b) => b.sopir_id === driver.id && !usedBuktiIds.has(b.id)
         );
+        const driverJadwal = driver.id ? jadwalList.filter(j => pemilikJadwal(j, allDrivers) === driver.id) : [];
+        const sesuaiJadwal = (j: typeof jadwalList[number], item: DriverReportItem) =>
+          j.tahun === item.tahun && cocokTps(j, item) && (j.armada_id && item.armadaId
+            ? j.armada_id === item.armadaId
+            : j.plat_nomor.trim().toUpperCase() === item.plat.trim().toUpperCase());
+        const isiBukti = (b: BuktiDriverRow): DriverReportItem => {
+          const item: DriverReportItem = {
+            waktuIso: b.created_at, tahun: tahunWib(b.created_at),
+            armadaId: b.perjalanan?.armada_id || null, plat: b.perjalanan?.armada?.plat_nomor || '',
+            armada: b.perjalanan?.armada ? `${b.perjalanan.armada.plat_nomor} (${b.perjalanan.armada.jenis})` : '-',
+            lokasi: lokasiBukti(b), pengangkut: null,
+            foto: b.foto_path ? { bucket: 'bukti-pengangkutan', path: b.foto_path } : null,
+            fotoLabel: 'Foto tidak tersedia', biayaBbm: null, catatan: b.keterangan || '-',
+            status: 'Valid — BBM belum dicatat',
+          };
+          item.pengangkut = [...new Set(driverJadwal.filter(j => sesuaiJadwal(j, item)).map(j => j.pengangkut).filter(Boolean))].join(', ') || null;
+          return item;
+        };
 
         const items: DriverReportItem[] = [];
 
         for (const o of driverOps) {
-          items.push({
+          const valid = o.bukti?.status_validasi === 'valid' && o.bukti.sopir_id === driver.id
+            && o.armada_id === o.bukti.perjalanan?.armada_id
+            && cocokTps({ lokasi: o.lokasi }, { lokasi: lokasiBukti(o.bukti), tps_id: o.bukti.tps_id });
+          const item: DriverReportItem = valid ? isiBukti(o.bukti!) : {
             waktuIso: o.tanggal_operasional,
+            tahun: tahunWib(o.tanggal_operasional),
+            armadaId: o.armada_id, plat: o.armada?.plat_nomor || '',
             armada: o.armada ? `${o.armada.plat_nomor} (${o.armada.jenis})` : '-',
             lokasi: o.lokasi,
-            foto: o.bukti?.foto_path
-              ? { bucket: 'bukti-pengangkutan', path: o.bukti.foto_path }
-              : o.foto_path
-              ? { bucket: 'laporan-operasional', path: o.foto_path }
-              : null,
-            fotoLabel: 'Tanpa Foto',
-            biayaBbm: Number(o.biaya_bbm || 0),
-            catatan: o.catatan || '-',
-          });
+            pengangkut: null, foto: null, fotoLabel: 'Belum ada bukti terverifikasi', biayaBbm: null,
+            catatan: '', status: 'Catatan operasional tanpa bukti terverifikasi',
+          };
+          item.biayaBbm = Number(o.biaya_bbm || 0);
+          item.pengangkut = o.pengangkut;
+          item.catatan = o.catatan || '-';
+          if (valid) item.status = 'Valid — BBM dicatat';
+          items.push(item);
         }
 
-        for (const b of driverBukti) {
-          const lokasiMatch = b.keterangan?.match(/\[Lokasi:\s*([^\]]+)\]/i);
-          const lokasiText = lokasiMatch
-            ? lokasiMatch[1].trim()
-            : b.lat != null && b.lng != null
-            ? `${b.lat.toFixed(5)}, ${b.lng.toFixed(5)}`
-            : '-';
-
+        for (const b of driverBukti) items.push(isiBukti(b));
+        for (const j of driverJadwal) {
+          if (items.some(it => it.status.startsWith('Valid') && sesuaiJadwal(j, it))
+            || items.some(it => !it.waktuIso && sesuaiJadwal(j, it))) continue;
           items.push({
-            waktuIso: b.created_at,
-            armada: b.perjalanan?.armada
-              ? `${b.perjalanan.armada.plat_nomor} (${b.perjalanan.armada.jenis})`
-              : '-',
-            lokasi: lokasiText,
-            foto: b.foto_path ? { bucket: 'bukti-pengangkutan', path: b.foto_path } : null,
-            fotoLabel: 'Tanpa Foto',
-            biayaBbm: 0,
-            catatan: b.keterangan || '-',
+            waktuIso: null, tahun: j.tahun, armadaId: j.armada_id, plat: j.plat_nomor,
+            armada: `${j.plat_nomor} (${j.jenis_armada})`, lokasi: j.lokasi, pengangkut: j.pengangkut,
+            foto: null, fotoLabel: 'Belum ada bukti terverifikasi', biayaBbm: null,
+            catatan: `Penugasan tahun ${j.tahun}${j.keterangan ? ` — ${j.keterangan}` : ''}`,
+            status: 'Belum ada bukti terverifikasi',
           });
         }
 
-        items.sort((a, b) => new Date(b.waktuIso).getTime() - new Date(a.waktuIso).getTime());
+        items.sort((a, b) => (a.waktuIso || '9999').localeCompare(b.waktuIso || '9999') || a.lokasi.localeCompare(b.lokasi, 'id'));
         totalRowsCount += items.length;
+        if (totalRowsCount > MAX_REPORT_ROWS) throw new BatasBarisLaporanError(totalRowsCount);
 
-        const driverTotalBbm = items.reduce((s, it) => s + it.biayaBbm, 0);
+        const driverTotalBbm = items.reduce((s, it) => s + (it.biayaBbm ?? 0), 0);
         const sumRow = wsSummary.addRow({
           no: driverIdx,
           nama: driver.nama_lengkap,
-          jumlah: items.length,
+          jumlah: items.filter(it => it.status === 'Valid — BBM dicatat' || it.status === 'Valid — BBM belum dicatat').length,
           bbm: driverTotalBbm,
+          belum: items.filter(it => !it.waktuIso).length,
         });
         sumRow.getCell('bbm').numFmt = '#,##0';
 
@@ -468,6 +480,7 @@ export async function GET(request: NextRequest) {
             'Biaya BBM (Rp)',
             'Waktu (WIB)',
             'Catatan',
+            'Status',
           ]);
           headerRow.font = { bold: true };
           headerRow.fill = {
@@ -485,49 +498,60 @@ export async function GET(request: NextRequest) {
             { width: 18 },
             { width: 24 },
             { width: 34 },
+            { width: 34 },
           ];
-
-          const kru = kruByPengemudi.get(driverNameNorm);
-          const pengemudiDanPersonil = kru
-            ? `${driver.nama_lengkap} (Personel: ${kru})`
-            : driver.nama_lengkap;
 
           for (const [idx, it] of items.entries()) {
             const r = wsDriver.addRow([
               idx + 1,
-              pengemudiDanPersonil,
+              it.pengangkut ? `${driver.nama_lengkap} (Personel: ${it.pengangkut})` : driver.nama_lengkap,
               it.armada,
               it.lokasi,
               '',
               it.biayaBbm,
-              formatWIB(it.waktuIso),
+              it.waktuIso ? formatWIB(it.waktuIso) : null,
               it.catatan,
+              it.status,
             ]);
             r.getCell(6).numFmt = '#,##0';
             fotos.push([r, 5, it.foto, it.fotoLabel]);
           }
 
+          const endRow = wsDriver.rowCount;
           const totalDriverRow = wsDriver.addRow([
             '',
             '',
             '',
             'TOTAL BIAYA BBM',
             '',
-            driverTotalBbm,
+            { formula: `SUM(F5:F${endRow})`, result: driverTotalBbm },
             '',
             '',
           ]);
           totalDriverRow.font = { bold: true };
           totalDriverRow.getCell(6).numFmt = '#,##0';
+          sumRow.getCell('bbm').value = { formula: `'${wsDriver.name.replace(/'/g, "''")}'!F${totalDriverRow.number}`, result: driverTotalBbm };
+          wsDriver.eachRow(row => {
+            row.font = { name: 'Arial', size: 11, ...row.font };
+            row.alignment = { vertical: 'middle', wrapText: true };
+          });
+          headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
+          wsDriver.views = [{ state: 'frozen', ySplit: 4 }];
+          wsDriver.autoFilter = `A4:I${endRow}`;
+          wsDriver.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
         }
       }
-
-      wsSummary.getRow(1).font = { bold: true };
-      wsSummary.getRow(1).fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFE2E8F0' },
-      };
+      if (drivers.length > 0) {
+        const endRow = wsSummary.rowCount;
+        const totalBbm = opsList.filter(o => !selectedSopir || pemilikOps(o) === selectedSopir.id)
+          .reduce((sum, o) => sum + Number(o.biaya_bbm || 0), 0);
+        const totals = wsSummary.addRow({ nama: 'TOTAL', bbm: { formula: `SUM(D2:D${endRow})`, result: totalBbm } });
+        totals.font = { bold: true };
+        totals.getCell(4).numFmt = '#,##0';
+        wsSummary.autoFilter = `A1:E${endRow}`;
+      }
+      rapihkanWorksheet(wsSummary);
+      wsSummary.eachRow(row => { row.font = { name: 'Arial', size: 11, ...row.font }; });
     }
 
     // 3. Ambil data Laporan Operasional & BBM (Input Kabid) jika diminta

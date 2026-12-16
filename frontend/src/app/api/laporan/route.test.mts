@@ -33,6 +33,8 @@ function loadSource<T>(relative: string, dependencies: Record<string, unknown> =
 
 const date = loadSource('../../../lib/format/date.ts');
 const jadwal = loadSource('../../../lib/jadwal.ts');
+const laporan = loadSource('../../../lib/kabid/laporan.ts');
+const bukti = loadSource('../../../lib/sopir/bukti.ts');
 const ids = {
   kabid: '11111111-1111-4111-8111-111111111111',
   bukti: '33333333-3333-4333-8333-333333333333',
@@ -41,17 +43,20 @@ const ids = {
 };
 const time = '2026-12-12T03:00:00.000Z';
 const operational = { id: ids.laporan, tanggal_operasional: time, personil: 'Sopir Fixture', lokasi: 'TPS Fixture',
-  biaya_bbm: 150000, foto_path: null, bukti_id: null, catatan: 'Fixture',
+  biaya_bbm: 150000, foto_path: null, bukti_id: null, catatan: 'Fixture', sopir_id: null,
+  armada_id: 'armada-a', pengangkut: 'Kru Fixture',
   armada: { plat_nomor: 'E 1234 XX', jenis: 'Arm Roll' }, pembuat: { nama_lengkap: 'Kabid Fixture' }, bukti: null };
 const complaint = { kode_tiket: 'SLP-2612-FIXTURE1', created_at: time, nama_pelapor: 'Warga Fixture',
   no_telepon: '080000000000', deskripsi_lokasi: 'TPS Fixture', status: 'diproses', petugas: { nama_lengkap: 'Kabid Fixture' } };
 const journey = { mulai_at: time, selesai_at: null, status: 'aktif', ringkasan: 'Fixture',
   armada: operational.armada, sopir: { nama_lengkap: 'Sopir Fixture' }, bukti_pengangkutan: [] };
 const schedule = { id: 'schedule-0', tahun: 2026, nomor_urut: 1, pengemudi: 'Sopir Fixture', pengangkut: 'Kru Fixture', plat_nomor: 'E 1234 XX',
+  armada_id: 'armada-a', sopir: null,
   jenis_armada: 'Arm Roll', lokasi: 'TPS Fixture', senin: true, selasa: true, rabu: true, kamis: true,
   jumat: true, sabtu: true, minggu: false, keterangan: 'Pagi' };
 const proof = { id: ids.bukti, sopir_id: ids.sopir, foto_path: null, keterangan: '[Lokasi: TPS Fixture]',
-  lat: -6.9, lng: 108.4, status_validasi: 'valid', created_at: time, perjalanan: { armada: operational.armada } };
+  lokasi_nama: 'TPS Fixture', tps_id: null,
+  lat: -6.9, lng: 108.4, status_validasi: 'valid', created_at: time, perjalanan: { armada_id: 'armada-a', armada: operational.armada } };
 type Hit = { table: string; method: string; url: URL };
 type Row = Record<string, unknown>;
 type Options = {
@@ -72,8 +77,11 @@ function setup(options: Options = {}) {
   };
   function page(rows: Row[], url: URL) {
     if (options.empty) return Response.json([]);
-    const tahun = url.searchParams.get('tahun');
-    if (tahun) rows = rows.filter((row) => `eq.${row.tahun}` === tahun);
+    for (const value of url.searchParams.getAll('tahun')) {
+      const [operator, year] = value.split('.');
+      rows = rows.filter(row => operator === 'gte' ? Number(row.tahun) >= Number(year)
+        : operator === 'lte' ? Number(row.tahun) <= Number(year) : Number(row.tahun) === Number(year));
+    }
     const order = url.searchParams.get('order')?.split(',') ?? [];
     rows = [...rows].sort((a, b) => {
       for (const item of order) {
@@ -132,6 +140,8 @@ function setup(options: Options = {}) {
     } },
     '@/lib/format/date': date,
     '@/lib/jadwal': jadwal,
+    '@/lib/kabid/laporan': laporan,
+    '@/lib/sopir/bukti': bukti,
   });
   return { GET: (query = 'jenis=operasional&from=2026-12-12&to=2026-12-12') => route.GET({ nextUrl: new URL(`http://localhost/api/laporan?${query}`) }), hits, downloads };
 }
@@ -207,8 +217,8 @@ test('ekspor sopir terpilih menerapkan filter personil serta batas waktu WIB', a
 
 const sopirSenama = '77777777-7777-4777-8777-777777777777';
 const operasiSenama = [
-  { ...operational, id: 'a', bukti_id: ids.bukti, bukti: { sopir_id: ids.sopir, foto_path: 'a.png' } },
-  { ...operational, id: 'b', lokasi: 'TPS B', biaya_bbm: 90000, bukti_id: 'bukti-b', bukti: { sopir_id: sopirSenama, foto_path: 'b.png' } },
+  { ...operational, id: 'a', bukti_id: ids.bukti, bukti: { ...proof, foto_path: 'a.png' } },
+  { ...operational, id: 'b', lokasi: 'TPS B', biaya_bbm: 90000, bukti_id: 'bukti-b', bukti: { ...proof, id: 'bukti-b', lokasi_nama: 'TPS B', sopir_id: sopirSenama, foto_path: 'b.png' } },
 ];
 
 for (const jenis of ['semua', 'operasional', 'supir']) test(`ekspor ${jenis} menyaring sopir senama dan mempertahankan input tanpa bukti`, async () => {
@@ -217,7 +227,7 @@ for (const jenis of ['semua', 'operasional', 'supir']) test(`ekspor ${jenis} men
   assert.equal(response.status, 200);
   const wb = await readWorkbook(response);
   const ws = wb.getWorksheet(jenis === 'supir' ? 'Sopir Fixture' : 'Operasional & BBM')!;
-  assert.equal(ws.lastRow!.getCell(6).value, 170000);
+  assert.equal(ws.lastRow!.getCell(6).result ?? ws.lastRow!.getCell(6).value, 170000);
   assert.equal(ws.rowCount, jenis === 'supir' ? 7 : 4);
   assert.deepEqual(s.downloads.map(({ path }) => path), ['a.png']);
   const query = s.hits.find(({ table }) => table === 'laporan_operasional')!.url.searchParams;
@@ -231,8 +241,8 @@ test('rekap per sopir senama memisahkan BBM dan lokasi sesuai bukti', async () =
   } });
   const wb = await readWorkbook(await s.GET('jenis=supir&from=2026-12-12&to=2026-12-12'));
   const summary = wb.getWorksheet('Ringkasan Per Sopir')!;
-  assert.equal(summary.getRow(2).getCell(4).value, 150000);
-  assert.equal(summary.getRow(3).getCell(4).value, 90000);
+  assert.equal(summary.getRow(2).getCell(4).result, 150000);
+  assert.equal(summary.getRow(3).getCell(4).result, 90000);
   assert.equal(wb.getWorksheet('Sopir Fixture')!.getRow(5).getCell(4).value, 'TPS Fixture');
   assert.equal(wb.getWorksheet('Sopir Fixture (2)')!.getRow(5).getCell(4).value, 'TPS B');
 });
@@ -385,7 +395,7 @@ test('ekspor per supir mempertahankan nama kru pada baris operasional dan bukti'
   const ws = wb.getWorksheet('Sopir Fixture')!;
   assert.equal(ws.getRow(5).getCell(2).value, 'Sopir Fixture (Personel: Kru Fixture)');
   assert.equal(ws.getRow(6).getCell(2).value, 'Sopir Fixture (Personel: Kru Fixture)');
-  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(4).value, 150000);
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(4).result, 150000);
 });
 
 function repeatRows(row: Row, count: number): Row[] {
@@ -399,15 +409,15 @@ for (const jenis of ['operasional', 'supir']) test(`ekspor ${jenis} membaca 1.50
   assert.equal(response.status, 200);
   const wb = await readWorkbook(response);
   const ws = wb.getWorksheet(jenis === 'supir' ? 'Sopir Fixture' : 'Operasional & BBM')!;
-  assert.equal(ws.rowCount, jenis === 'supir' ? 1505 : 1502);
-  assert.equal(ws.lastRow!.getCell(6).value, 200000);
-  if (jenis === 'supir') assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(3).value, 1500);
+  assert.equal(ws.rowCount, jenis === 'supir' ? 1506 : 1502);
+  assert.equal(ws.lastRow!.getCell(6).result ?? ws.lastRow!.getCell(6).value, 200000);
+  if (jenis === 'supir') assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(3).value, 0, 'Catatan tanpa bukti bukan pengangkutan terverifikasi');
   const pages = s.hits.filter((hit) => hit.table === 'laporan_operasional');
   assert.deepEqual(pages.map(({ url }) => url.searchParams.get('offset')), ['0', '1000']);
   for (const { url } of pages) {
     assert.equal(url.searchParams.get('limit'), '1000');
     assert.equal(url.searchParams.get('order'), 'tanggal_operasional.desc,id.asc');
-    assert.equal(url.searchParams.get('personil'), 'ilike.Sopir Fixture');
+    assert.equal(url.searchParams.get('personil'), jenis === 'supir' ? null : 'ilike.Sopir Fixture');
     assert.deepEqual(url.searchParams.getAll('tanggal_operasional'), ['gte.2026-12-11T17:00:00.000Z', 'lte.2026-12-12T16:59:59.999Z']);
   }
 });
@@ -442,7 +452,7 @@ test('ekspor per supir membaca seluruh halaman bukti dengan filter sopir dan val
   assert.deepEqual(pages.map(({ url }) => url.searchParams.get('offset')), ['0', '1000']);
   for (const { url } of pages) {
     assert.equal(url.searchParams.get('order'), 'created_at.desc,id.asc');
-    assert.equal(url.searchParams.get('status_validasi'), 'neq.tidak_valid');
+    assert.equal(url.searchParams.get('status_validasi'), 'eq.valid');
     assert.equal(url.searchParams.get('sopir_id'), `eq.${ids.sopir}`);
     assert.deepEqual(url.searchParams.getAll('created_at'), ['gte.2026-12-11T17:00:00.000Z', 'lte.2026-12-12T16:59:59.999Z']);
   }
@@ -450,7 +460,7 @@ test('ekspor per supir membaca seluruh halaman bukti dengan filter sopir dan val
 
 test('ekspor per supir menemukan kru yang baru tersedia pada halaman kedua jadwal', async () => {
   const rows = repeatRows(schedule, 1500).map((row, i) => ({ ...row, pengemudi: i === 1499 ? 'Sopir Fixture' : 'Sopir Lain', pengangkut: 'Kru Halaman Kedua' }));
-  const s = setup({ rows: { jadwal_pengangkutan: rows } });
+  const s = setup({ rows: { jadwal_pengangkutan: rows, laporan_operasional: [] } });
   const response = await s.GET('jenis=supir&from=2026-12-12&to=2026-12-12');
   assert.equal(response.status, 200);
   assert.equal((await readWorkbook(response)).getWorksheet('Sopir Fixture')!.getRow(5).getCell(2).value, 'Sopir Fixture (Personel: Kru Halaman Kedua)');
@@ -466,14 +476,14 @@ test('ekspor per supir menyertakan sopir aktif pada halaman kedua profil', async
   const response = await s.GET('jenis=supir&from=2026-12-12&to=2026-12-12');
   assert.equal(response.status, 200);
   const wb = await readWorkbook(response);
-  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.rowCount, 1501);
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.rowCount, 1502);
   assert.equal(wb.getWorksheet('Z Sopir Fixture')!.getRow(5).getCell(6).value, 150000);
   const pages = s.hits.filter((hit) => hit.table === 'profiles' && hit.url.searchParams.has('role'));
   assert.deepEqual(pages.map(({ url }) => url.searchParams.get('offset')), ['0', '1000']);
   for (const { url } of pages) {
     assert.equal(url.searchParams.get('order'), 'nama_lengkap.asc,id.asc');
     assert.equal(url.searchParams.get('role'), 'eq.sopir');
-    assert.equal(url.searchParams.get('is_active'), 'eq.true');
+    assert.equal(url.searchParams.get('is_active'), null, 'Sopir nonaktif tetap dapat memiliki riwayat');
   }
 });
 
@@ -546,4 +556,115 @@ for (const jenis of ['jadwal', 'semua']) test(`ekspor ${jenis} memberi label Jad
   assert.equal(ws.rowCount, 2);
   assert.equal(ws.getRow(2).getCell(6).value, 'TPS Tahun 2026');
   assert.equal(s.hits.find((hit) => hit.table === 'jadwal_pengangkutan')!.url.searchParams.get('tahun'), 'eq.2026');
+});
+
+test('rekap bulanan menggabungkan bukti Valid, snapshot kru dan penugasan tanpa menggandakan BBM', async () => {
+  const verified = { ...proof, lokasi_nama: 'TPS A', foto_path: 'a.png', created_at: '2026-12-31T16:59:59.000Z',
+    perjalanan: { armada_id: 'armada-a', armada: operational.armada } };
+  const s = setup({ rows: {
+    profiles: [{ id: ids.sopir, nama_lengkap: 'Sopir Fixture' }, { id: sopirSenama, nama_lengkap: 'Sopir B' }],
+    laporan_operasional: [{ ...operational, sopir_id: ids.sopir, armada_id: 'armada-a', lokasi: 'TPS A',
+      pengangkut: 'Kru Saat Dicatat', bukti_id: ids.bukti, bukti: verified }],
+    bukti_pengangkutan: [verified, { ...verified, id: 'valid-ab', lokasi_nama: 'TPS AB', foto_path: 'ab.png' },
+      { ...verified, id: 'pending', lokasi_nama: 'TPS C', status_validasi: 'menunggu', foto_path: 'pending.png' },
+      { ...verified, id: 'rejected', lokasi_nama: 'TPS D', status_validasi: 'tidak_valid', foto_path: 'rejected.png' }],
+    jadwal_pengangkutan: [
+      ...['TPS A', 'TPS AB', 'TPS C'].map((lokasi, i) => ({ ...schedule, id: `a-${i}`, lokasi, armada_id: 'armada-a',
+        sopir: { profile_id: ids.sopir }, pengangkut: `Kru ${lokasi}` })),
+      { ...schedule, id: 'b', lokasi: 'TPS B', sopir: { profile_id: sopirSenama }, pengemudi: 'Sopir B' },
+      { ...schedule, id: 'old', tahun: 2025, lokasi: 'TPS Tahun Lama' },
+    ],
+  } });
+  const response = await s.GET('jenis=supir&from=2026-12-01&to=2026-12-31');
+  assert.equal(response.status, 200);
+  const wb = await readWorkbook(response);
+  const ws = wb.getWorksheet('Sopir Fixture')!;
+  const rows = ws.getRows(5, ws.rowCount - 5)!;
+  assert.equal(rows.length, 3);
+  const a = rows.find(row => row.getCell(4).value === 'TPS A')!;
+  const ab = rows.find(row => row.getCell(4).value === 'TPS AB')!;
+  const pending = rows.find(row => row.getCell(4).value === 'TPS C')!;
+  assert.match(String(a.getCell(2).value), /Kru Saat Dicatat/);
+  assert.match(String(ab.getCell(2).value), /Kru TPS AB/);
+  assert.match(String(a.getCell(7).value), /31 Desember 2026.*23\.59 WIB/);
+  assert.equal(a.getCell(6).value, 150000);
+  assert.equal(ab.getCell(6).value, null, 'BBM belum dicatat tidak boleh direka');
+  assert.equal(pending.getCell(5).value, 'Belum ada bukti terverifikasi');
+  assert.equal(pending.getCell(6).value, null);
+  assert.equal(pending.getCell(7).value, null);
+  assert.match(String(pending.getCell(9).value), /Belum ada bukti/);
+  assert.deepEqual(ws.lastRow!.getCell(6).value, { formula: 'SUM(F5:F7)', result: 150000 });
+  assert.equal(ws.getImages().length, 2);
+  assert.deepEqual(s.downloads.map(({ path }) => path).sort(), ['a.png', 'ab.png']);
+  assert.equal(ws.views[0].state, 'frozen');
+  assert.equal((ws.views[0] as { ySplit: number }).ySplit, 4);
+  assert.ok(ws.autoFilter);
+  assert.equal(wb.getWorksheet('Sopir B')!.getRow(5).getCell(4).value, 'TPS B');
+  const summary = wb.getWorksheet('Ringkasan Per Sopir')!;
+  const summaryDriver = summary.getRows(2, 2)!.find(row => row.getCell(2).value === 'Sopir Fixture')!;
+  assert.equal(summaryDriver.getCell(3).value, 2);
+  assert.equal(summaryDriver.getCell(5).value, 1);
+  assert.deepEqual(summary.lastRow!.getCell(4).value, { formula: 'SUM(D2:D3)', result: 150000 });
+  assert.equal(s.hits.find(hit => hit.table === 'bukti_pengangkutan')!.url.searchParams.get('status_validasi'), 'eq.valid');
+});
+
+test('rekap satu sopir memakai identitas eksplisit setelah nama berubah dan menolak foto TPS mirip', async () => {
+  const s = setup({ rows: {
+    laporan_operasional: [{ ...operational, sopir_id: ids.sopir, personil: 'Nama Lama', armada_id: 'a', lokasi: 'TPS A',
+      bukti_id: ids.bukti, bukti: { ...proof, foto_path: 'wrong.png', lokasi_nama: 'TPS AB', perjalanan: { armada_id: 'a', armada: operational.armada } } }],
+    bukti_pengangkutan: [],
+    jadwal_pengangkutan: [{ ...schedule, lokasi: 'TPS Orang Lain', sopir: { profile_id: sopirSenama } }],
+  } });
+  const response = await s.GET(`jenis=supir&from=2026-12-01&to=2026-12-31&sopirId=${ids.sopir}`);
+  assert.equal(response.status, 200);
+  const wb = await readWorkbook(response);
+  const ws = wb.getWorksheet('Sopir Fixture')!;
+  assert.equal(ws.getRow(5).getCell(4).value, 'TPS A');
+  assert.equal(ws.getImages().length, 0);
+  assert.deepEqual(s.downloads, []);
+  assert.equal(ws.rowCount, 6);
+  assert.match(String(ws.getRow(5).getCell(9).value), /tanpa bukti terverifikasi/i);
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(3).value, 0);
+});
+
+test('rekap tidak menebak sopir senama pada data lama dan tetap menjumlahkan BBM sekali', async () => {
+  const s = setup({ rows: {
+    profiles: [ids.sopir, sopirSenama].map(id => ({ id, nama_lengkap: 'Sopir Fixture' })),
+    laporan_operasional: [operational], bukti_pengangkutan: [], jadwal_pengangkutan: [schedule],
+  } });
+  const wb = await readWorkbook(await s.GET('jenis=supir&from=2026-12-01&to=2026-12-31'));
+  assert.equal(wb.getWorksheet('Sopir Fixture'), undefined, 'Nama ambigu tidak boleh diberi riwayat/penugasan');
+  assert.equal(wb.getWorksheet('Sopir Fixture (2)'), undefined);
+  assert.equal(wb.getWorksheet('Data lama tanpa identitas sopir')!.getRow(5).getCell(6).value, 150000);
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.lastRow!.getCell(4).result, 150000);
+});
+
+test('rekap per sopir menerapkan batas 10.000 pada gabungan laporan dan bukti sebelum mengunduh foto', async () => {
+  const s = setup({ rows: {
+    laporan_operasional: repeatRows(operational, 6000),
+    bukti_pengangkutan: repeatRows({ ...proof, foto_path: 'fixture.png' }, 4001),
+    jadwal_pengangkutan: [],
+  } });
+  const response = await s.GET('jenis=supir&from=2026-12-01&to=2026-12-31');
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /10.000.*10001/);
+  assert.deepEqual(s.downloads, []);
+});
+
+test('bukti pada awal tahun WIB memakai penugasan tahun baru dan armada aktualnya', async () => {
+  const s = setup({ rows: {
+    laporan_operasional: [],
+    bukti_pengangkutan: [{ ...proof, created_at: '2026-12-31T17:00:00Z' }],
+    jadwal_pengangkutan: [
+      { ...schedule, tahun: 2026, pengangkut: 'Kru Lama' },
+      { ...schedule, id: 'baru', tahun: 2027, pengangkut: 'Kru Baru' },
+      { ...schedule, id: 'armada-lain', tahun: 2027, armada_id: 'armada-b', plat_nomor: 'E 5678 YY', pengangkut: 'Kru Armada Lain' },
+    ],
+  } });
+  const wb = await readWorkbook(await s.GET('jenis=supir&from=2027-01-01&to=2027-01-31'));
+  const ws = wb.getWorksheet('Sopir Fixture')!;
+  assert.match(String(ws.getRow(5).getCell(2).value), /Kru Baru/);
+  assert.doesNotMatch(String(ws.getRow(5).getCell(2).value), /Kru Lama|Kru Armada Lain/);
+  assert.match(String(ws.getRow(5).getCell(7).value), /1 Januari 2027.*00\.00/);
+  assert.match(String(ws.getRow(6).getCell(3).value), /E 5678 YY/);
 });

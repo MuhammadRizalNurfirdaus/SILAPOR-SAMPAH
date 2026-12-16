@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import { createSignedObjectUrl } from '@/lib/storage/idrive';
 import { lokasiBukti } from '@/lib/sopir/bukti';
 import { hitungPengangkutanMingguan } from '@/lib/jadwal';
+import { ambilBarisLaporan } from '@/lib/kabid/laporan';
+import { Alert } from '@/components/ui/Alert';
 import { FormLaporan } from './FormLaporan';
 import {
   BuktiSopirOption,
@@ -21,24 +23,27 @@ export const dynamic = 'force-dynamic';
 export default async function KabidLaporanPage() {
   const supabase = await createClient();
 
-  const [armadaRes, sopirRes, logsRes, buktiRes, jadwalRes] = await Promise.all([
-    supabase
+  let loadError = '';
+  const results = await Promise.all([
+    ambilBarisLaporan(supabase
       .from('armada')
       .select('id, plat_nomor, jenis, wilayah')
       .eq('is_active', true)
-      .order('plat_nomor'),
-    supabase
+      .order('plat_nomor').order('id')),
+    ambilBarisLaporan(supabase
       .from('profiles')
       .select('id, nama_lengkap, username')
       .eq('role', 'sopir')
       .eq('is_active', true)
-      .order('nama_lengkap'),
-    supabase
+      .order('nama_lengkap').order('id')),
+    ambilBarisLaporan(supabase
       .from('laporan_operasional')
       .select(`
         id,
         tanggal_operasional,
         personil,
+        sopir_id,
+        pengangkut,
         lokasi,
         biaya_bbm,
         foto_path,
@@ -46,11 +51,12 @@ export default async function KabidLaporanPage() {
         catatan,
         armada:armada_id (plat_nomor, jenis),
         pembuat:dibuat_oleh (nama_lengkap),
-        bukti:bukti_id (foto_path, keterangan)
+        sopir:sopir_id (nama_lengkap),
+        bukti:bukti_id (foto_path, keterangan, status_validasi, created_at)
       `)
       .order('tanggal_operasional', { ascending: false })
-      .limit(50),
-    supabase
+      .order('id')),
+    ambilBarisLaporan(supabase
       .from('bukti_pengangkutan')
       .select(`
         id,
@@ -60,26 +66,36 @@ export default async function KabidLaporanPage() {
         created_at,
         status_validasi,
         sopir_id,
+        tps_id,
+        laporan_operasional (id),
         sopir:sopir_id (nama_lengkap),
         perjalanan:perjalanan_id (
           armada_id,
           armada:armada_id (plat_nomor, jenis)
         )
       `)
-      .neq('status_validasi', 'tidak_valid')
+      .eq('status_validasi', 'valid')
       .order('created_at', { ascending: false })
-      .limit(60),
-    supabase
+      .order('id')),
+    ambilBarisLaporan(supabase
       .from('jadwal_pengangkutan')
       .select('*, sopir:sopir_id(profile_id)')
       .order('nomor_urut', { ascending: true })
-      .order('lokasi', { ascending: true }),
-  ]);
+      .order('lokasi', { ascending: true }).order('id')),
+    ambilBarisLaporan(supabase.from('tps').select('id,nama').order('id')),
+  ]).catch(error => { loadError = error instanceof Error ? error.message : 'Coba muat ulang halaman.'; return null; });
+  if (!results) return <Alert type="error" title="Gagal memuat laporan operasional">{loadError}</Alert>;
+  const [armadaRes, sopirRes, logsRes, buktiRes, jadwalRes, tpsRes] = results;
+  if ([armadaRes, sopirRes, logsRes, buktiRes, jadwalRes, tpsRes].some(result => result.error)) {
+    return <Alert type="error" title="Gagal memuat laporan operasional">Data belum dapat dimuat lengkap. Muat ulang halaman untuk mencoba lagi.</Alert>;
+  }
 
   interface RawLaporanRow {
     id: string;
     tanggal_operasional: string;
     personil: string;
+    sopir_id: string | null;
+    pengangkut: string | null;
     lokasi: string;
     biaya_bbm: number;
     foto_path: string | null;
@@ -87,7 +103,8 @@ export default async function KabidLaporanPage() {
     catatan: string | null;
     armada: { plat_nomor: string; jenis: string } | null;
     pembuat: { nama_lengkap: string } | null;
-    bukti: { foto_path: string; keterangan: string | null } | null;
+    sopir: { nama_lengkap: string } | null;
+    bukti: { foto_path: string; keterangan: string | null; status_validasi: string; created_at: string } | null;
   }
 
   interface RawBuktiRow {
@@ -98,6 +115,8 @@ export default async function KabidLaporanPage() {
     created_at: string;
     status_validasi: string;
     sopir_id: string;
+    tps_id: string | null;
+    laporan_operasional: { id: string }[];
     sopir: { nama_lengkap: string } | null;
     perjalanan: {
       armada_id: string;
@@ -130,14 +149,17 @@ export default async function KabidLaporanPage() {
 
         return {
           id: row.id,
-          tanggal_operasional: row.tanggal_operasional,
+          tanggal_operasional: row.bukti?.created_at || row.tanggal_operasional,
           plat_nomor: row.armada?.plat_nomor || '-',
           jenis_armada: row.armada?.jenis || 'Armada',
           personil: row.personil,
+          sopir_id: row.sopir_id,
+          sopir_nama: row.sopir?.nama_lengkap || row.personil,
+          pengangkut: row.pengangkut,
           lokasi: row.lokasi,
           biaya_bbm: row.biaya_bbm,
           signed_foto_url: signedFotoUrl,
-          is_verified_sopir: Boolean(row.bukti_id),
+          is_verified_sopir: row.bukti?.status_validasi === 'valid',
           catatan: row.catatan,
           pembuat_nama: row.pembuat?.nama_lengkap || 'Kabid',
         };
@@ -170,6 +192,8 @@ export default async function KabidLaporanPage() {
           status_validasi: b.status_validasi || 'menunggu',
           lokasi,
           kecamatan: null,
+          tps_id: b.tps_id,
+          sudah_dilaporkan: Boolean(b.laporan_operasional?.length),
         };
       })
     ),
@@ -183,7 +207,7 @@ export default async function KabidLaporanPage() {
           Laporan Operasional, Biaya BBM &amp; Ekspor Excel
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          Verifikasi foto bukti pengangkutan dari Sopir serta input biaya BBM, personil, dan lokasi oleh Kepala Bidang.
+          Catat BBM dari bukti Valid sesuai sopir, penugasan, dan TPS, lalu unduh rekap bulanan.
         </p>
       </div>
 
@@ -198,6 +222,8 @@ export default async function KabidLaporanPage() {
           pengemudi: j.pengemudi,
           pengangkut: j.pengangkut,
           lokasi: j.lokasi,
+          tahun: j.tahun,
+          tps_id: tpsRes.data?.find(t => t.nama.trim().toLowerCase() === j.lokasi.trim().toLowerCase())?.id || null,
         }))}
         initialLogs={initialLogs}
       />

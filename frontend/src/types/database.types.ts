@@ -340,7 +340,9 @@ export type Database = {
           foto_path: string | null
           id: string
           lokasi: string
+          pengangkut: string | null
           personil: string
+          sopir_id: string | null
           tanggal_operasional: string
           updated_at: string
         }
@@ -355,7 +357,9 @@ export type Database = {
           foto_path?: string | null
           id?: string
           lokasi: string
+          pengangkut?: string | null
           personil: string
+          sopir_id?: string | null
           tanggal_operasional?: string
           updated_at?: string
         }
@@ -369,7 +373,9 @@ export type Database = {
           foto_path?: string | null
           id?: string
           lokasi?: string
+          pengangkut?: string | null
           personil?: string
+          sopir_id?: string | null
           tanggal_operasional?: string
           updated_at?: string
         }
@@ -391,6 +397,13 @@ export type Database = {
           {
             foreignKeyName: "laporan_operasional_dibuat_oleh_fkey"
             columns: ["dibuat_oleh"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "laporan_operasional_sopir_id_fkey"
+            columns: ["sopir_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]

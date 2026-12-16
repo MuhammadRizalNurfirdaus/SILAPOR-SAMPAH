@@ -6,6 +6,7 @@ import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { Alert } from '@/components/ui/Alert';
+import { rentangBulan } from '@/lib/kabid/laporan';
 
 interface SopirOption {
   id: string;
@@ -22,16 +23,11 @@ const DOWNLOAD_ERROR_MESSAGE = 'Laporan gagal diunduh. Periksa koneksi internet 
 export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
   const namaSopir = sopirList.map((s) => s.nama_lengkap.trim().toLowerCase());
   const namaGanda = new Set(namaSopir.filter((nama, i) => namaSopir.indexOf(nama) !== i));
-  // Hitung default tanggal (30 hari terakhir sampai hari ini dalam WIB)
-  const today = new Date();
-  const past30 = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-  const formatIsoDate = (d: Date) =>
-    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d);
-
+  const bulanIni = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()).slice(0, 7);
+  const [bulan, setBulan] = useState(bulanIni);
   const [sopirId, setSopirId] = useState<string>('semua');
-  const [from, setFrom] = useState(formatIsoDate(past30));
-  const [to, setTo] = useState(formatIsoDate(today));
+  const [from, setFrom] = useState(() => rentangBulan(bulanIni)!.from);
+  const [to, setTo] = useState(() => rentangBulan(bulanIni)!.to);
   const [isLoading, setIsLoading] = useState(false);
   const [errorState, setErrorState] = useState<string | null>(null);
   const [successInfo, setSuccessInfo] = useState<string | null>(null);
@@ -56,7 +52,7 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
     setIsLoading(true);
 
     try {
-      const url = `/api/laporan?jenis=semua&from=${encodeURIComponent(
+      const url = `/api/laporan?jenis=supir&from=${encodeURIComponent(
         from
       )}&to=${encodeURIComponent(to)}&sopirId=${encodeURIComponent(sopirId)}`;
 
@@ -149,13 +145,13 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
               Ekspor Excel
             </h2>
             <p className="mt-1 text-sm text-gray-600">
-              Unduh rekap operasional sesuai sopir dan rentang tanggal (WIB).
+              Unduh rekap bulanan berisi TPS, foto Valid, tanggal angkut, kru, armada, dan BBM per sopir (WIB).
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 [&>div]:min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 [&>div]:min-w-0">
             {/* 1. Filter Supir */}
-            <div className="sm:col-span-2 lg:col-span-1">
+            <div>
               <label htmlFor="ekspor-sopir" className="block text-sm font-semibold text-gray-700 mb-1.5">
                 Sopir <span className="text-danger">*</span>
               </label>
@@ -175,6 +171,16 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
               </Select>
             </div>
 
+            <div>
+              <label htmlFor="ekspor-bulan" className="block text-sm font-semibold text-gray-700 mb-1.5">Bulan laporan</label>
+              <Input id="ekspor-bulan" type="month" value={bulan} disabled={isLoading} className="min-w-0 text-base"
+                onChange={(e) => {
+                  setBulan(e.target.value);
+                  const range = rentangBulan(e.target.value);
+                  if (range) { setFrom(range.from); setTo(range.to); }
+                }} />
+            </div>
+
             {/* 2. Tanggal Mulai */}
             <div>
               <label htmlFor="ekspor-dari" className="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -184,7 +190,7 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
                 id="ekspor-dari"
                 type="date"
                 value={from}
-                onChange={(e) => setFrom(e.target.value)}
+                onChange={(e) => { setFrom(e.target.value); setBulan(''); }}
                 disabled={isLoading}
                 className="min-w-0 text-base"
                 required
@@ -200,7 +206,7 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
                 id="ekspor-sampai"
                 type="date"
                 value={to}
-                onChange={(e) => setTo(e.target.value)}
+                onChange={(e) => { setTo(e.target.value); setBulan(''); }}
                 disabled={isLoading}
                 className="min-w-0 text-base"
                 required
@@ -225,7 +231,7 @@ export function FormLaporan({ sopirList = [] }: FormLaporanProps) {
 
       <details className="border-t border-primary/20 text-sm text-gray-700">
         <summary className="min-h-[44px] cursor-pointer rounded py-3 font-semibold focus-visible:outline-2 focus-visible:outline-primary">Petunjuk ekspor</summary>
-        <p className="pb-3 leading-relaxed">Pilih Semua Sopir untuk rekap keseluruhan, atau pilih satu sopir. Rentang mencakup hari pertama dan terakhir dalam WIB. Gunakan periode lebih singkat bila unduhan terlalu besar.</p>
+        <p className="pb-3 leading-relaxed">Pilih Semua Sopir untuk ringkasan dan rincian tiap sopir, atau pilih satu sopir. Bulan laporan mengisi tanggal awal dan akhir secara otomatis; tanggal juga dapat diubah sendiri. TPS yang belum memiliki foto Valid ditandai belum terverifikasi, tanpa tanggal angkut atau BBM rekaan.</p>
       </details>
     </section>
   );
