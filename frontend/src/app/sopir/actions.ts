@@ -14,6 +14,7 @@ import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
 import { getCurrentSesiWib, isJadwalSesuaiWaktuWib } from '@/lib/jadwal';
 import { gpsLocationSchema } from '@/lib/validation/gps';
 import { isUsableGpsPoint, type GpsPoint } from '@/lib/sopir/tracking';
+import { cekAreaGarasi, formatJarakMeter, GARASI_KOORDINAT, parseKoordinatForm } from '@/lib/sopir/garasi';
 
 const MAX_FOTO_SIZE = 5 * 1024 * 1024; // 5 MB
 const unggahBuktiSchema = z.object({
@@ -30,6 +31,17 @@ export async function mulaiPerjalananAction(formData: FormData) {
 
   if (!armadaId) {
     return { error: 'Armada sesuai jadwal belum tersedia' };
+  }
+
+  const coords = parseKoordinatForm(formData);
+  if (!coords) {
+    return { error: 'GPS belum aktif. Aktifkan GPS di area garasi sebelum memulai perjalanan.' };
+  }
+  const { diGarasi, jarakM } = cekAreaGarasi(coords.lat, coords.lng);
+  if (!diGarasi) {
+    return {
+      error: `Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat dimulai di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`,
+    };
   }
 
   const supabase = await createClient();
@@ -100,6 +112,17 @@ export async function akhiriPerjalananAction(formData: FormData) {
 
   if (!perjalananId) {
     return { error: 'ID perjalanan tidak valid' };
+  }
+
+  const coords = parseKoordinatForm(formData);
+  if (!coords) {
+    return { error: 'GPS belum aktif. Aktifkan GPS di area garasi sebelum mengakhiri perjalanan.' };
+  }
+  const { diGarasi, jarakM } = cekAreaGarasi(coords.lat, coords.lng);
+  if (!diGarasi) {
+    return {
+      error: `Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat diakhiri di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`,
+    };
   }
 
   const supabase = await createClient();
