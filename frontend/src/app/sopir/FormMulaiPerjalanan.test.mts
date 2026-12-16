@@ -9,6 +9,10 @@ type Result = { error: string } | undefined;
 type GpsRequest = { success: PositionCallback; error: PositionErrorCallback; options: PositionOptions };
 const position = {
   timestamp: Date.now(),
+  coords: { latitude: -6.9709325, longitude: 108.5182266, accuracy: 10, altitude: null, altitudeAccuracy: null, heading: null, speed: null },
+} as GeolocationPosition;
+const positionOutside = {
+  timestamp: Date.now(),
   coords: { latitude: -6.9, longitude: 108.4, accuracy: 10, altitude: null, altitudeAccuracy: null, heading: null, speed: null },
 } as GeolocationPosition;
 const gpsFailure = (code: number) => ({ code, message: 'GPS unavailable', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }) as GeolocationPositionError;
@@ -92,7 +96,19 @@ test('submit menunggu GPS baru dan mengirim armada tepat satu kali setelah berha
   s.requests[1].success(position);
   await pending;
   assert.equal(s.submissions.length, 1);
-  assert.deepEqual([...s.submissions[0]], [['armada_id', 'armada-a']]);
+  assert.deepEqual([...s.submissions[0]], [['armada_id', 'armada-a'], ['lat', '-6.9709325'], ['lng', '108.5182266']]);
+});
+
+test('posisi di luar area garasi memunculkan alert dan menonaktifkan tombol mulai', async (t) => {
+  const s = await setup(t);
+  s.retry()();
+  s.requests[1].success(positionOutside);
+  await settle();
+  assert.equal(s.button().disabled, true);
+  assert.match(text(s.render()), /Harus Berada di Area Garasi/);
+  const warning = find(s.render(), node => node.type === Alert && node.props?.type === 'warning');
+  assert.ok(warning);
+  assert.match(text(Alert(warning.props)), /Di Luar Area Garasi/);
 });
 
 test('submit ganda saat GPS diperiksa atau action berjalan hanya mengirim satu perjalanan dan bisa retry setelah gagal', async (t) => {

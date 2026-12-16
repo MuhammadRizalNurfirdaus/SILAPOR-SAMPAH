@@ -41,7 +41,29 @@ function setup(rpcError = false) {
   const form = new FormData();
   form.set('armada_id', 'armada');
   form.set('perjalanan_id', 'trip');
+  form.set('lat', '-6.9709325');
+  form.set('lng', '108.5182266');
   return { actions, form, invalidated, calls, redirect };
+}
+
+for (const action of ['mulaiPerjalananAction', 'akhiriPerjalananAction'] as const) {
+  test(`${action}: menolak jika GPS tidak aktif atau di luar area garasi`, async () => {
+    const s = setup();
+    const noGps = new FormData();
+    noGps.set('armada_id', 'armada');
+    noGps.set('perjalanan_id', 'trip');
+    const resNoGps = await s.actions[action](noGps);
+    assert.match(resNoGps.error, /GPS belum aktif/i);
+
+    const outside = new FormData();
+    outside.set('armada_id', 'armada');
+    outside.set('perjalanan_id', 'trip');
+    outside.set('lat', '-6.9');
+    outside.set('lng', '108.4');
+    const resOutside = await s.actions[action](outside);
+    assert.match(resOutside.error, /area garasi/i);
+    assert.equal(s.calls.length, 0);
+  });
 }
 
 for (const action of ['mulaiPerjalananAction', 'akhiriPerjalananAction'] as const) {
