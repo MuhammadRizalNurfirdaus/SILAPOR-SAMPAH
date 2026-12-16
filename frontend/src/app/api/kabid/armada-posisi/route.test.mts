@@ -71,6 +71,7 @@ function setup(legacy: boolean, denied = false, previous: { lat: number; lng: nu
     '@/lib/format/date': date,
     '@/lib/sopir/bukti': {},
     '@/lib/sopir/jadwal': {},
+    '@/lib/sopir/garasi': {},
     '@/lib/jadwal': {},
   };
   function load(url: URL) {

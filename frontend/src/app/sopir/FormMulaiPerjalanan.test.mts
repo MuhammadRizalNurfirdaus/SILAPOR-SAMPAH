@@ -102,9 +102,10 @@ test('submit menunggu GPS baru dan mengirim armada tepat satu kali setelah berha
 
 test('posisi di luar area garasi memunculkan alert dan menonaktifkan tombol mulai', async (t) => {
   const s = await setup(t);
-  s.retry()();
+  const pending = s.submit();
   s.requests[1].success(positionOutside);
-  await settle();
+  await pending;
+  assert.equal(s.submissions.length, 0);
   assert.equal(s.button().disabled, true);
   assert.match(text(s.render()), /Harus Berada di Area Garasi/);
   const warning = find(s.render(), node => node.type === Alert && node.props?.type === 'warning');
