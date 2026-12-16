@@ -77,6 +77,16 @@ function setup(options: Options = {}) {
   };
   function page(rows: Row[], url: URL) {
     if (options.empty) return Response.json([]);
+    for (const column of ['created_at', 'tanggal_operasional', 'bukti.created_at']) {
+      for (const value of url.searchParams.getAll(column)) {
+        const [operator, ...parts] = value.split('.');
+        const limit = parts.join('.');
+        rows = rows.filter(row => {
+          const actual = column === 'bukti.created_at' ? (row.bukti as Row | null)?.created_at : row[column];
+          return actual != null && (operator === 'gte' ? String(actual) >= limit : String(actual) <= limit);
+        });
+      }
+    }
     for (const value of url.searchParams.getAll('tahun')) {
       const [operator, year] = value.split('.');
       rows = rows.filter(row => operator === 'gte' ? Number(row.tahun) >= Number(year)
@@ -667,4 +677,60 @@ test('bukti pada awal tahun WIB memakai penugasan tahun baru dan armada aktualny
   assert.doesNotMatch(String(ws.getRow(5).getCell(2).value), /Kru Lama|Kru Armada Lain/);
   assert.match(String(ws.getRow(5).getCell(7).value), /1 Januari 2027.*00\.00/);
   assert.match(String(ws.getRow(6).getCell(3).value), /E 5678 YY/);
+});
+
+test('rekap bulanan memilih BBM data lama menurut waktu bukti bukan waktu input', async () => {
+  const december = { ...proof, id: 'dec-proof', foto_path: 'dec.png', created_at: '2026-12-12T03:00:00.000Z' };
+  const november = { ...proof, id: 'nov-proof', foto_path: 'nov.png', created_at: '2026-11-12T03:00:00.000Z' };
+  const s = setup({ rows: {
+    laporan_operasional: [
+      { ...operational, id: 'dec-ops', tanggal_operasional: '2027-01-02T03:00:00.000Z', bukti_id: december.id, bukti: december },
+      { ...operational, id: 'nov-ops', bukti_id: november.id, bukti: november, biaya_bbm: 90000 },
+    ], bukti_pengangkutan: [december], jadwal_pengangkutan: [],
+  } });
+  const response = await s.GET('jenis=supir&from=2026-12-01&to=2026-12-31');
+  assert.equal(response.status, 200);
+  const wb = await readWorkbook(response);
+  const ws = wb.getWorksheet('Sopir Fixture')!;
+  assert.equal(ws.rowCount, 6);
+  assert.equal(ws.getRow(5).getCell(6).value, 150000);
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.lastRow!.getCell(4).result, 150000);
+  assert.deepEqual(s.downloads.map(d => d.path), ['dec.png']);
+});
+
+test('relasi laporan lama yang salah tidak menyembunyikan bukti Valid sebenarnya', async () => {
+  const s = setup({ rows: {
+    laporan_operasional: [{ ...operational, armada_id: 'wrong', bukti_id: proof.id, bukti: { ...proof, foto_path: 'correct.png' } }],
+    bukti_pengangkutan: [{ ...proof, foto_path: 'correct.png' }], jadwal_pengangkutan: [],
+  } });
+  const wb = await readWorkbook(await s.GET('jenis=supir&from=2026-12-01&to=2026-12-31'));
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(3).value, 1);
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.lastRow!.getCell(4).result, 150000);
+  assert.equal(wb.getWorksheet('Sopir Fixture')!.getImages().length, 1);
+});
+
+test('dua biaya historis satu bukti tetap dua biaya tetapi hanya satu realisasi dan foto', async () => {
+  const s = setup({ rows: {
+    laporan_operasional: [150000, 20000].map((biaya_bbm, i) => ({ ...operational, id: `dup-${i}`, biaya_bbm,
+      bukti_id: proof.id, bukti: { ...proof, foto_path: 'once.png' } })),
+    bukti_pengangkutan: [{ ...proof, foto_path: 'once.png' }], jadwal_pengangkutan: [],
+  } });
+  const wb = await readWorkbook(await s.GET('jenis=supir&from=2026-12-01&to=2026-12-31'));
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(3).value, 1);
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.lastRow!.getCell(4).result, 170000);
+  assert.equal(wb.getWorksheet('Sopir Fixture')!.getImages().length, 1);
+});
+
+test('TPS senama dengan ID berbeda tetap terpisah beserta kru dan status penugasannya', async () => {
+  const s = setup({ rows: {
+    laporan_operasional: [], bukti_pengangkutan: [{ ...proof, tps_id: 'tps-a', foto_path: 'a.png' }],
+    jadwal_pengangkutan: ['a','b'].map(id => ({ ...schedule, id, tps_id: `tps-${id}`, pengangkut: `Kru ${id}` })),
+  } });
+  const wb = await readWorkbook(await s.GET('jenis=supir&from=2026-12-01&to=2026-12-31'));
+  const ws = wb.getWorksheet('Sopir Fixture')!;
+  assert.equal(ws.rowCount, 7);
+  assert.match(String(ws.getRow(5).getCell(2).value), /Kru a/);
+  assert.doesNotMatch(String(ws.getRow(5).getCell(2).value), /Kru b/);
+  assert.match(String(ws.getRow(6).getCell(2).value), /Kru b/);
+  assert.equal(wb.getWorksheet('Ringkasan Per Sopir')!.getRow(2).getCell(5).value, 1);
 });

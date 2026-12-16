@@ -37,6 +37,14 @@ const fixtures = {
   initialLogs: [],
 };
 
+test('pilihan TPS senama mempertahankan identitas dan hanya foto ID yang dipilih', () => {
+  const form = setup(undefined, { buktiSopirList: [
+    { ...photo(buktiA, 'TPS Sama'), tps_id: 'tps-a' }, { ...photo(buktiB, 'TPS Sama'), tps_id: 'tps-b' },
+  ] });
+  form.set('lokasi', 'TPS Sama [tps-a]');
+  assert.match(text(form.render()), /Foto Bukti Pengangkutan \(\s*1\s*\)/);
+});
+
 function find(root: unknown, predicate: (node: Element) => boolean): Element | undefined {
   if (Array.isArray(root)) return root.map(node => find(node, predicate)).find(Boolean);
   if (!root || typeof root !== 'object') return;
