@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { RouteSkeletonGuard } from "@/components/ui/RouteSkeletonGuard";
 import "./globals.css";
 
 const inter = Inter({
@@ -36,7 +37,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id" suppressHydrationWarning className={`${inter.variable} antialiased`}>
-      <body className="font-sans min-h-dvh flex flex-col">{children}</body>
+      <body className="font-sans min-h-dvh flex flex-col">
+        <RouteSkeletonGuard>{children}</RouteSkeletonGuard>
+      </body>
     </html>
   );
 }

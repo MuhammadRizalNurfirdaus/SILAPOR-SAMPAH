@@ -130,15 +130,18 @@ export async function POST(req: Request) {
       );
     }
 
+    const todayWib = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+    const startOfDayWibIso = new Date(`${todayWib}T00:00:00+07:00`).toISOString();
+
     const { count: activeCount, error: activeErr } = await supabaseAdmin
       .from('aduan')
       .select('id', { count: 'exact', head: true })
       .eq('tps_id', parsed.data.tps_id)
-      .in('status', ['baru', 'diproses']);
+      .gte('created_at', startOfDayWibIso);
 
     if (activeErr) {
       return NextResponse.json(
-        { ok: false, message: 'Gagal memeriksa aduan aktif. Coba lagi nanti.' },
+        { ok: false, message: 'Gagal memeriksa aduan hari ini. Coba lagi nanti.' },
         { status: 500 }
       );
     }
@@ -148,7 +151,7 @@ export async function POST(req: Request) {
         {
           ok: false,
           code: 'TPS_AKTIF',
-          message: 'Masih ada aduan aktif di TPS ini. Silakan cek status penanganannya.',
+          message: 'TPS ini sudah dilaporkan hari ini. Silakan laporkan kembali besok atau cek status penanganannya.',
         },
         { status: 409 }
       );

@@ -1,13 +1,15 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+import { deleteObject } from '@/lib/storage/idrive';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { TableCard, Column } from '@/components/ui/TableCard';
 import { Alert } from '@/components/ui/Alert';
 import { AduanFilterBar } from './AduanFilterBar';
 import { formatWIBShort, resolveTanggalFilter } from '@/lib/format/date';
-import { isAduanExpired } from '@/lib/kabid/aduan-expiry';
+import { hapusAduanLebihSeminggu, isAduanExpired } from '@/lib/kabid/aduan-expiry';
 
 export const metadata: Metadata = {
   title: 'Daftar Aduan Masyarakat | SILAPOR SAMPAH DLH Kuningan',
@@ -51,6 +53,14 @@ export default async function KabidDaftarAduanPage({ searchParams }: PageProps) 
   const pageSize = 15;
 
   const supabase = await createClient();
+
+  try {
+    await hapusAduanLebihSeminggu(supabaseAdmin, (bucket, path) =>
+      deleteObject(bucket as 'aduan-foto', path)
+    );
+  } catch (cleanupErr) {
+    console.error('Gagal menghapus aduan lebih dari 7 hari:', cleanupErr);
+  }
 
   const { data: tpsRows, error: tpsError } = await supabase
     .from('tps')

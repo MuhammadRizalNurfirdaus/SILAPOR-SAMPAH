@@ -26,6 +26,8 @@ function setup() {
   });
   const page = loadTs<{ default: (props: unknown) => Promise<Element> }>(new URL('./page.tsx', import.meta.url), {
     '@/lib/supabase/server': { createClient: async () => client },
+    '@/lib/supabase/admin': { supabaseAdmin: null },
+    '@/lib/storage/idrive': { deleteObject: async () => {} },
     '@/lib/format/date': date,
     '@/lib/kabid/aduan-expiry': expiry,
     'next/link': { default: 'a' },
@@ -114,4 +116,33 @@ test('daftar aduan menandai aduan baru kedaluwarsa di kartu dan tabel, bukan adu
   assert.match(text(renderCard(item)), /Kedaluwarsa/);
   assert.match(text(createdAt(item)), /Kedaluwarsa/);
   assert.doesNotMatch(text(renderCard({ ...item, status: 'selesai' })), /Kedaluwarsa/);
+});
+
+test('hapusAduanLebihSeminggu menghapus aduan berumur > 7 hari beserta fotonya', async () => {
+  assert.ok(expiry && 'hapusAduanLebihSeminggu' in expiry);
+  if (!expiry) return;
+  const calls: { method: string; url: string }[] = [];
+  const deletedFiles: string[] = [];
+  const mockAdmin = createClient('https://supabase.example.test', 'test-key', {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: async (url, init) => {
+        calls.push({ method: init?.method ?? 'GET', url: String(url) });
+        if ((init?.method ?? 'GET') === 'GET') {
+          return new Response(JSON.stringify([{ id: 'old-1', foto_path: 'aduan/old-1/a.jpg' }]), {
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(null, { status: 204 });
+      },
+    },
+  });
+  const count = await (expiry as { hapusAduanLebihSeminggu: Function }).hapusAduanLebihSeminggu(
+    mockAdmin,
+    async (_bucket: string, path: string) => deletedFiles.push(path),
+    1_800_000_000_000
+  );
+  assert.equal(count, 1);
+  assert.equal(calls.some((c) => c.method === 'DELETE'), true);
+  assert.deepEqual(deletedFiles, ['aduan/old-1/a.jpg']);
 });
