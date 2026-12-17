@@ -14,7 +14,8 @@ import { ambilJadwalSopir } from '@/lib/sopir/jadwal';
 import { getCurrentSesiWib, isJadwalSesuaiWaktuWib } from '@/lib/jadwal';
 import { gpsLocationSchema } from '@/lib/validation/gps';
 import { isUsableGpsPoint, type GpsPoint } from '@/lib/sopir/tracking';
-import { cekAreaGarasi, formatJarakMeter, GARASI_KOORDINAT, parseKoordinatForm } from '@/lib/sopir/garasi';
+// ponytail: pengecekan radius koordinat garasi di-comment sementara
+import { /* cekAreaGarasi, formatJarakMeter, GARASI_KOORDINAT, */ parseKoordinatForm } from '@/lib/sopir/garasi';
 
 const MAX_FOTO_SIZE = 5 * 1024 * 1024; // 5 MB
 const unggahBuktiSchema = z.object({
@@ -35,14 +36,14 @@ export async function mulaiPerjalananAction(formData: FormData) {
 
   const coords = parseKoordinatForm(formData);
   if (!coords) {
-    return { error: 'GPS belum aktif. Aktifkan GPS di area garasi sebelum memulai perjalanan.' };
+    return { error: 'GPS belum aktif. Aktifkan GPS sebelum memulai perjalanan.' };
   }
-  const { diGarasi, jarakM } = cekAreaGarasi(coords.lat, coords.lng);
-  if (!diGarasi) {
-    return {
-      error: `Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat dimulai di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`,
-    };
-  }
+  // const { diGarasi, jarakM } = cekAreaGarasi(coords.lat, coords.lng);
+  // if (!diGarasi) {
+  //   return {
+  //     error: `Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat dimulai di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`,
+  //   };
+  // }
 
   const supabase = await createClient();
   const todayDateWib = resolveTanggalFilter(undefined);
@@ -116,14 +117,14 @@ export async function akhiriPerjalananAction(formData: FormData) {
 
   const coords = parseKoordinatForm(formData);
   if (!coords) {
-    return { error: 'GPS belum aktif. Aktifkan GPS di area garasi sebelum mengakhiri perjalanan.' };
+    return { error: 'GPS belum aktif. Aktifkan GPS sebelum mengakhiri perjalanan.' };
   }
-  const { diGarasi, jarakM } = cekAreaGarasi(coords.lat, coords.lng);
-  if (!diGarasi) {
-    return {
-      error: `Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat diakhiri di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`,
-    };
-  }
+  // const { diGarasi, jarakM } = cekAreaGarasi(coords.lat, coords.lng);
+  // if (!diGarasi) {
+  //   return {
+  //     error: `Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat diakhiri di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`,
+  //   };
+  // }
 
   const supabase = await createClient();
   const { error } = await supabase.rpc('akhiri_perjalanan', {

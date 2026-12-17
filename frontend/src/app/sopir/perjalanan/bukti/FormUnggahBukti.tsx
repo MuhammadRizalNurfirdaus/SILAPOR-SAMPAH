@@ -266,16 +266,65 @@ export function FormUnggahBukti({
         </Alert>
       ) : (
         <>
-          {/* Lokasi Jadwal Hari Ini */}
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-gray-800">
-                Lokasi Jadwal Hari {todayLabel}
-              </span>
-              <span className="text-xs text-gray-500">
-                {jadwalHariIni.filter((j) => isUploaded(j.lokasi)).length}/{jadwalHariIni.length} selesai
-              </span>
+          {/* Lokasi Jadwal Hari Ini + Checkpoint TPS */}
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-gray-800">
+                  Checkpoint TPS Hari {todayLabel}
+                </span>
+                <span className="text-xs font-semibold text-primary-dark">
+                  {jadwalHariIni.filter((j) => isUploaded(j.lokasi)).length}/{jadwalHariIni.length} Diangkut
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-gray-200 overflow-hidden" aria-hidden="true">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-300"
+                  style={{
+                    width: `${Math.round(
+                      (jadwalHariIni.filter((j) => isUploaded(j.lokasi)).length / jadwalHariIni.length) * 100
+                    )}%`,
+                  }}
+                />
+              </div>
             </div>
+
+            <ol className="space-y-2 rounded-xl border border-gray-200 bg-gray-50/50 p-3">
+              {jadwalHariIni.map((j, idx) => {
+                const uploaded = isUploaded(j.lokasi);
+                const isSelected = normLokasi(j.lokasi) === normLokasi(lokasiNama);
+                return (
+                  <li key={j.id} className="flex items-center gap-2.5 text-sm">
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                        uploaded
+                          ? 'bg-primary text-white'
+                          : isSelected
+                          ? 'border-2 border-primary bg-white text-primary'
+                          : 'border border-gray-300 bg-white text-gray-500'
+                      }`}
+                    >
+                      {uploaded ? '✓' : idx + 1}
+                    </span>
+                    <span
+                      className={`min-w-0 flex-1 break-words ${
+                        uploaded
+                          ? 'font-medium text-primary-dark'
+                          : isSelected
+                          ? 'font-semibold text-gray-900'
+                          : 'text-gray-600'
+                      }`}
+                    >
+                      {j.lokasi}
+                    </span>
+                    <span className="shrink-0 text-xs font-medium text-gray-500">
+                      {uploaded ? 'Diangkut' : isSelected ? 'Dipilih' : 'Menunggu'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
 
             {selectedJadwal && (
               <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3.5 space-y-1">

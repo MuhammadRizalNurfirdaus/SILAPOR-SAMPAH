@@ -100,17 +100,14 @@ test('submit menunggu GPS baru dan mengirim armada tepat satu kali setelah berha
   assert.deepEqual([...s.submissions[0]], [['armada_id', 'armada-a'], ['lat', '-6.9709325'], ['lng', '108.5182266']]);
 });
 
-test('posisi di luar area garasi memunculkan alert dan menonaktifkan tombol mulai', async (t) => {
+// ponytail: tes area garasi di-comment sementara mengikuti aturan radius garasi yang dinonaktifkan
+test('posisi di luar koordinat garasi tetap diizinkan selama GPS aktif', async (t) => {
   const s = await setup(t);
   const pending = s.submit();
   s.requests[1].success(positionOutside);
   await pending;
-  assert.equal(s.submissions.length, 0);
-  assert.equal(s.button().disabled, true);
-  assert.match(text(s.render()), /Harus Berada di Area Garasi/);
-  const warning = find(s.render(), node => node.type === Alert && node.props?.type === 'warning');
-  assert.ok(warning);
-  assert.match(text(Alert(warning.props)), /Di Luar Area Garasi/);
+  assert.equal(s.submissions.length, 1);
+  assert.deepEqual([...s.submissions[0]], [['armada_id', 'armada-a'], ['lat', '-6.9'], ['lng', '108.4']]);
 });
 
 test('submit ganda saat GPS diperiksa atau action berjalan hanya mengirim satu perjalanan dan bisa retry setelah gagal', async (t) => {

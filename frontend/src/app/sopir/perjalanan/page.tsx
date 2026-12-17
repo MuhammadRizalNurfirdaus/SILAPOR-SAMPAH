@@ -96,51 +96,83 @@ export default async function PerjalananAktifPage() {
           <p className="text-sm text-gray-600">Minimal satu foto sebelum mengakhiri perjalanan.</p>
         </div>
 
-        {jadwalHariIni.length > 0 && (
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-base font-semibold text-gray-900">
-                TPS hari {today.label}
-              </span>
-              <span className="text-sm font-semibold text-primary-dark">
-                {jadwalHariIni.filter((j) => buktiLokasi.has(normalisasiLokasi(j.lokasi))).length}
-                /{jadwalHariIni.length} Diunggah
-              </span>
+        {jadwalHariIni.length > 0 && (() => {
+          const selesaiCount = jadwalHariIni.filter((j) => buktiLokasi.has(normalisasiLokasi(j.lokasi))).length;
+          const progressPct = Math.round((selesaiCount / jadwalHariIni.length) * 100);
+          return (
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-base font-semibold text-gray-900">
+                    Checkpoint Pengangkutan TPS ({today.label})
+                  </span>
+                  <span className="text-sm font-semibold text-primary-dark">
+                    {selesaiCount}/{jadwalHariIni.length} Diangkut
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-gray-200 overflow-hidden" aria-hidden="true">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all duration-300"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <ol className="relative space-y-3 border-t border-gray-200 pt-3">
+                {jadwalHariIni.map((j, idx) => {
+                  const done = buktiLokasi.has(normalisasiLokasi(j.lokasi));
+                  const isLast = idx === jadwalHariIni.length - 1;
+                  return (
+                    <li key={j.id} className="relative flex items-start gap-3">
+                      <div className="relative flex flex-col items-center pt-1">
+                        <span
+                          aria-hidden="true"
+                          className={`z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                            done
+                              ? 'bg-primary text-white ring-4 ring-primary-light'
+                              : 'border-2 border-gray-300 bg-surface text-gray-500'
+                          }`}
+                        >
+                          {done ? '✓' : idx + 1}
+                        </span>
+                        {!isLast && (
+                          <span
+                            aria-hidden="true"
+                            className={`mt-1 w-0.5 flex-1 min-h-[28px] ${done ? 'bg-primary/50' : 'bg-gray-200'}`}
+                          />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1 pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-base">
+                        <div className="min-w-0">
+                          <p className={`break-words font-semibold ${done ? 'text-primary-dark' : 'text-gray-900'}`}>
+                            {j.lokasi}
+                          </p>
+                          <p className="text-xs font-medium text-gray-600">
+                            {done ? 'Sudah diangkut & bukti tersimpan' : 'Menunggu pengangkutan'}
+                            {j.keterangan
+                              ? ` · Sesi: ${[j.keterangan, j.sesi_2].filter(Boolean).map(formatSesiLabel).join(' / ')}`
+                              : ''}
+                          </p>
+                        </div>
+                        <Link
+                          href={`/sopir/perjalanan/bukti?lokasi=${encodeURIComponent(j.lokasi)}`}
+                          className={`flex min-h-[48px] w-full sm:w-auto shrink-0 items-center justify-center px-4 py-2 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                            done
+                              ? 'border border-primary/20 bg-primary-light/50 text-primary-dark hover:bg-primary-light'
+                              : 'bg-primary text-white hover:bg-primary-dark'
+                          }`}
+                        >
+                          {done ? 'Bukti tersimpan ✓' : 'Unggah Foto'}
+                        </Link>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
-            <ul className="divide-y divide-gray-200 border-t border-gray-200">
-              {jadwalHariIni.map((j, idx) => {
-                const done = buktiLokasi.has(normalisasiLokasi(j.lokasi));
-                return (
-                  <li
-                    key={j.id}
-                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-base"
-                  >
-                    <div className="min-w-0">
-                      <p className="break-words font-semibold text-gray-900">
-                        {idx + 1}. {j.lokasi}
-                      </p>
-                      {j.keterangan && (
-                        <p className="mt-1 text-sm text-gray-600">
-                          Sesi: {[j.keterangan, j.sesi_2].filter(Boolean).map(formatSesiLabel).join(' / ')}
-                        </p>
-                      )}
-                    </div>
-                    <Link
-                      href={`/sopir/perjalanan/bukti?lokasi=${encodeURIComponent(j.lokasi)}`}
-                      className={`flex min-h-[56px] w-full sm:w-auto shrink-0 items-center justify-center px-4 py-2.5 rounded-lg text-center font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
-                         done
-                          ? 'border border-primary/20 text-primary-dark hover:bg-primary-light'
-                          : 'bg-primary text-white hover:bg-primary-dark'
-                      }`}
-                    >
-                      {done ? 'Bukti tersimpan ✓' : 'Unggah Foto'}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
+          );
+        })()}
 
         <div className="space-y-3 pt-2">
           <Link href="/sopir/perjalanan/akhiri" className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-surface px-4 py-3 text-center text-base font-bold text-gray-700 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">

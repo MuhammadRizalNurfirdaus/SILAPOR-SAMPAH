@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { getTodayJadwalColumnWib } from '@/lib/format/date';
 import { formatSesiLabel, getCurrentSesiWib, isJadwalSesuaiWaktuWib } from '@/lib/jadwal';
-import { ambilPosisiGps, cekAreaGarasi, formatJarakMeter, GARASI_KOORDINAT } from '@/lib/sopir/garasi';
+// ponytail: pengecekan radius koordinat garasi di-comment sementara
+import { ambilPosisiGps /*, cekAreaGarasi, formatJarakMeter, GARASI_KOORDINAT */ } from '@/lib/sopir/garasi';
 
 interface ArmadaOption {
   id: string;
@@ -47,7 +48,7 @@ export function FormMulaiPerjalanan({
   const [isPending, setIsPending] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<'checking' | 'active' | 'off'>('checking');
   const [gpsError, setGpsError] = useState<string | null>(null);
-  const [jarakGarasiM, setJarakGarasiM] = useState<number | null>(null);
+  // const [jarakGarasiM, setJarakGarasiM] = useState<number | null>(null);
   const gpsChecking = useRef(false);
   const submitting = useRef(false);
   const today = getTodayJadwalColumnWib();
@@ -70,18 +71,19 @@ export function FormMulaiPerjalanan({
     setGpsError(null);
     try {
       const pos = await ambilPosisiGps();
-      const { diGarasi, jarakM } = cekAreaGarasi(pos.lat, pos.lng);
-      setJarakGarasiM(jarakM);
+      // const { diGarasi, jarakM } = cekAreaGarasi(pos.lat, pos.lng);
+      // setJarakGarasiM(jarakM);
       setGpsStatus('active');
-      if (!diGarasi) {
-        setGpsError(`Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat dimulai di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`);
-      } else {
-        setGpsError(null);
-      }
+      // if (!diGarasi) {
+      //   setGpsError(`Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat dimulai di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`);
+      // } else {
+      //   setGpsError(null);
+      // }
+      setGpsError(null);
       return pos;
     } catch (err: unknown) {
       setGpsStatus('off');
-      setJarakGarasiM(null);
+      // setJarakGarasiM(null);
       setGpsError(
         err && typeof err === 'object' && 'code' in err && err.code === 1
           ? 'Izin lokasi GPS ditolak. Aktifkan GPS dan izinkan akses lokasi pada browser Anda.'
@@ -134,11 +136,11 @@ export function FormMulaiPerjalanan({
     try {
       const pos = await cekGps();
       if (!pos) return;
-      const { diGarasi, jarakM } = cekAreaGarasi(pos.lat, pos.lng);
-      if (!diGarasi) {
-        setErrorMsg(`Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat dimulai di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`);
-        return;
-      }
+      // const { diGarasi, jarakM } = cekAreaGarasi(pos.lat, pos.lng);
+      // if (!diGarasi) {
+      //   setErrorMsg(`Posisi Anda berada ${formatJarakMeter(jarakM)} dari garasi. Perjalanan hanya dapat dimulai di area garasi (maksimal ${GARASI_KOORDINAT.radiusMeter} m).`);
+      //   return;
+      // }
       formData.append('lat', String(pos.lat));
       formData.append('lng', String(pos.lng));
       const res = await mulaiPerjalananAction(formData);
@@ -226,7 +228,7 @@ export function FormMulaiPerjalanan({
 
           {gpsStatus === 'active' && !gpsError && (
             <p className="text-sm text-primary-dark" role="status">
-              GPS aktif di area garasi ({jarakGarasiM ?? 0} m dari garasi). Lokasi diperiksa kembali saat mulai.
+              GPS siap. Lokasi diperiksa kembali saat mulai.
             </p>
           )}
 
