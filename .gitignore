@@ -4,6 +4,7 @@ node_modules/
 .pnp.js
 
 # Environment Variables & Secrets (semua .env* kecuali contoh)
+akun.md
 .env
 .env.*
 !.env.example
