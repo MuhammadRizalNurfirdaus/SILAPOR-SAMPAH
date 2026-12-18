@@ -405,16 +405,6 @@ Masukkan username dan kata sandi yang diberikan pengelola pada halaman login. Id
 | Kepala Bidang | Jadwal Armada, Pemantauan, Galeri, Aduan, Laporan |
 | Sopir | Beranda, Jadwal Saya, Perjalanan, GPS, Unggah Bukti |
 
-#### Akun pengujian
-
-Contoh password khusus pengujian: `PasswordKuningan2026!`.
-
-Pengelola menyiapkan akun uji secara lokal. Contoh password tersebut bukan kredensial akun operasional dan tidak digunakan untuk produksi.
-
-akun sopir
-nama pengguna: irman.hadiwijaya
-katasandi: sopir_123
-
 
 ### 1. Warga / Pelapor (Publik)
 
@@ -491,9 +481,8 @@ Tambahkan variabel berikut pada menu **Settings → Environment Variables** di V
 > Jika Anda menggunakan **custom domain** (selain `*.vercel.app` atau `localhost`), pastikan domain tersebut juga kompatibel dengan konfigurasi `experimental.serverActions.allowedOrigins` di `frontend/next.config.ts` (atau tambahkan domain kustom Anda sebelum deploy) agar *Server Actions* berjalan lancar.
 
 ### 3. Konfigurasi Supabase Setelah Deploy
-1. Pastikan seluruh migrasi di `supabase/migrations/` sudah diterapkan pada proyek Supabase target (`wymulanaxgbbccbcbjnn`).
-2. Di **Supabase Dashboard → Authentication → URL Configuration**, tambahkan URL Vercel Anda (mis. `https://silapor-sampah.vercel.app/**`) ke **Redirect URLs** dan perbarui **Site URL**.
-3. Jika menggunakan **Cloudflare Turnstile**, daftarkan domain Vercel (`*.vercel.app` / domain kustom) pada daftar *Hostname* di dashboard Cloudflare Turnstile.
+1. Di **Supabase Dashboard → Authentication → URL Configuration**, tambahkan URL Vercel Anda (mis. `https://silapor-sampah.vercel.app/**`) ke **Redirect URLs** dan perbarui **Site URL**.
+2. Jika menggunakan **Cloudflare Turnstile**, daftarkan domain Vercel (`*.vercel.app` / domain kustom) pada daftar *Hostname* di dashboard Cloudflare Turnstile.
 
 ### 4. Deploy & Verifikasi Pasca-Deploy
 1. Klik **Deploy** di Vercel dan tunggu hingga status menjadi **Ready**.
