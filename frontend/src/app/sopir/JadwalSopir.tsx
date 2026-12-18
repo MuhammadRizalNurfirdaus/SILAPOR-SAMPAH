@@ -50,7 +50,15 @@ export function JadwalSopir({
   const sesiSekarang = getCurrentSesiWib(now);
   const jadwalHariIni = jadwal.filter((j) => Boolean(j[today.key]));
   const jadwalSesuaiWaktu = jadwalHariIni.filter((j) => isJadwalSesuaiWaktuWib(j, now));
-  const sortedJadwal = [...jadwal].sort((a, b) => Number(Boolean(b[today.key])) - Number(Boolean(a[today.key])));
+  const todayIdx = HARI.findIndex(([key]) => key === today.key);
+  // ponytail: urutkan mulai dari hari ini (offset 0) lalu hari-hari berikutnya (besok, lusa, dst.)
+  const jarakHariTerdekat = (item: JadwalItem) => {
+    for (let offset = 0; offset < HARI.length; offset++) {
+      if (item[HARI[(todayIdx + offset) % HARI.length][0]]) return offset;
+    }
+    return HARI.length;
+  };
+  const sortedJadwal = [...jadwal].sort((a, b) => jarakHariTerdekat(a) - jarakHariTerdekat(b));
   const armadaBersama = jadwal.length > 0 && jadwal.every(
     (j) => j.plat_nomor === jadwal[0].plat_nomor && j.jenis_armada === jadwal[0].jenis_armada
   ) ? jadwal[0] : null;
@@ -77,7 +85,10 @@ export function JadwalSopir({
               : berikutnya ? 'Jadwal berikutnya' : 'Belum ada jadwal berikutnya tahun ini'}
           </p>
           {!bisaMulai && berikutnya && (
-            <div>
+            <div className="space-y-0.5 text-sm text-gray-700">
+              {semuaTpsSelesaiHariIni && (
+                <p className="font-medium text-gray-800">Jadwal berikutnya:</p>
+              )}
               <p>{tanggalBerikutnya}</p>
               <p>{berikutnya.sesi} {berikutnya.mulai}–{berikutnya.selesai} WIB</p>
             </div>
@@ -104,7 +115,11 @@ export function JadwalSopir({
               <li key={j.id} className="space-y-1 py-3 last:pb-0">
                 <p className="break-words text-base font-semibold text-gray-900">{j.lokasi}</p>
                 <p className="text-sm text-gray-700">
-                  {j[today.key] && <span className="font-semibold text-primary-dark">Hari ini · </span>}
+                  {j[today.key] && (
+                    <span className="font-semibold text-primary-dark">
+                      {semuaTpsSelesaiHariIni ? 'Hari ini (Selesai) · ' : 'Hari ini · '}
+                    </span>
+                  )}
                   {HARI.filter(([key]) => j[key]).map(([, label]) => label).join(', ') || 'Hari belum ditentukan'}
                 </p>
                 <p className="text-sm text-gray-700">

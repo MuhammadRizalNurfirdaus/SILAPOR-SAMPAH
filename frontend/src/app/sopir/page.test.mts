@@ -261,3 +261,20 @@ for (const [tab, expected] of [['dashboard', 'Dashboard Sopir'], ['jadwal', 'Jad
     assert.deepEqual(titles, [expected]);
   });
 }
+
+test('jadwal selesai hari ini tetap menaruh jadwal hari ini di atas lalu mengurutkan hari berikutnya (Jumat -> Sabtu -> dst.)', () => {
+  const kosong = { senin: false, selasa: false, rabu: false, kamis: false, jumat: false, sabtu: false, minggu: false };
+  const jadwal = [
+    { ...assignment, ...kosong, id: 'kamis', lokasi: 'TPS Kamis', kamis: true },
+    { ...assignment, ...kosong, id: 'minggu', lokasi: 'TPS Minggu', minggu: true },
+    { ...assignment, ...kosong, id: 'sabtu', lokasi: 'TPS Sabtu', sabtu: true },
+    { ...assignment, ...kosong, id: 'jumat', lokasi: 'TPS Jumat', jumat: true },
+  ];
+  const tree = setup().renderSchedule({ jadwal, nowIso: '2026-12-18T07:00:00Z', semuaTpsSelesaiHariIni: true });
+  const items: string[] = [];
+  find(tree, node => { if (node.type === 'li') items.push(text(node)); return false; });
+  assert.deepEqual(items.map(s => s.match(/TPS \w+/)?.[0]), ['TPS Jumat', 'TPS Sabtu', 'TPS Minggu', 'TPS Kamis']);
+  assert.match(text(tree), /Tugas hari ini selesai/);
+  assert.match(text(tree), /Jadwal berikutnya:/);
+  assert.match(items[0], /Hari ini \(Selesai\)/);
+});
