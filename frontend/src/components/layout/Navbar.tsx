@@ -43,10 +43,10 @@ export default function Navbar({ role = "publik", user, className = "" }: Navbar
 
   const publicLinks = [
     { href: "/", label: "Beranda" },
+    { href: "/jadwal", label: "Jadwal Armada" },
+    { href: "/peta", label: "Peta Armada" },
     { href: "/aduan/baru", label: "Buat Aduan" },
     { href: "/cek-status", label: "Cek Status Aduan" },
-    { href: "/peta", label: "Peta Armada" },
-    { href: "/jadwal", label: "Jadwal Armada" },
   ];
 
   const staffLinks =

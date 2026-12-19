@@ -17,12 +17,12 @@ if (
     const redis = Redis.fromEnv();
     generalLimiter = new Ratelimit({
       redis,
-      limiter: Ratelimit.slidingWindow(60, "1 m"),
+      limiter: Ratelimit.slidingWindow(180, "1 m"),
       prefix: "rl:general",
     });
     loginLimiter = new Ratelimit({
       redis,
-      limiter: Ratelimit.slidingWindow(5, "1 m"),
+      limiter: Ratelimit.slidingWindow(30, "1 m"),
       prefix: "rl:login",
     });
   } catch (error) {
