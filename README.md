@@ -11,13 +11,13 @@ Dinas Lingkungan Hidup Kabupaten Kuningan
 Aplikasi web untuk aduan TPS, jadwal pengangkutan, pelacakan armada, bukti foto, dan laporan operasional DLH Kabupaten Kuningan. Antarmuka berbahasa Indonesia, memakai waktu WIB, dan dirancang untuk layar 320 sampai 1920 px.
 
 > [!NOTE]
-> **Status verifikasi (16 Desember 2026):** `tsc --noEmit` lolos tanpa error, `npm test --prefix frontend` lulus **523/523** tes unit (`0` gagal), dan `npm run build --prefix frontend` berhasil membangun seluruh 18 rute produksi. Penerapan UAT lapangan dan tinjauan keamanan produksi tetap diperlukan sebelum rilis resmi; lihat [status verifikasi](#migrasi-dan-status-verifikasi) dan [batasan](#batasan-dan-keputusan-dlh).
+> **Status verifikasi (20 Desember 2026):** `tsc --noEmit` lolos tanpa error dan `npm test --prefix frontend` lulus **581/581** tes unit (`0` gagal). Penerapan UAT lapangan dan tinjauan keamanan produksi tetap diperlukan sebelum rilis resmi; lihat [status verifikasi](#migrasi-dan-status-verifikasi) dan [batasan](#batasan-dan-keputusan-dlh).
 
 ---
 
 ## Daftar isi
 
-- [Pembaruan terbaru, 16 Desember 2026](#pembaruan-terbaru-16-desember-2026)
+- [Pembaruan terbaru, 16–20 Desember 2026](#pembaruan-terbaru-1620-desember-2026)
 - [Dokumen perancangan](#dokumen-perancangan)
 - [Peran dan fitur utama](#peran-dan-fitur-utama)
 - [Tumpukan teknologi](#tumpukan-teknologi)
@@ -32,8 +32,15 @@ Aplikasi web untuk aduan TPS, jadwal pengangkutan, pelacakan armada, bukti foto,
 
 ---
 
-## Pembaruan terbaru, 16 Desember 2026
+## Pembaruan terbaru, 16–20 Desember 2026
 
+- **Retensi Otomatis Aduan (> 7 Hari):** `hapusAduanLebihSeminggu` berjalan otomatis pada daftar aduan Kabid (`/kabid/aduan`) serta halaman & API **Cek Status Aduan** (`/cek-status`, `/api/cek-status`), menghapus data aduan dan foto privat yang berumur lebih dari 7 hari.
+- **Pembatasan Aduan per TPS per Hari (WIB):** Warga tetap dapat melaporkan TPS yang sama kembali pada hari berbeda (maksimal 1 aduan per TPS per hari kalender WIB).
+- **Urutan Navbar Publik Terbaru:** Urutan menu pada [Navbar.tsx](frontend/src/components/layout/Navbar.tsx) diseragamkan menjadi **Beranda → Jadwal Armada → Peta Armada → Buat Aduan → Cek Status Aduan**.
+- **Penyesuaian Rate Limit (`proxy.ts`):** Batas *sliding window* Upstash Redis dinaikkan menjadi **180 req/menit** untuk `/api` dan **30 req/menit** untuk `/login` agar redirect keluar/refresh tidak memicu HTTP 429.
+- **Perbaikan Jadwal & Checkpoint Sopir:** Urutan **Jadwal Saya** dimulai dari hari ini (dengan label `Hari ini (Selesai)` bila semua TPS hari ini sudah selesai dan bagian `Jadwal berikutnya:` terpisah). Halaman perjalanan & unggah bukti menampilkan *checkpoint* status TPS sudah diangkut. Pemeriksaan radius 200 m koordinat garasi sementara dinonaktifkan dengan syarat GPS tetap wajib aktif.
+- **Skeleton Loader Navigasi:** Penambahan `RouteSkeletonGuard.tsx` dan berkas `loading.tsx` pada segmen utama (`app/`, `admin/`, `sopir/`, `kabid/`).
+- **Dokumen Revisi & Pengujian Terbaru (`revisi/`):** Pembaruan Skenario (termasuk *checkpoint* UC-09), Activity Diagram 16 (`Menyusun laporan bulanan (.xlsx)` → `Menyediakan laporan bulanan (.xlsx)` → `Menampilkan hasil ekspor` → `Melihat hasil ekspor` → `Mengunduh laporan bulanan`), penyeragaman header swimlane menjadi **`Sistem`**, **White Box Testing** modul Pemantauan ([White_Box_Testing_SILAPOR_SAMPAH.docx](revisi/White_Box_Testing_SILAPOR_SAMPAH.docx)), dan lanjutan wireframe `Gambar 4.4.63–4.4.72` ([Wireframe_Lanjutan_4.4.63_sd_4.4.72.docx](revisi/Wireframe_Lanjutan_4.4.63_sd_4.4.72.docx)).
 - **Peta Open-Source MapLibre GL JS:** Peta publik (`/peta`) dan pemantauan Kabid (`/kabid`) menggunakan **MapLibre GL JS 6.22.0** dengan *basemap* OpenFreeMap / OpenStreetMap, pelacakan posisi *realtime*, serta riwayat lintasan rute GPS (`LineString`) per perjalanan berdasarkan tanggal WIB.
 - **Telemetri GPS Lengkap:** Tabel `lokasi_armada` menyimpan `accuracy_m`, `altitude_m`, dan `speed_mps` untuk memfilter *jitter* dan menampilkan metrik jarak, kecepatan, serta elevasi pada portal Sopir.
 - **Notifikasi Pop-up Konsisten (17 Use Case):** Penambahan komponen `QueryAlert` dan penyelarasan `<Alert>` di seluruh alur (Login, Logout, Mulai Perjalanan, Akhiri Perjalanan, Unggah Bukti, CRUD Admin, Respon Aduan, Galeri, dan Ekspor Excel).
