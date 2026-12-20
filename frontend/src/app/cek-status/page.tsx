@@ -4,7 +4,8 @@ import Link from 'next/link';
 import HeaderDLH from '@/components/layout/HeaderDLH';
 import Navbar from '@/components/layout/Navbar';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { createSignedObjectUrl } from '@/lib/storage/idrive';
+import { createSignedObjectUrl, deleteObject } from '@/lib/storage/idrive';
+import { hapusAduanLebihSeminggu } from '@/lib/kabid/aduan-expiry';
 import { CekStatusForm, PublicAduanItem, PublicTpsOption } from './CekStatusForm';
 
 export const metadata: Metadata = {
@@ -16,6 +17,11 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function CekStatusPage() {
+  // ponytail: bersihkan aduan > 7 hari saat warga membuka Cek Status Aduan
+  await hapusAduanLebihSeminggu(supabaseAdmin, (bucket, path) =>
+    deleteObject(bucket === 'aduan-foto' ? 'aduan-foto' : 'bukti-pengangkutan', path)
+  );
+
   const [aduanRes, tpsRes] = await Promise.all([
     supabaseAdmin
       .from('aduan')

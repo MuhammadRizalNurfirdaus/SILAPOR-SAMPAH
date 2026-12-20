@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { deleteObject } from '@/lib/storage/idrive';
+import { hapusAduanLebihSeminggu } from '@/lib/kabid/aduan-expiry';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +41,10 @@ export async function GET(req: NextRequest) {
       { status: 404 }
     );
   }
+
+  await hapusAduanLebihSeminggu(supabaseAdmin, (bucket, path) =>
+    deleteObject(bucket === 'aduan-foto' ? 'aduan-foto' : 'bukti-pengangkutan', path)
+  );
 
   const { data, error } = await supabaseAdmin.rpc('cek_status_aduan', { p_kode: kode });
 
