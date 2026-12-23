@@ -22,32 +22,6 @@
     <path id="alur-8-10" d="M325 789 V826 L284.2 863.6"/>
     <path id="alur-9-10" d="M455 789 V886 H293"/>
   </g>
-  <g font-size="19">
-    <g id="label-2-3" transform="translate(146 193)">
-      <rect x="-27" y="-16" width="54" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
-      <text y="6.5">Ya</text>
-    </g>
-    <g id="label-2-4" transform="translate(293 264.5)">
-      <rect x="-35" y="-16" width="70" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
-      <text y="6.5">Tidak</text>
-    </g>
-    <g id="label-4-5" transform="translate(244.5 336)">
-      <rect x="-27" y="-16" width="54" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
-      <text y="6.5">Ya</text>
-    </g>
-    <g id="label-4-6" transform="translate(358 407.5)">
-      <rect x="-35" y="-16" width="70" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
-      <text y="6.5">Tidak</text>
-    </g>
-    <g id="label-7-8" transform="translate(353 690)">
-      <rect x="-27" y="-16" width="54" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
-      <text y="6.5">Ya</text>
-    </g>
-    <g id="label-7-9" transform="translate(427 690)">
-      <rect x="-35" y="-16" width="70" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
-      <text y="6.5">Tidak</text>
-    </g>
-  </g>
   <g fill="#fafbfc" stroke="#202b39" stroke-width="2.6">
     <circle cx="260" cy="64" r="32"><title>1. Mulai isUsableGpsPoint</title></circle>
     <circle cx="260" cy="193" r="32"><title>2. Apakah ada data titik GPS yang tidak valid?</title></circle>
