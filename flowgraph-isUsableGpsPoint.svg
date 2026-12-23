@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="950" viewBox="0 0 520 950" role="img" aria-labelledby="judul deskripsi" font-family="Arial, sans-serif" text-anchor="middle" fill="#192330">
+  <title id="judul">Flowgraph isUsableGpsPoint</title>
+  <desc id="deskripsi">Dari 1 ke 2. Jika data GPS tidak valid, lanjut ke 3; jika valid, ke 4. Jika tidak ada titik sebelumnya, lanjut ke 5; jika ada, hitung selang waktu di 6 lalu periksa di 7. Jika selang waktu nol atau negatif, lanjut ke 8; jika positif, ke 9. Semua return menuju titik akhir 10.</desc>
+  <metadata>frontend/src/lib/sopir/tracking.ts · isUsableGpsPoint · 2026-12-23 · Alur per pernyataan, dengan satu simpul keluar.</metadata>
+  <defs>
+    <marker id="panah" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="13" refX="14" refY="6.5" orient="auto">
+      <path d="M0 0 L15 6.5 L0 13 L2.5 6.5 Z" fill="#202b39"/>
+    </marker>
+  </defs>
+  <rect width="520" height="950" fill="white"/>
+  <g fill="none" stroke="#202b39" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#panah)">
+    <path id="alur-1-2" d="M260 96 V160"/>
+    <path id="alur-2-3" d="M228 193 H65 V724"/>
+    <path id="alur-2-4" d="M273.4 222.1 L312.2 306"/>
+    <path id="alur-4-5" d="M294 336 H195 V724"/>
+    <path id="alur-4-6" d="M339.1 365.2 L376.5 448.9"/>
+    <path id="alur-6-7" d="M390 511 V569"/>
+    <path id="alur-7-8" d="M377.6 631.5 L337.8 726.6"/>
+    <path id="alur-7-9" d="M402.4 631.5 L442.2 726.6"/>
+    <path id="alur-3-10" d="M65 789 V886 H227"/>
+    <path id="alur-5-10" d="M195 789 V826 L235.8 863.6"/>
+    <path id="alur-8-10" d="M325 789 V826 L284.2 863.6"/>
+    <path id="alur-9-10" d="M455 789 V886 H293"/>
+  </g>
+  <g font-size="19">
+    <g id="label-2-3" transform="translate(146 193)">
+      <rect x="-27" y="-16" width="54" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
+      <text y="6.5">Ya</text>
+    </g>
+    <g id="label-2-4" transform="translate(293 264.5)">
+      <rect x="-35" y="-16" width="70" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
+      <text y="6.5">Tidak</text>
+    </g>
+    <g id="label-4-5" transform="translate(244.5 336)">
+      <rect x="-27" y="-16" width="54" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
+      <text y="6.5">Ya</text>
+    </g>
+    <g id="label-4-6" transform="translate(358 407.5)">
+      <rect x="-35" y="-16" width="70" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
+      <text y="6.5">Tidak</text>
+    </g>
+    <g id="label-7-8" transform="translate(353 690)">
+      <rect x="-27" y="-16" width="54" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
+      <text y="6.5">Ya</text>
+    </g>
+    <g id="label-7-9" transform="translate(427 690)">
+      <rect x="-35" y="-16" width="70" height="32" rx="5" fill="white" stroke="#9ba5b0"/>
+      <text y="6.5">Tidak</text>
+    </g>
+  </g>
+  <g fill="#fafbfc" stroke="#202b39" stroke-width="2.6">
+    <circle cx="260" cy="64" r="32"><title>1. Mulai isUsableGpsPoint</title></circle>
+    <circle cx="260" cy="193" r="32"><title>2. Apakah ada data titik GPS yang tidak valid?</title></circle>
+    <circle cx="65" cy="757" r="32"><title>3. return false</title></circle>
+    <circle cx="326" cy="336" r="32"><title>4. Apakah titik sebelumnya tidak ada (!previous)?</title></circle>
+    <circle cx="195" cy="757" r="32"><title>5. return true</title></circle>
+    <circle cx="390" cy="479" r="32"><title>6. Hitung elapsed = point.timestampMs - previous.timestampMs</title></circle>
+    <circle cx="390" cy="602" r="32"><title>7. Apakah elapsed ≤ 0?</title></circle>
+    <circle cx="325" cy="757" r="32"><title>8. return false</title></circle>
+    <circle cx="455" cy="757" r="32"><title>9. return elapsed &gt; MAX_GAP_MS || (speedAntartitik(previous, point) ?? 0) &lt;= MAX_SPEED_MPS</title></circle>
+    <circle cx="260" cy="886" r="32"><title>10. Selesai</title></circle>
+  </g>
+  <g font-size="25" font-weight="bold">
+    <text x="260" y="73">1</text>
+    <text x="260" y="202">2</text>
+    <text x="65" y="766">3</text>
+    <text x="326" y="345">4</text>
+    <text x="195" y="766">5</text>
+    <text x="390" y="488">6</text>
+    <text x="390" y="611">7</text>
+    <text x="325" y="766">8</text>
+    <text x="455" y="766">9</text>
+    <text x="260" y="895">10</text>
+  </g>
+</svg>
