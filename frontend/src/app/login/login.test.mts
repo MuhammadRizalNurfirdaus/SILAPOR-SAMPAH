@@ -5,7 +5,8 @@ const { loadTs, find, text }: typeof import('../kabid/test-helpers.mjs') = await
 const error = 'Username atau password salah';
 
 for (const kasus of ['username kosong', 'password kosong', 'salah', 'nonaktif']) {
-  test(`Login ${kasus} menghasilkan pesan generik`, async () => {
+  test(`Login ${kasus} menampilkan pesan yang sesuai`, async () => {
+    const kosong = kasus.includes('kosong');
     let signedOut = false;
     const profile = {
       select: () => profile, eq: () => profile,
@@ -15,7 +16,7 @@ for (const kasus of ['username kosong', 'password kosong', 'salah', 'nonaktif'])
       'next/navigation': { redirect: () => assert.fail('Login gagal tidak boleh mengalihkan halaman') },
       '@/lib/auth/username': { toEmail: () => 'uji@example.invalid' },
       '@/lib/supabase/server': { createClient: () => {
-        assert.ok(!kasus.includes('kosong'));
+        assert.ok(!kosong);
         return {
           auth: {
             signInWithPassword: () => ({ data: { user: { id: 'uji' } }, error: kasus === 'salah' }),
@@ -28,7 +29,7 @@ for (const kasus of ['username kosong', 'password kosong', 'salah', 'nonaktif'])
     const form = new FormData();
     form.set('username', kasus === 'username kosong' ? ' ' : 'uji');
     form.set('password', kasus === 'password kosong' ? '' : 'uji');
-    assert.deepEqual(await login(null, form), { error });
+    assert.deepEqual(await login(null, form), { error: kosong ? 'Username atau password harus diisi' : error });
     assert.equal(signedOut, kasus === 'nonaktif');
   });
 }

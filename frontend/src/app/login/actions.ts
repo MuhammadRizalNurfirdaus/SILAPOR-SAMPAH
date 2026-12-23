@@ -21,7 +21,7 @@ export async function login(_prevState: LoginState | null, form: FormData): Prom
   const password = String(form.get('password') ?? '');
 
   if (!username || !password) {
-    return { error: LOGIN_ERROR };
+    return { error: 'Username atau password harus diisi' };
   }
 
   const supabase = await createClient();
