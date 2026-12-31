@@ -137,7 +137,13 @@ test('hapusAduanLebihSeminggu menghapus aduan berumur > 7 hari beserta fotonya',
       },
     },
   });
-  const count = await (expiry as { hapusAduanLebihSeminggu: Function }).hapusAduanLebihSeminggu(
+  const count = await (expiry as {
+    hapusAduanLebihSeminggu: (
+      client: unknown,
+      del: (bucket: string, path: string) => Promise<unknown>,
+      now: number
+    ) => Promise<number>;
+  }).hapusAduanLebihSeminggu(
     mockAdmin,
     async (_bucket: string, path: string) => deletedFiles.push(path),
     1_800_000_000_000

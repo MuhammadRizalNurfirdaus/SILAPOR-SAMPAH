@@ -14,6 +14,7 @@ export interface MapMarkerItem {
   lng: number;
   title: string;
   subtitle: string;
+  color?: string;
   metaLines?: string[];
 }
 
@@ -68,12 +69,12 @@ const OSM_FALLBACK_STYLE: maplibregl.StyleSpecification = {
   ],
 };
 
-function createTruckPinElement() {
+function createTruckPinElement(color = '#15803D') {
   const el = document.createElement('button');
   el.type = 'button';
   el.setAttribute('aria-label', 'Lokasi armada');
   el.style.cssText =
-    'background-color:#15803D;color:white;border-radius:9999px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.25);cursor:pointer;';
+    `background-color:${color};color:white;border-radius:9999px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.25);cursor:pointer;`;
   el.innerHTML = `<svg style="width:20px;height:20px;pointer-events:none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h2" />
@@ -124,9 +125,11 @@ export function MapLibreCanvas({
   const onMarkerClickRef = useRef(onMarkerClick);
   const onTileErrorRef = useRef(onTileError);
 
-  latestDataRef.current = { lines, circles };
-  onMarkerClickRef.current = onMarkerClick;
-  onTileErrorRef.current = onTileError;
+  useEffect(() => {
+    latestDataRef.current = { lines, circles };
+    onMarkerClickRef.current = onMarkerClick;
+    onTileErrorRef.current = onTileError;
+  });
 
   const syncGeoJsonLayers = (map: maplibregl.Map) => {
     const { lines: curLines, circles: curCircles } = latestDataRef.current;
@@ -300,10 +303,11 @@ export function MapLibreCanvas({
       const existing = markersRef.current.get(item.id);
       if (existing) {
         existing.setLngLat([item.lng, item.lat]);
+        existing.getElement().style.backgroundColor = item.color ?? '#15803D';
         const popup = existing.getPopup();
         if (popup) popup.setDOMContent(popupDom);
       } else {
-        const el = createTruckPinElement();
+        const el = createTruckPinElement(item.color);
         el.addEventListener('click', () => onMarkerClickRef.current?.(item.id));
         const popup = new maplibregl.Popup({ offset: 24 }).setDOMContent(popupDom);
         const marker = new maplibregl.Marker({ element: el })

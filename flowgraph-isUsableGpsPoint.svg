@@ -1,49 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="520" height="950" viewBox="0 0 520 950" role="img" aria-labelledby="judul deskripsi" font-family="Arial, sans-serif" text-anchor="middle" fill="#192330">
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1000" viewBox="0 0 600 1000" role="img" aria-labelledby="judul deskripsi" font-family="Arial, sans-serif" text-anchor="middle" fill="#202b39">
   <title id="judul">Flowgraph isUsableGpsPoint</title>
-  <desc id="deskripsi">Dari 1 ke 2. Jika data GPS tidak valid, lanjut ke 3; jika valid, ke 4. Jika tidak ada titik sebelumnya, lanjut ke 5; jika ada, hitung selang waktu di 6 lalu periksa di 7. Jika selang waktu nol atau negatif, lanjut ke 8; jika positif, ke 9. Semua return menuju titik akhir 10.</desc>
-  <metadata>frontend/src/lib/sopir/tracking.ts · isUsableGpsPoint · 2026-12-23 · Alur per pernyataan, dengan satu simpul keluar.</metadata>
+  <desc id="deskripsi">Alur sembilan simpul: 1 ke 2; 2 ke 3 atau 4; 4 ke 5 atau 6; 6 ke 7; 7 ke 8 atau 9. Simpul 3, 5, 8, dan 9 mengembalikan hasil dan mengakhiri fungsi.</desc>
   <defs>
-    <marker id="panah" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="13" refX="14" refY="6.5" orient="auto">
-      <path d="M0 0 L15 6.5 L0 13 L2.5 6.5 Z" fill="#202b39"/>
+    <marker id="panah" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="12" refX="13" refY="6" orient="auto">
+      <path d="M0 0 L13 6 L0 12 L2.7 6 Z" fill="#202b39"/>
     </marker>
   </defs>
-  <rect width="520" height="950" fill="white"/>
-  <g fill="none" stroke="#202b39" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#panah)">
-    <path id="alur-1-2" d="M260 96 V160"/>
-    <path id="alur-2-3" d="M228 193 H65 V724"/>
-    <path id="alur-2-4" d="M273.4 222.1 L312.2 306"/>
-    <path id="alur-4-5" d="M294 336 H195 V724"/>
-    <path id="alur-4-6" d="M339.1 365.2 L376.5 448.9"/>
-    <path id="alur-6-7" d="M390 511 V569"/>
-    <path id="alur-7-8" d="M377.6 631.5 L337.8 726.6"/>
-    <path id="alur-7-9" d="M402.4 631.5 L442.2 726.6"/>
-    <path id="alur-3-10" d="M65 789 V886 H227"/>
-    <path id="alur-5-10" d="M195 789 V826 L235.8 863.6"/>
-    <path id="alur-8-10" d="M325 789 V826 L284.2 863.6"/>
-    <path id="alur-9-10" d="M455 789 V886 H293"/>
+  <rect width="600" height="1000" fill="white"/>
+  <g fill="none" stroke="#202b39" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#panah)">
+    <path id="alur-1-2" d="M430.00 110.00 L430.00 180.00"/>
+    <path id="alur-2-3" d="M395.07 239.48 L204.93 345.52"/>
+    <path id="alur-2-4" d="M430.00 260.00 L430.00 355.00"/>
+    <path id="alur-4-5" d="M395.07 414.48 L204.93 520.52"/>
+    <path id="alur-4-6" d="M430.00 435.00 L430.00 530.00"/>
+    <path id="alur-6-7" d="M430.00 610.00 L430.00 705.00"/>
+    <path id="alur-7-8" d="M395.07 764.48 L204.93 870.52"/>
+    <path id="alur-7-9" d="M430.00 785.00 L430.00 880.00"/>
   </g>
-  <g fill="#fafbfc" stroke="#202b39" stroke-width="2.6">
-    <circle cx="260" cy="64" r="32"><title>1. Mulai isUsableGpsPoint</title></circle>
-    <circle cx="260" cy="193" r="32"><title>2. Apakah ada data titik GPS yang tidak valid?</title></circle>
-    <circle cx="65" cy="757" r="32"><title>3. return false</title></circle>
-    <circle cx="326" cy="336" r="32"><title>4. Apakah titik sebelumnya tidak ada (!previous)?</title></circle>
-    <circle cx="195" cy="757" r="32"><title>5. return true</title></circle>
-    <circle cx="390" cy="479" r="32"><title>6. Hitung elapsed = point.timestampMs - previous.timestampMs</title></circle>
-    <circle cx="390" cy="602" r="32"><title>7. Apakah elapsed ≤ 0?</title></circle>
-    <circle cx="325" cy="757" r="32"><title>8. return false</title></circle>
-    <circle cx="455" cy="757" r="32"><title>9. return elapsed &gt; MAX_GAP_MS || (speedAntartitik(previous, point) ?? 0) &lt;= MAX_SPEED_MPS</title></circle>
-    <circle cx="260" cy="886" r="32"><title>10. Selesai</title></circle>
+  <g fill="#fafbfc" stroke="#202b39" stroke-width="2.8">
+    <circle id="simpul-1" cx="430" cy="70" r="40"><title>1. Masuk fungsi isUsableGpsPoint(point, previous)</title></circle>
+    <circle id="simpul-2" cx="430" cy="220" r="40"><title>2. if: data titik GPS tidak valid</title></circle>
+    <circle id="simpul-3" cx="170" cy="365" r="40"><title>3. return false</title></circle>
+    <circle id="simpul-4" cx="430" cy="395" r="40"><title>4. if (!previous)</title></circle>
+    <circle id="simpul-5" cx="170" cy="540" r="40"><title>5. return true</title></circle>
+    <circle id="simpul-6" cx="430" cy="570" r="40"><title>6. const elapsed = point.timestampMs - previous.timestampMs</title></circle>
+    <circle id="simpul-7" cx="430" cy="745" r="40"><title>7. if (elapsed &lt;= 0)</title></circle>
+    <circle id="simpul-8" cx="170" cy="890" r="40"><title>8. return false</title></circle>
+    <circle id="simpul-9" cx="430" cy="920" r="40"><title>9. return elapsed &gt; MAX_GAP_MS || (speedAntartitik(previous, point) ?? 0) &lt;= MAX_SPEED_MPS</title></circle>
   </g>
-  <g font-size="25" font-weight="bold">
-    <text x="260" y="73">1</text>
-    <text x="260" y="202">2</text>
-    <text x="65" y="766">3</text>
-    <text x="326" y="345">4</text>
-    <text x="195" y="766">5</text>
-    <text x="390" y="488">6</text>
-    <text x="390" y="611">7</text>
-    <text x="325" y="766">8</text>
-    <text x="455" y="766">9</text>
-    <text x="260" y="895">10</text>
+  <g font-size="32" font-weight="bold" dominant-baseline="central">
+    <text x="430" y="70">1</text>
+    <text x="430" y="220">2</text>
+    <text x="170" y="365">3</text>
+    <text x="430" y="395">4</text>
+    <text x="170" y="540">5</text>
+    <text x="430" y="570">6</text>
+    <text x="430" y="745">7</text>
+    <text x="170" y="890">8</text>
+    <text x="430" y="920">9</text>
   </g>
 </svg>

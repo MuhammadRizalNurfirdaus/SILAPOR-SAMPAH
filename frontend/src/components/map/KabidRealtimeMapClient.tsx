@@ -248,6 +248,7 @@ export default function KabidRealtimeMapClient() {
         lng: a.lng,
         title: a.plat_nomor,
         subtitle: a.jenis,
+        color,
         metaLines: [
           `Posisi terakhir: ${formatWIBShort(a.direkam_at)}`,
           `Jarak: ${jarakLabel}${speedLabel}`,
